@@ -1,0 +1,41 @@
+// Tooltips: Mit der Maus darüberfahren, auf dem Handy antippen (Knöpfe: gedrückt halten). Erklärt Items, Felder, Zustände und Mitspieler
+import { el, esc } from './ui.js'; import { ITEMS, SPACES, RULES } from './data.js'; import { NODES, LEVELS, isleOf } from './board.js'; import { moralText } from './bag.js';
+const FEST = { star: ['Stern', `Kostet ${RULES.starPrice} Münzen und zieht nach dem Kauf um. Wer am Schluss am meisten Sterne hat, gewinnt.`], coin: ['Münzen', 'Damit kaufst du Sterne, Items und Bauland. Wer stirbt, verliert einen Teil davon.'], heart: ['Leben', `Höchstens ${RULES.maxHp}. Bei 0 stirbst du.`] };
+export class Tip {
+  constructor(ui, board, eng) {
+    this.ui = ui; this.b = board; this.eng = eng; this.el = null; this.an = null; this.feld = null; const root = document;
+    // Maus
+    root.addEventListener('pointermove', (e) => { if (e.pointerType === 'touch') return; const z = this.ziel(e.target); if (z) return z.k === this.k ? null : this.bald(z, 130); const f = this.feldBei(e); if (f !== null) return this.k === 'n:' + f ? null : this.bald({ k: 'n:' + f, n: f }, 90); this.zu(); });
+    root.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') this.zu(); });
+    // Finger: Antippen erklärt, bei Knöpfen gedrückt halten, damit der Knopf weiter funktioniert
+    root.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'touch') { if (this.el && e.target.closest('button')) this.zu(); return; } this.lang = false; clearTimeout(this.lt); this.px = [e.clientX, e.clientY]; const z = this.ziel(e.target), kn = e.target.closest('button'); this.zu(); if (z && kn) this.lt = setTimeout(() => { this.lang = true; navigator.vibrate?.(15); this.auf(z, 9000); }, 380); }, true);
+    root.addEventListener('pointermove', (e) => { if (e.pointerType === 'touch' && this.px && Math.hypot(e.clientX - this.px[0], e.clientY - this.px[1]) > 12) { clearTimeout(this.lt); this.px = null; } }, true);
+    root.addEventListener('pointerup', (e) => { clearTimeout(this.lt); if (e.pointerType !== 'touch' || !this.px || this.lang) return; const z = this.ziel(e.target); if (z && !e.target.closest('button')) return this.auf(z, 7000); const f = this.feldBei(e); if (f !== null) this.auf({ k: 'n:' + f, n: f }, 7000); }, true);
+    root.addEventListener('click', (e) => { if (this.lang) { this.lang = false; e.preventDefault(); e.stopPropagation(); } }, true); root.addEventListener('contextmenu', (e) => { if (this.ziel(e.target)) e.preventDefault(); }); addEventListener('scroll', () => this.zu(), true); addEventListener('keydown', (e) => { if (e.key === 'Escape') this.zu(); });
+  }
+  ziel(t) { if (!t?.closest) return null; const d = t.closest('[data-tip]') || t.closest('.opt')?.querySelector('[data-tip]'); return d ? { k: d.dataset.tip, d: t.closest('.opt') || d } : null; }
+  /** Welches Feld liegt unter dem Zeiger? Nur auf dem Brett und in der Karte */
+  feldBei(e) {
+    const m = this.ui.root.dataset.m, map = this.ui.map; if (!this.b.S?.players?.length || !['game', 'ctl'].includes(m) || document.querySelector('#ton,#bag,#wheel,#cur.blut,.sheet,#wahl,#mi')) return null; if (map?.on ? e.target.id !== 'map' : e.target.id !== 'c') return null; if (m === 'ctl' && !map?.on) return null;
+    let b = null, best = 1e9; const c = this.eng.cam.position, ph = innerHeight / 0.6887; for (const n of NODES) { const [x, y] = map.scr(n); if (x < -99) continue; const d = Math.hypot(n.x - c.x, n.y - c.y, n.z - c.z), gr = 1.5 / d * ph; if (gr < 7) continue; const r = Math.max(e.pointerType === 'touch' ? 22 : 9, gr), dx = (e.clientX - x) / r, dy = (e.clientY - y) / r, dr = this.b.S.drops.some((q) => q.n === n.i) || n.i === this.b.S.star, dy2 = dr ? (e.clientY - y + r * 0.9) / (r * 1.1) : 9; if ((dx * dx + dy * dy * 1.9 < 1 || dx * dx * 2 + dy2 * dy2 < 1) && d < best) { best = d; b = n.i; } } return b;
+  }
+  bald(z, ms) { if (this.want === z.k) return; this.want = z.k; clearTimeout(this.t); this.t = setTimeout(() => this.auf(z), this.el ? 40 : ms); }
+  zu() { clearTimeout(this.t); clearTimeout(this.ende); this.want = null; if (!this.el) return; this.el.remove(); this.el = null; this.k = null; this.an = null; }
+  inhalt(z) {
+    const ui = this.ui, S = this.b.S || ui.S, i = (k) => `<img src="${ui.ic[k] || ''}" alt="">`, kopf = (bild, name, klein = '') => `<header>${bild}<div style="padding:0"><h4>${esc(name)}</h4>${klein ? `<small>${esc(klein)}</small>` : ''}</div></header>`; if (z.k === undefined) return '';
+    if (z.k.startsWith('i:')) { const id = z.k.slice(2), I = ITEMS[id]; if (!I) return ''; return kopf(i(id), I.name, 'Item') + `<div><p>${esc(I.txt)}</p><p class="k">${i('coin')}${I.cost} im Laden${I.target ? ', du wählst das Opfer' : I.dice ? ', ersetzt deinen Wurf' : ''}</p></div>`; }
+    if (z.k.startsWith('n:')) {
+      const n = NODES[z.n], F = SPACES[n.type], dr = S.drops?.find((x) => x.n === n.i), st = n.i === S.star, ow = S.own?.[n.i], op = ow && S.players.find((q) => q.id === ow), tr = S.traps?.some((t) => t.n === n.i), who = (S.players || []).filter((q) => q.pos === n.i).map((q) => q.name);
+      return kopf(st ? i('star') : `<i style="background:${F.col}"></i>`, st ? 'Der Stern' : F.name, `${isleOf(n.i).name}, ${LEVELS[n.lv]}`) + `<div>${st ? `<p>${esc(FEST.star[1])}</p><p>Darunter liegt: ${esc(F.name)}.</p>` : ''}<p>${esc(F.txt)}</p>${n.type === 'besitz' ? `<p class="k">${op ? `Gehört ${esc(op.name)}` : 'Noch zu haben'}</p>` : ''}${dr ? `<p class="k">${i(dr.it)}Hier liegt: ${esc(ITEMS[dr.it].name)}</p><p>${esc(ITEMS[dr.it].txt)} Lauf darüber, um es mitzunehmen.</p>` : ''}${tr ? `<p class="k">${i('falle')}Hier liegt eine Bärenfalle!</p>` : ''}${who.length ? `<p>Hier stehen: ${esc(who.join(', '))}</p>` : ''}</div>`;
+    }
+    if (z.k.startsWith('p:')) { const p = S.players?.find((q) => q.id === z.k.slice(2)); if (!p) return ''; const st = [p.armor && 'ruestung', p.engel && 'engel', p.slow && 'zement', p.gift > 0 && 'gift', p.voodoo && 'voodoo'].filter(Boolean); return kopf(ui.face(p).replace('<img', '<img style="border-radius:12px"'), p.name, `Moral ${p.moral > 0 ? '+' : ''}${p.moral}: ${moralText(p.moral)}`) + `<div><p>${p.hp} von ${RULES.maxHp} Leben, ${p.coins} Münzen, ${p.stars} ${p.stars === 1 ? 'Stern' : 'Sterne'}</p><p>Stirbt ${esc(p.name)} jetzt, geht es ${p.moral >= 0 ? 'im Himmel' : 'in der Hölle'} weiter.</p>${st.length ? `<p class="k">${st.map((k) => i(k) + esc(ITEMS[k].name)).join(' ')}</p>` : ''}${p.items.length ? `<div class="r" style="padding:0">${p.items.map(i).join('')}</div><p>${p.items.map((k) => esc(ITEMS[k].name)).join(', ')}</p>` : '<p>Keine Items.</p>'}</div>`; }
+    if (z.k.startsWith('f:')) { const F = SPACES[z.k.slice(2)]; return F ? kopf(`<i style="background:${F.col}"></i>`, F.name, 'Feld') + `<div><p>${esc(F.txt)}</p></div>` : ''; }
+    const T = FEST[z.k.slice(2)]; return T ? kopf(i(z.k.slice(2)), T[0]) + `<div><p>${esc(T[1])}</p></div>` : '';
+  }
+  auf(z, ms = 0) { const h = this.inhalt(z); this.zu(); if (!h) return; this.want = this.k = z.k; this.an = z; this.el = el('<div id="tip" role="tooltip"></div>'); this.el.innerHTML = h; this.ui.root.append(this.el); this.lage(); const f = () => { if (!this.el || this.an !== z) return; this.lage(); requestAnimationFrame(f); }; requestAnimationFrame(f); if (ms) this.ende = setTimeout(() => this.zu(), ms); }
+  /** Neben dem Ziel und immer ganz im Bild */
+  lage() {
+    const z = this.an, w = this.el.offsetWidth, h = this.el.offsetHeight; let x, y, r = null; if (z.d) { if (!z.d.isConnected) return this.zu(); r = z.d.getBoundingClientRect(); } else { const [a, b] = this.ui.map.scr(NODES[z.n]); if (a < 0 || b < 0 || a > innerWidth || b > innerHeight || document.querySelector('.sheet,#wahl,#mi')) return this.zu(); const n = NODES[z.n], c = this.eng.cam.position, q = 1.5 / Math.hypot(n.x - c.x, n.y - c.y, n.z - c.z) * innerHeight / 0.6887; r = { left: a - q, right: a + q, top: b - q * 1.4, bottom: b + q * 0.7, width: 2 * q }; }
+    x = r.left + r.width / 2 - w / 2; y = r.top - h - 12; if (y < 8) { y = r.bottom + 12; if (y + h > innerHeight - 8) { y = Math.max(8, Math.min(innerHeight - h - 8, r.top)); x = r.right + 12; if (x + w > innerWidth - 8) x = r.left - w - 12; } } this.el.style.transform = `translate(${Math.round(Math.max(8, Math.min(innerWidth - w - 8, x)))}px,${Math.round(y)}px)`;
+  }
+}

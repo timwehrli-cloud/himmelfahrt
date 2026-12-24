@@ -9,6 +9,7 @@ const rnd = Math.random, pick = (a) => a[Math.floor(rnd() * a.length)];
 const shuffle = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const STOP = Symbol('stop');
 
+const REAK_IDS = new Set(['tomate', 'ei', 'torte', 'klo', 'lach', 'herz', 'feuer', 'kotz', 'heul', 'applaus', 'kack', 'tod', 'buh', 'knapp', 'schieb', 'glueck', 'zugabe', 'mama', 'wart', 'rache']);
 export class Host {
   /** io: {cast(msg), fast(msg), play(ev):Promise, wait(ms):Promise} */
   constructor(io) {
@@ -46,6 +47,8 @@ export class Host {
   unit(pid) { return this.G.players.find((u) => u.members.includes(pid)); }
   setLook(id, l) { const p = this.H(id); if (p && this.G.phase === 'lobby') { p.look = cleanLook(l); this.sync(); } }
   /** Emotes gehen in der Lobby, auf dem Brett und am Schluss, aber nicht im Minispiel */
+  /** Reaktion vom Handy für den grossen Bildschirm, höchstens 14 in fünf Sekunden */
+  reak(id, r) { const p = this.H(id), n = Date.now(); if (!p || p.npc || !REAK_IDS.has(r) || this.G.phase === 'lobby') return; const L = ((this.rT ||= {})[id] ||= []); while (L.length && L[0] < n - 5000) L.shift(); if (L.length >= 14 || n - (L.at(-1) || 0) < 250) return; L.push(n); this.io.reak?.(p, r); }
   emote(id, e) { const p = this.H(id), n = Date.now(); if (!p || !ALL.includes(e) || this.G.phase === 'mini' || n - ((this.eT ||= {})[id] || 0) < 900) return; this.eT[id] = n; if (!p.npc) this.z(this.unit(id), 'emotes'); const m = { t: 'emo', p: id, e }; this.io.cast(m); this.io.emo?.(m); }
   /** Chat geht immer. Nachrichten ans Team erhalten nur dessen Mitglieder. Ohne Figur schreibt nur der Host, als Bühne */
   chat(id, x, team) {
