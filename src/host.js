@@ -1,7 +1,7 @@
 // Spielleitung: läuft nur auf dem Gerät, das den Raum eröffnet hat, und entscheidet alles.
 import { RULES as Q, ITEMS, ITEM_POOL, FATES, MINIS, line, obituary, BOTNAMES, PCOL, TEAMS } from './data.js';
 import { cleanLook, randomLook } from './look.js';
-import { ALL } from './emotes.js';
+import { ALL } from './emotes.js'; import { cleanChat } from './data.js';
 import { NODES, START, STAR_SPOTS, CANNONS, PREV, dist } from './board.js';
 import { SIMS } from './sim.js';
 
@@ -47,6 +47,13 @@ export class Host {
   setLook(id, l) { const p = this.H(id); if (p && this.G.phase === 'lobby') { p.look = cleanLook(l); this.sync(); } }
   /** Emotes gehen in der Lobby, auf dem Brett und am Schluss, aber nicht im Minispiel */
   emote(id, e) { const p = this.H(id), n = Date.now(); if (!p || !ALL.includes(e) || this.G.phase === 'mini' || n - ((this.eT ||= {})[id] || 0) < 900) return; this.eT[id] = n; const m = { t: 'emo', p: id, e }; this.io.cast(m); this.io.emo?.(m); }
+  /** Chat geht immer. Nachrichten ans Team erhalten nur dessen Mitglieder. Ohne Figur schreibt nur der Host, als Bühne */
+  chat(id, x, team) {
+    const p = this.H(id), n = Date.now(); x = cleanChat(x); if (!x || (!p && id !== 'host') || n - ((this.cT ||= {})[id] || 0) < 600) return; this.cT[id] = n;
+    const m = { t: 'chat', p: id, n: p ? p.name : 'Bühne', c: p ? p.col : '#e9b949', x }; if (team === true && p && this.G.teamsOn) m.tm = p.team; (this.log ||= []).push(m); if (this.log.length > 60) this.log.shift();
+    if (m.tm === undefined) this.io.cast(m); else this.G.people.forEach((q) => { if (q.id !== 'host' && !q.npc && q.team === m.tm) this.io.to?.(q.id, m); }); if (this.sees('host', m)) this.io.chat?.(m);
+  }
+  sees(id, m) { return m.tm === undefined || this.H(id)?.team === m.tm; }
   /** Bots kommentieren das Geschehen */
   react(list, skip, chance = 0.7) { if (!this.io.emo || Math.random() > chance) return; const b = this.G.people.filter((p) => p.npc && !skip.includes(p.id)); if (b.length) setTimeout(() => this.emote(pick(b).id, pick(list)), 500 + Math.random() * 900); }
   setTeam(id, t) { const p = this.H(id), G = this.G; if (p && G.phase === 'lobby' && t >= 0 && t < G.nT && G.people.filter((q) => q.team === t).length < 4) { p.team = t; this.sync(); } }

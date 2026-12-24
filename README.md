@@ -28,6 +28,10 @@ Das Gerät, das den Raum eröffnet hat, rechnet das Spiel. Der Tab muss offen un
 
 Es gibt 30 Charaktere. In der Lobby öffnet «Figur und Emotes» den Editor für Farbe, Gesicht, Garderobe und das Emote-Rad. Von 30 gemeinsamen Emotes und dem eigenen Emote deines Charakters legst du neun ins Rad. Sie funktionieren in der Lobby und auf dem Brett, aber nicht im Minispiel.
 
+## Chat
+
+Nachrichten gehen an alle oder, wenn in Teams gespielt wird, nur an das eigene Team. Der Verlauf umfasst die letzten 60 Nachrichten und ist weg, sobald der Host den Raum schliesst. Der Code dazu steht in `src/chat.js`.
+
 ## Steuerung
 
 | | Computer | Handy |
@@ -35,6 +39,7 @@ Es gibt 30 Charaktere. In der Lobby öffnet «Figur und Emotes» den Editor für
 | Bewegen | WASD oder Pfeiltasten | Joystick links |
 | Aktion | Leertaste | Knopf rechts |
 | Auswahl | Klick oder Zifferntaste | Antippen |
+| Chat | Taste T, Enter sendet, Escape schliesst | Sprechblasen-Knopf |
 | Emote-Rad | Taste E, dann 1 bis 9 oder Klick | Smiley-Knopf |
 
 Ein Gamepad funktioniert in den Minispielen auch.

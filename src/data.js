@@ -91,3 +91,6 @@ export const FATES = [
   { t: 'Verwechslung', d: 'Im Leichenschauhaus wurden zwei Zettel vertauscht. Du tauschst den Platz.', fx: { swap: 1 } },
   { t: 'Testament', d: 'Wer am wenigsten Münzen hat, erbt 8. Mitleid ist die ehrlichste Form von Verachtung.', fx: { poor: 8 } },
 ];
+export const CHAT_MAX = 140;
+/** Eingehender Text wird immer gekürzt und von Steuerzeichen befreit */
+export const cleanChat = (s) => (typeof s === 'string' ? [...s.replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, (c) => (c === '\u200d' ? c : ' ')).replace(/\s+/g, ' ').trim()].slice(0, CHAT_MAX).join('') : '');
