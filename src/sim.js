@@ -4,9 +4,9 @@ const angd = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d
 export const F = { ALIVE: 1, STUN: 2, ACT: 4, HOLD: 8, AIR: 16 };
 
 class Sim {
-  constructor(ids, rnd = Math.random) {
+  constructor(ids, rnd = Math.random, tm = null) {
     this.rnd = rnd; this.t = -3.2; this.over = false; this.ev = []; this.limit = 60; this.endT = null;
-    this.P = ids.map((id, i) => { const a = (i / ids.length) * TAU; return { id, i, x: Math.sin(a) * this.spawnR(), y: 0, z: Math.cos(a) * this.spawnR(), vx: 0, vy: 0, vz: 0, f: a + Math.PI, alive: true, stun: 0, cd: 0, act: 0, hold: 0, score: 0, out: 0, air: false, b: { t: 0, x: 0, y: 0 } }; });
+    this.P = ids.map((id, i) => { const a = (i / ids.length) * TAU; return { id, i, tm: tm ? tm[i] : i, x: Math.sin(a) * this.spawnR(), y: 0, z: Math.cos(a) * this.spawnR(), vx: 0, vy: 0, vz: 0, f: a + Math.PI, alive: true, stun: 0, cd: 0, act: 0, hold: 0, score: 0, out: 0, air: false, b: { t: 0, x: 0, y: 0 } }; });
     this.init();
   }
   spawnR() { return 5; } init() {} ground() { return 0; } maxT() { return 60; }
@@ -21,7 +21,7 @@ class Sim {
     if (this.endT === null && (this.done() || this.t > this.maxT())) { this.endT = this.t; this.fx('end', 0, 0); }
     if (this.endT !== null && this.t > this.endT + 1.8) this.over = true;
   }
-  done() { return this.live.length <= 1; }
+  done() { return new Set(this.live.map((p) => p.tm)).size <= 1; }
   kill(p, how) { if (!p.alive || this.endT !== null) return; p.alive = false; p.out = this.t; this.fx('die', p.x, p.z, { y: r2(p.y), p: p.i, how }); }
   move(p, i, dt, o = {}) {
     const { speed = 6, acc = 45, jump = 0, dash = 0, push = 0 } = o;
@@ -72,7 +72,7 @@ class Sim {
     return o;
   }
   think() { return {}; }
-  near(p, f = () => true) { let m = null, d = 1e9; for (const q of this.live) if (q !== p && f(q)) { const e = Math.hypot(q.x - p.x, q.z - p.z); if (e < d) { d = e; m = q; } } return [m, d]; }
+  near(p, f = () => true) { let m = null, d = 1e9; for (const q of this.live) if (q !== p && q.tm !== p.tm && f(q)) { const e = Math.hypot(q.x - p.x, q.z - p.z); if (e < d) { d = e; m = q; } } return [m, d]; }
 }
 
 // 1 --- Bröckelboden
@@ -117,7 +117,7 @@ class Saegen extends Sim {
     this.collide();
   }
   ext() { return this.S.map((s) => [r2(s.x), r2(s.z), s.w > 0 ? 1 : 0]); }
-  think(p) { let fx = -p.x * 0.12, fz = -p.z * 0.12, m = 9; for (const s of this.S) { for (const k of [0, 0.35, 0.7]) { const dx = p.x - s.x - s.vx * k, dz = p.z - s.z - s.vz * k, d = Math.hypot(dx, dz) + 0.01; if (d < 4) { fx += dx / d * (4 - d); fz += dz / d * (4 - d); } if (!k) m = Math.min(m, d); } } if (this.rnd() < 0.05) return {}; return { x: p.x + fx * 3, z: p.z + fz * 3, hit: m < 2 && this.rnd() < 0.5 }; }
+  think(p, b) { if (!b.w || this.rnd() < 0.06) b.w = [(this.rnd() - 0.5) * 13, (this.rnd() - 0.5) * 13]; let fx = (b.w[0] - p.x) * 0.14, fz = (b.w[1] - p.z) * 0.14, m = 9; for (const q of this.live) if (q !== p) { const dx = p.x - q.x, dz = p.z - q.z, d = Math.hypot(dx, dz) + 0.01; if (d < 1.8) { fx += dx / d * 0.5; fz += dz / d * 0.5; } } for (const s of this.S) { for (const k of [0, 0.35, 0.7]) { const dx = p.x - s.x - s.vx * k, dz = p.z - s.z - s.vz * k, d = Math.hypot(dx, dz) + 0.01; if (d < 4) { fx += dx / d * (4 - d); fz += dz / d * (4 - d); } if (!k) m = Math.min(m, d); } } if (this.rnd() < 0.05) return {}; return { x: p.x + fx * 3, z: p.z + fz * 3, hit: m < 2 && this.rnd() < 0.5 }; }
 }
 // 4 --- Klavierregen
 class Klavier extends Sim {
@@ -158,10 +158,11 @@ class Sense extends Sim {
   think(p, b) { const pa = Math.atan2(p.x, p.z); let hit = 0; for (let k = 0; k < this.n; k++) { let g = angd(this.a + k * Math.PI, pa) * this.dir; if (g > 0) { const tt = g / this.w(); b.skill ??= 0.03 + this.rnd() * 0.05; if (tt < 0.27 && tt > 0.05 && this.rnd() > b.skill + this.t * 0.0035) hit = 1; } } b.t = 0.05; return { x: Math.sin(pa) * 5.5, z: Math.cos(pa) * 5.5, hit }; }
 }
 // 6 --- Tod am Berg
+export const laneW = (n) => Math.min(1.9, 21 / n);
 class Ochs extends Sim {
   maxT() { return 70; }
-  init() { this.L = 26; const n = this.P.length; this.P.forEach((p, i) => { p.x = (i - (n - 1) / 2) * 1.9; p.z = 0; p.f = Math.PI; p.lane = p.x; }); this.st = 0; this.tm = 2.5; this.place = 0; }
-  done() { const h = this.P.filter((p) => !p.fin).length; return h === 0 || (this.P.length > 1 && h === 1 && this.P.length - h >= Math.min(3, this.P.length - 1)); }
+  init() { this.L = 26; const n = this.P.length; this.P.forEach((p, i) => { p.x = (i - (n - 1) / 2) * laneW(n); p.z = 0; p.f = Math.PI; p.lane = p.x; }); this.st = 0; this.tm = 2.5; this.place = 0; }
+  done() { const n = this.P.length, f = this.P.filter((p) => p.fin).length; return f >= n - 1 || (n > 5 && f >= Math.ceil(n * 0.6)); }
   update(dt, inp) {
     this.tm -= dt;
     if (this.tm <= 0) { this.st = (this.st + 1) % 3; this.tm = this.st === 0 ? 1 + this.rnd() * 2.6 : this.st === 1 ? 0.3 + this.rnd() * 0.3 : 1 + this.rnd() * 1; this.fx(['back', 'turn', 'look'][this.st], 0, 0); }
@@ -183,7 +184,7 @@ class Ochs extends Sim {
 class Bombe extends Sim {
   spawnR() { return 6; } maxT() { return 110; }
   init() { this.B = -1; this.tm = 0; this.imm = 0; this.give(); }
-  give() { const l = this.live; const p = l[Math.floor(this.rnd() * l.length)]; this.P.forEach((q) => (q.hold = 0)); p.hold = 1; this.B = p.i; this.tm = 8 + this.rnd() * 4; this.imm = 0.6; }
+  give() { const l = this.live; const p = l[Math.floor(this.rnd() * l.length)]; this.P.forEach((q) => (q.hold = 0)); p.hold = 1; this.B = p.i; this.tm = this.P.length > 8 ? 4 + this.rnd() * 3 : 8 + this.rnd() * 4; this.imm = 0.6; }
   touch(p, q) { const h = p.hold ? p : q.hold ? q : null; if (!h || this.imm > 0) return; const o = h === p ? q : p; h.hold = 0; o.hold = 1; this.B = o.i; this.imm = 0.7; this.tm = Math.max(this.tm, 1.2); this.fx('pass', o.x, o.z, { p: o.i }); }
   update(dt, inp) {
     this.imm -= dt;
@@ -233,7 +234,7 @@ class Arena extends Sim {
       this.move(p, i, dt, { speed: 5.6 }); this.round(p, 8.6);
       for (const [x, z, r] of ROCKS) { const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz), m = r + 0.5; if (d < m) { p.x = x + dx / (d || 1) * m; p.z = z + dz / (d || 1) * m; } }
       if ((i.hit || i.a) && p.cd <= 0) {
-        p.cd = 0.42; p.act = 0.15; let f = p.f, best = 0.42; for (const q of this.live) if (q !== p) { const a = angd(f, Math.atan2(q.x - p.x, q.z - p.z)); if (Math.abs(a) < Math.abs(best) && Math.hypot(q.x - p.x, q.z - p.z) < 11) best = a; } if (Math.abs(best) < 0.42) f += best;
+        p.cd = 0.42; p.act = 0.15; let f = p.f, best = 0.42; for (const q of this.live) if (q.tm !== p.tm) { const a = angd(f, Math.atan2(q.x - p.x, q.z - p.z)); if (Math.abs(a) < Math.abs(best) && Math.hypot(q.x - p.x, q.z - p.z) < 11) best = a; } if (Math.abs(best) < 0.42) f += best;
         p.f = f; this.B.push({ i: this.n++, o: p.i, x: p.x + Math.sin(f) * 0.8, z: p.z + Math.cos(f) * 0.8, vx: Math.sin(f) * 15, vz: Math.cos(f) * 15, l: 1 }); this.fx('shot', p.x, p.z, { p: p.i });
       }
     }
@@ -241,7 +242,7 @@ class Arena extends Sim {
     this.B = this.B.filter((b) => {
       b.x += b.vx * dt; b.z += b.vz * dt; b.l -= dt; if (b.l <= 0 || Math.hypot(b.x, b.z) > 9.4) return false;
       for (const [x, z, r] of ROCKS) if (Math.hypot(b.x - x, b.z - z) < r) { this.fx('spark', b.x, b.z); return false; }
-      for (const p of this.live) if (p.i !== b.o && p.inv <= 0 && Math.hypot(b.x - p.x, b.z - p.z) < 0.68) { p.hp--; p.vx += b.vx * 0.3; p.vz += b.vz * 0.3; if (p.hp <= 0) { this.P[b.o].score++; p.alive = false; p.dead = 1.6; this.fx('die', p.x, p.z, { p: p.i, how: 'shot' }); } else this.fx('bleed', p.x, p.z, { p: p.i }); return false; }
+      for (const p of this.live) if (p.tm !== this.P[b.o].tm && p.inv <= 0 && Math.hypot(b.x - p.x, b.z - p.z) < 0.68) { p.hp--; p.vx += b.vx * 0.3; p.vz += b.vz * 0.3; if (p.hp <= 0) { this.P[b.o].score++; p.alive = false; p.dead = 1.6; this.fx('die', p.x, p.z, { p: p.i, how: 'shot' }); } else this.fx('bleed', p.x, p.z, { p: p.i }); return false; }
       return true;
     });
   }
@@ -250,9 +251,11 @@ class Arena extends Sim {
   think(p, b) { const [q, d] = this.near(p); if (!q) return { x: 0, z: 5 }; b.s = b.s || (this.rnd() < 0.5 ? 1 : -1); if (this.rnd() < 0.06) b.s *= -1; const dx = q.x - p.x, dz = q.z - p.z, shoot = d < 7 && p.cd <= 0 && this.rnd() < 0.4; if (shoot) return { x: q.x + (this.rnd() - 0.5) * d * 0.5, z: q.z + (this.rnd() - 0.5) * d * 0.5, hit: 1 }; return { x: p.x + (d > 5 ? dx : -dx * 0.3) + dz / d * 3 * b.s, z: p.z + (d > 5 ? dz : -dz * 0.3) - dx / d * 3 * b.s }; }
 }
 // 10 --- Fallbeil
+/** Plätze der Fallbeile: ab 9 Personen in zwei Reihen */
+export const fbPos = (i, n) => { const c = n > 8 ? Math.ceil(n / 2) : n, r = Math.floor(i / c); return [((i % c) - ((r ? n - c : c) - 1) / 2) * 2.1, r * 2.3, r * -4.4]; };
 class Fallbeil extends Sim {
   maxT() { return 90; }
-  init() { const n = this.P.length; this.P.forEach((p, i) => { p.x = (i - (n - 1) / 2) * 2.1; p.z = 0; p.f = 0; }); this.r = 0; this.next(); }
+  init() { const n = this.P.length; this.P.forEach((p, i) => { [p.x, p.y, p.z] = fbPos(i, n); p.f = 0; }); this.r = 0; this.next(); }
   next() { this.r++; this.ph = 0; this.tm = 0; this.T = 3 + this.rnd() * 6.5; this.fe = this.rnd() < 0.7 ? 1.4 + this.rnd() * (this.T - 2) : 99; this.P.forEach((p) => { p.hold = 1; p.at = null; p.alive = true; p.b.go = null; }); if (this.r > 1) this.fx('reset', 0, 0); }
   done() { return this.r === 3 && this.ph === 1 && this.tm > 2; }
   update(dt, inp) {
@@ -264,7 +267,7 @@ class Fallbeil extends Sim {
         this.ph = 1; this.tm = 0; this.fx('chop', 0, 0);
         const ok = this.P.filter((p) => p.at !== null).sort((a, b) => b.at - a.at);
         ok.forEach((p, k) => (p.score += Math.max(1, this.P.length - k)));
-        this.P.filter((p) => p.at === null).forEach((p) => { p.alive = false; this.fx('die', p.x, p.z + 0.6, { p: p.i, how: 'chop' }); });
+        this.P.filter((p) => p.at === null).forEach((p) => { p.alive = false; this.fx('die', p.x, p.z + 0.6, { y: p.y, p: p.i, how: 'chop' }); });
       }
     } else if (this.tm > 2.8 && this.r < 3) this.next();
   }

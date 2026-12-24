@@ -6,7 +6,7 @@ const opt = () => (local ? { host: local.split(':')[0], port: +local.split(':')[
 export const newCode = () => [...Array(4)].map(() => ABC[Math.floor(Math.random() * ABC.length)]).join('');
 
 export class HostNet {
-  constructor(h) { this.h = h; this.c = new Map(); this.code = ''; setInterval(() => { const n = Date.now(); for (const [id, x] of this.c) if (n - x.seen > 14000) this.drop(id, x); }, 3000); }
+  constructor(h) { this.h = h; this.c = new Map(); this.code = ''; setInterval(() => { const n = Date.now(); for (const [id, x] of this.c) if (n - x.seen > 14000 && !document.hidden) this.drop(id, x); }, 3000); }
   open(tries = 4) {
     return new Promise((ok, no) => {
       const code = newCode(), p = new Peer(PRE + code, opt()); let done = false; const to = setTimeout(() => { if (!done) { done = true; p.destroy(); no(new Error('timeout')); } }, 12000);
@@ -17,8 +17,8 @@ export class HostNet {
     });
   }
   conn(c) {
-    const { token, kind, name } = c.metadata || {}; if (typeof token !== 'string' || token === 'host') return c.close(); const id = token.slice(0, 24);
-    c.on('open', () => { let x = this.c.get(id); if (!x) this.c.set(id, (x = { seen: Date.now() })); const old = x[kind]; x[kind] = c; x.seen = Date.now(); if (old && old !== c) { try { old.close(); } catch { /* egal */ } } if (kind === 'ctl') this.h.join(id, String(name || '')); });
+    const { token, kind, name, look } = c.metadata || {}; if (typeof token !== 'string' || token === 'host') return c.close(); const id = token.slice(0, 24);
+    c.on('open', () => { let x = this.c.get(id); if (!x) this.c.set(id, (x = { seen: Date.now() })); const old = x[kind]; x[kind] = c; x.seen = Date.now(); if (old && old !== c) { try { old.close(); } catch { /* egal */ } } if (kind === 'ctl') this.h.join(id, String(name || ''), look); });
     c.on('data', (m) => { const x = this.c.get(id); if (x) x.seen = Date.now(); if (m && m.t !== 'ping') this.h.msg(id, m); });
     c.on('close', () => { const x = this.c.get(id); if (kind === 'ctl' && x && x.ctl === c) this.drop(id, x); });
   }
@@ -29,12 +29,12 @@ export class HostNet {
 }
 export class ClientNet {
   constructor(h) { this.h = h; this.dead = false; }
-  join(code, name, token) {
-    this.code = code; this.name = name; this.token = token; this.ok = false;
+  join(code, name, token, look = this.look) {
+    this.code = code; this.name = name; this.token = token; this.look = look; this.ok = false;
     return new Promise((ok, no) => {
       const fail = (e) => { if (!this.ok) no(e); }; const to = setTimeout(() => fail(new Error('timeout')), 14000);
       const p = (this.peer = new Peer(opt())); p.on('error', (e) => { clearTimeout(to); if (this.ok) this.lost(); else fail(e); });
-      p.on('open', () => { const c = p.connect(PRE + code, { reliable: true, serialization: 'json', metadata: { token, name, kind: 'ctl' } }); c.on('open', () => { clearTimeout(to); this.ctl = c; this.ok = true; this.dead = false; const r = p.connect(PRE + code, { reliable: false, serialization: 'json', metadata: { token, kind: 'rt' } }); r.on('open', () => (this.rt = r)); r.on('data', (m) => this.h.msg(m)); clearInterval(this.pi); this.pi = setInterval(() => c.open && c.send({ t: 'ping' }), 3000); ok(); }); c.on('data', (m) => this.h.msg(m)); c.on('close', () => { if (this.ctl === c) this.lost(); }); });
+      p.on('open', () => { const c = p.connect(PRE + code, { reliable: true, serialization: 'json', metadata: { token, name, look, kind: 'ctl' } }); c.on('open', () => { clearTimeout(to); this.ctl = c; this.ok = true; this.dead = false; const r = p.connect(PRE + code, { reliable: false, serialization: 'json', metadata: { token, kind: 'rt' } }); r.on('open', () => (this.rt = r)); r.on('data', (m) => this.h.msg(m)); clearInterval(this.pi); this.pi = setInterval(() => c.open && c.send({ t: 'ping' }), 3000); ok(); }); c.on('data', (m) => this.h.msg(m)); c.on('close', () => { if (this.ctl === c) this.lost(); }); });
     });
   }
   lost() { if (this.dead || this.quit) return; this.dead = true; clearInterval(this.pi); this.rt = null; this.h.lost(); this.retry(); }

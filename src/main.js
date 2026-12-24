@@ -2,14 +2,17 @@ import '@fontsource-variable/grenze-gotisch/index.css';
 import '@fontsource/alegreya-sans/500.css'; import '@fontsource/alegreya-sans/500-italic.css'; import '@fontsource/alegreya-sans/700.css'; import '@fontsource/alegreya-sans/800.css';
 import './style.css';
 import * as THREE from 'three';
-import { Engine, U, thumbs, setDoom } from './view/engine.js'; import { BoardView } from './view/boardview.js'; import { ArenaView } from './view/arena.js'; import { Actor } from './view/chars.js'; import { MODELS, model } from './view/items.js'; import { reaper } from './view/props.js';
-import { UI } from './ui.js'; import { Host } from './host.js'; import { HostNet, ClientNet } from './net.js'; import { snd, audio, unlock } from './audio.js'; import { CHARS } from './data.js';
+import { Engine, U, thumb, setDoom } from './view/engine.js'; import { BoardView } from './view/boardview.js'; import { ArenaView } from './view/arena.js'; import { Actor } from './view/chars.js'; import { MODELS, model } from './view/items.js'; import { reaper } from './view/props.js';
+import { UI } from './ui.js'; import { Host } from './host.js'; import { HostNet, ClientNet } from './net.js'; import { snd, audio, unlock } from './audio.js'; import { PRESETS, cleanLook } from './look.js';
 
 const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* egal */ } } };
 const inp = { n: 0, jx: 0, jy: 0, ja: 0 }, keys = {}; let eng, ui, board, arena, scene = 'board', role = null, host = null, net = null, G = null, me = null, code = '', netErr = '', inMini = false, miniIds = null, lastSent = '', sentT = 0;
 let token = null; try { token = sessionStorage.getItem('hf-token'); } catch { /* egal */ } if (!token) { token = Math.random().toString(36).slice(2, 12) + Date.now().toString(36); try { sessionStorage.setItem('hf-token', token); } catch { /* egal */ } }
 try { Object.assign(audio, JSON.parse(store.get('hf-audio') || '{}')); } catch { /* egal */ }
 
+const faces = new Map(); let myLook = null; try { myLook = JSON.parse(store.get('hf-look')); } catch { /* egal */ } myLook = cleanLook(myLook || PRESETS[Math.floor(Math.random() * PRESETS.length)][2]);
+/** Porträt einer Figur, einmal gerechnet und dann gemerkt */
+function face(look, wide) { const k = JSON.stringify(look) + (wide ? 1 : 0); if (!faces.has(k)) { if (faces.size > 400) faces.clear(); const a = new Actor(look); a.phase = 0; a.anim(0.4); a.rotation.y = -0.32; const s = look.s; faces.set(k, look.b === 'huhn' ? thumb(a, 0.9 * s, 4) : wide ? thumb(a, 0.98 * s, 4.7 * Math.max(1, look.k * 0.85)) : thumb(a, 1.2 * s, 3.7)); } return faces.get(k); }
 const isCtl = () => role === 'client' && G?.mode === 'stage';
 const stopped = Symbol('stop'); let session = 0;
 // ---------- Ereignisse abspielen ----------
@@ -19,14 +22,14 @@ async function play(e) {
   if (e.t === 'ask') { ui.S = G; return ui.ask(e); } if (e.t === 'askEnd') return ui.askEnd(); if (e.t === 'got') return ui.got(e);
   if (ctl) {
     if (e.t === 'intro') { ui.frame(true); inMini = false; } ui.hud(G);
-    if (e.t === 'turn') ui.turn(G.players.find((p) => p.id === e.p)); if (e.t === 'hurt' && e.p === me) navigator.vibrate?.([80, 40, 120]); if (e.t === 'die' && e.p === me) { navigator.vibrate?.([300, 80, 300]); ui.cEl.querySelector('.mid').innerHTML = '<b>Du bist tot</b>Gleich geht es weiter.'; }
+    if (e.t === 'turn') ui.turn(G.players.find((p) => p.id === e.p)); if (e.t === 'hurt' && e.p === ui.mine()?.id) navigator.vibrate?.([80, 40, 120]); if (e.t === 'die' && e.p === ui.mine()?.id) { navigator.vibrate?.([300, 80, 300]); ui.cEl.querySelector('.mid').innerHTML = '<b>Du bist tot</b>Gleich geht es weiter.'; }
     if (e.t === 'mini') ui.miniIntro(e.id); if (e.t === 'go') { ui.miniGo(e.id, e.ids.includes(me)); inMini = true; } if (e.t === 'miniEnd') { inMini = false; ui.hud(G); ui.result(e.rows, G, e.id); } if (e.t === 'end') ui.final(e.rank, G, false); return;
   }
   if (e.t === 'intro') { ui.frame(false, role === 'host'); scene = 'board'; audio.mood = 'board'; inMini = false; }
   if (e.t === 'round' && e.final) audio.mood = 'doom';
-  if (e.t === 'mini') { ui.askEnd(); board.reaper.talk = 0; await ui.curtain(true); chk(); arena.start(e.id, e.ids, G, role === 'host'); arena.last = null; miniIds = e.ids; scene = 'arena'; audio.mood = 'mini'; ui.miniIntro(e.id); await ui.curtain(false); return; }
+  if (e.t === 'mini') { ui.askEnd(); board.reaper.talk = 0; await ui.curtain(true); chk(); arena.start(e.id, e.ids, G, role === 'host'); arena.last = null; miniIds = e.ids; audio.mood = 'mini'; if (!window.__norender) await eng.warm(arena.scene); chk(); scene = 'arena'; ui.miniIntro(e.id); await ui.curtain(false); return; }
   if (e.t === 'go') { ui.miniGo(e.id, e.ids.includes(me)); inMini = true; return; }
-  if (e.t === 'miniEnd') { inMini = false; ui.S = G; const top = e.rows.filter((r) => r.place === 1).map((r) => miniIds.indexOf(r.id)); arena.act.forEach((a, i) => { if (top.includes(i)) a.won = true; }); await board.wait(500); chk(); ui.result(e.rows, G, e.id); snd('item'); await board.wait(3600 + e.rows.length * 200); chk(); await ui.curtain(true); chk(); ui.closeResult(); arena.clear(); arena.last = null; scene = 'board'; audio.mood = G.final ? 'doom' : 'board'; board.place(G); board.overview(20); eng.snapCam(); ui.hud(G); await ui.curtain(false); return; }
+  if (e.t === 'miniEnd') { inMini = false; ui.S = G; const top = e.rows.filter((r) => r.place === 1).flatMap((r) => G.players.find((u) => u.id === r.id).members.map((m) => miniIds.indexOf(m))); arena.act.forEach((a, i) => { if (top.includes(i)) a.won = true; }); await board.wait(500); chk(); ui.result(e.rows, G, e.id); snd('item'); await board.wait(3600 + e.rows.length * 200); chk(); await ui.curtain(true); chk(); ui.closeResult(); arena.clear(); arena.last = null; scene = 'board'; audio.mood = G.final ? 'doom' : 'board'; board.place(G); board.overview(20); eng.snapCam(); ui.hud(G); await ui.curtain(false); return; }
   if (e.t === 'end') return finale(e, chk);
   await board.play(e); chk();
 }
@@ -42,7 +45,7 @@ async function finale(e, chk) {
 let queue = [], busy = false;
 async function pump() { if (busy) return; busy = true; const ses = session; while (queue.length && ses === session) { board.sp = 1 + Math.max(0, queue.length - 1) * 0.35; const e = queue.shift(); try { await play(e); } catch (x) { if (x !== stopped) console.error(x); break; } } board.sp = 1; busy = false; if (queue.length) pump(); }
 function reset() { session++; queue = []; inMini = false; ui.noTouch(); board.fx.tw = []; board.sp = 1; busy = false; }
-function showLobby() { if (scene !== 'board' || (board.camMode !== 'lobby' && G)) { scene = 'board'; arena.clear(); arena.last = null; board.fx.wipe(); Object.values(board.tok).forEach((k) => (k.lob = null)); board.keepCheer = null; } audio.mood = 'title'; setDoom(board.scene, 0); board.camMode = 'lobby'; board.lobby(G); ui.S = G; ui.lobby(G, { host: role === 'host', code, netErr }); ui.root.classList.remove('ctl'); }
+function showLobby() { if (scene !== 'board' || (!['lobby', 'edit'].includes(board.camMode) && G)) { scene = 'board'; arena.clear(); arena.last = null; board.fx.wipe(); Object.values(board.tok).forEach((k) => (k.lob = null)); ui.ed = null; board.camMode = 'lobby'; board.keepCheer = null; } audio.mood = 'title'; setDoom(board.scene, 0); board.lobby(G); if (board.camMode !== 'edit') { board.camMode = 'lobby'; board.tags(true); } ui.S = G; ui.lobby(G, { host: role === 'host', code, netErr }); ui.root.classList.remove('ctl'); }
 const clientH = {
   msg(m) {
     if (m.t === 'sn') { if (inMini && !isCtl()) arena.snap(m.d); return; } if (m.t === 'fx') { if (scene === 'arena' && !isCtl()) arena.events(m.e); if (isCtl() && inMini) m.e.forEach((e) => { if (e.k === 'die' && miniMe(e.p)) navigator.vibrate?.([200, 60, 300]); }); return; }
@@ -60,24 +63,26 @@ function makeHost(name) {
   role = 'host'; me = ui.me = 'host'; session++;
   host = new Host({ cast: (m) => { net.cast(m); if (m.t === 'state') { G = m.s; if (G.phase === 'lobby') showLobby(); else ui.S = G; } }, fast: (m) => net.fast(m), play: (e) => (e.t === 'ask' && e.s.phase === 'lobby' ? null : play(e)), wait: (ms) => new Promise((r) => setTimeout(r, ms)), simSnap: (d) => arena.snap(d), simFx: (m) => arena.events(m.e) });
   net = new HostNet({
-    join: (id, n) => { const p = host.join(id, n); if (!p) { net.to(id, { t: 'no', why: host.G.phase === 'lobby' ? 'Der Raum ist voll.' : 'Das Spiel läuft schon. Warte auf die nächste Partie.' }); return; } net.to(id, { t: 'resume', s: host.G, ask: host.cur && host.cur.who.includes(id) && !(id in (host.asks.get(host.cur.id)?.got || {})) ? host.cur : null, ids: host.G.phase === 'mini' ? miniIds : null, run: !!host.sim }); },
+    join: (id, n, l) => { const p = host.join(id, n, false, l || null); if (!p) { net.to(id, { t: 'no', why: host.G.phase === 'lobby' ? 'Der Raum ist voll.' : 'Das Spiel läuft schon. Warte auf die nächste Partie.' }); return; } net.to(id, { t: 'resume', s: host.G, ask: host.cur && host.cur.who.includes(id) && !(id in (host.asks.get(host.cur.id)?.got || {})) ? host.cur : null, ids: host.G.phase === 'mini' ? miniIds : null, run: !!host.sim }); },
     leave: (id) => host.leave(id),
-    msg: (id, m) => { if (m.t === 'in') host.input(id, m); if (m.t === 'ans') host.answer(id, m.id, m.v); if (m.t === 'char') host.setChar(id, m.c); if (m.t === 'bye') host.leave(id); },
+    msg: (id, m) => { if (m.t === 'in') host.input(id, m); if (m.t === 'ans') host.answer(id, m.id, m.v); if (m.t === 'look') host.setLook(id, m.l); if (m.t === 'team') host.setTeam(id, m.v); if (m.t === 'bye') host.leave(id); },
   });
-  host.hostName = name; host.join('host', name, false, true); netErr = ''; code = '';
+  host.hostName = name; host.join('host', name, false, myLook); netErr = ''; code = '';
   net.open().then((c) => { code = c; if (G.phase === 'lobby') showLobby(); }, () => { netErr = 'Der Verbindungsdienst ist gerade nicht erreichbar. Du kannst trotzdem mit Bots spielen.'; if (G.phase === 'lobby') showLobby(); });
   try { navigator.wakeLock?.request('screen').catch(() => {}); } catch { /* egal */ }
 }
 const cb = {
   inp, flush: () => (sentT = 0),
   create(n) { store.set('hf-name', n); unlock(); makeHost(n); },
-  async join(c, n) { store.set('hf-name', n); unlock(); const x = new ClientNet(clientH); try { await x.join(c, n, token); } catch (e) { try { x.quit = true; x.peer.destroy(); } catch { /* egal */ } return e.type === 'peer-unavailable' ? 'Diesen Raum gibt es nicht. Stimmt der Code?' : 'Keine Verbindung. Prüft beide das Internet und versucht es nochmals.'; } net = x; role = 'client'; me = ui.me = token.slice(0, 24); code = c; try { navigator.wakeLock?.request('screen').catch(() => {}); } catch { /* egal */ } return ''; },
-  opt(k, v) { const g = host.G; if (k === 'mode') { g.mode = v; if (v === 'online' && !host.P('host')) host.join('host', host.hostName, false, true); if (v === 'stage' && host.P('host')) host.leave('host'); } else if (k === 'hostPlays') { v ? host.join('host', host.hostName, false, true) : host.leave('host'); } else g.opts[k] = v; host.sync(); },
-  char(i) { role === 'host' ? host.setChar('host', i) : net.send({ t: 'char', c: i }); }, kick(id) { const b = host.P(id)?.npc; if (!b) net.to(id, { t: 'no', why: 'Der Host hat dich aus dem Raum geworfen.' }); host.leave(id); },
+  async join(c, n) { store.set('hf-name', n); unlock(); const x = new ClientNet(clientH); try { await x.join(c, n, token, myLook); } catch (e) { try { x.quit = true; x.peer.destroy(); } catch { /* egal */ } return e.type === 'peer-unavailable' ? 'Diesen Raum gibt es nicht. Stimmt der Code?' : 'Keine Verbindung. Prüft beide das Internet und versucht es nochmals.'; } net = x; role = 'client'; me = ui.me = token.slice(0, 24); code = c; try { navigator.wakeLock?.request('screen').catch(() => {}); } catch { /* egal */ } return ''; },
+  opt(k, v) { const g = host.G; if (k === 'mode') { g.mode = v; if (v === 'online' && !host.H('host')) host.join('host', host.hostName, false, myLook); if (v === 'stage' && host.H('host')) host.leave('host'); } else if (k === 'hostPlays') { v ? host.join('host', host.hostName, false, myLook) : host.leave('host'); } else g.opts[k] = v; host.sync(); },
+  face, look(l) { myLook = l; store.set('hf-look', JSON.stringify(l)); role === 'host' ? host.setLook('host', l) : net.send({ t: 'look', l }); }, team(t) { role === 'host' ? host.setTeam('host', t) : net.send({ t: 'team', v: t }); },
+  edit(on) { board.editId = me; board.editYaw = 0; board.camMode = on ? 'edit' : 'lobby'; if (!on) { board.lobby(G); board.tags(true); } }, kick(id) { const b = host.H(id)?.npc; if (!b) net.to(id, { t: 'no', why: 'Der Host hat dich aus dem Raum geworfen.' }); host.leave(id); },
   bot() { host.addBot(); }, async start() { unlock(); snd('gong'); ui.lob = null; reset(); await host.start(); }, lobby() { reset(); host.toLobby(); },
   ans(id, v) { role === 'host' ? host.answer('host', id, v) : net.send({ t: 'ans', id, v }); },
 };
 // ---------- Eingabe ----------
+let dragX = null; addEventListener('pointerdown', (e) => { if (board?.camMode === 'edit' && e.target.id === 'c') { dragX = e.clientX; board.editDrag = true; } }); addEventListener('pointermove', (e) => { if (dragX === null) return; board.editYaw += (e.clientX - dragX) * 0.012; dragX = e.clientX; }); addEventListener('pointerup', () => { dragX = null; if (board) board.editDrag = false; });
 addEventListener('keydown', (e) => { if (e.target.tagName === 'INPUT') return; if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key) && inMini) e.preventDefault(); if (e.repeat) return; keys[e.code] = 1; if (inMini && (e.code === 'Space' || e.code === 'Enter')) inp.n++; else if (!inMini) ui?.key(e.key); });
 addEventListener('keyup', (e) => { keys[e.code] = 0; }); addEventListener('blur', () => { for (const k in keys) keys[k] = 0; }); addEventListener('pointerdown', () => unlock(), { passive: true }); document.addEventListener('gesturestart', (e) => e.preventDefault()); let padA = false;
 function readInput() { const k = (a, b) => (keys[a] || keys[b] ? 1 : 0); let x = k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft') + inp.jx, y = k('KeyS', 'ArrowDown') - k('KeyW', 'ArrowUp') + inp.jy, a = keys.Space || keys.Enter || inp.ja ? 1 : 0; const g = navigator.getGamepads?.().find((q) => q?.connected); if (g) { if (Math.hypot(g.axes[0], g.axes[1]) > 0.2) { x += g.axes[0]; y += g.axes[1]; } const p = g.buttons[0]?.pressed; if (p && !padA) inp.n++; padA = p; if (p) a = 1; } return { t: 'in', x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100, a, n: inp.n }; }
@@ -88,10 +93,11 @@ export function frame(now, force) { const dt = Math.min(0.1, (now - last) / 1000
 async function boot() {
   await Promise.all([document.fonts.load('900 40px "Grenze Gotisch Variable"'), document.fonts.load('500 20px "Alegreya Sans"'), document.fonts.load('800 20px "Alegreya Sans"')]).catch(() => {});
   try { eng = new Engine(document.getElementById('c')); } catch { document.querySelector('#load span').textContent = 'Dieser Browser kann keine 3D-Grafik anzeigen. Aktiviere WebGL oder nimm einen anderen Browser.'; return; }
-  ui = new UI(document.getElementById('ui'), eng, cb); const list = CHARS.map((c, i) => { const a = new Actor(c.id); a.anim(0.4); a.rotation.y = -0.3; return ['c' + i, a, c.id === 'huhn' ? 0.95 : 1.12, c.id === 'huhn' ? 3.7 : 3.4]; }); Object.keys(MODELS).forEach((k) => { const m = model(k); if (k === 'star' || k === 'heart' || k === 'coin') m.rotation.y = -0.35; list.push([k, m, 0, 4.2]); }); const r = reaper(); r.tick(0.1); list.push(['reaper', r, 2.2, 2.8]); ui.ic = thumbs(eng, list, 144);
+  ui = new UI(document.getElementById('ui'), eng, cb); for (const k of Object.keys(MODELS)) { const m = model(k); if (k === 'star' || k === 'heart' || k === 'coin') m.rotation.y = -0.35; ui.ic[k] = thumb(m, 0, 4.2); } const r = reaper(); r.tick(0.1); ui.ic.reaper = thumb(r, 2.2, 2.8);
   board = new BoardView(eng, ui, snd); arena = new ArenaView(eng, ui, snd); eng.snapCam(); audio.mood = 'title'; board.putStar(12);
   const c = location.hash.slice(1).toUpperCase(); ui.title({ name: store.get('hf-name') || '', code: /^[A-Z]{4}$/.test(c) ? c : '' });
   if (new URLSearchParams(location.search).has('test')) Object.assign(window, { hf: { eng, ui, board, arena, cb, inp, keys, frame, get host() { return host; }, get G() { return G; }, get scene() { return scene; }, THREE } });
+  if (!window.__norender) await eng.warm(board.scene);
   const loop = (t) => { requestAnimationFrame(loop); frame(t); }; requestAnimationFrame(loop); const l = document.getElementById('load'); l.classList.add('off'); setTimeout(() => l.remove(), 700); document.body.dataset.ready = 1;
 }
 boot();

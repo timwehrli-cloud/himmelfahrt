@@ -1,5 +1,6 @@
 // Spielleitung: läuft nur auf dem Gerät, das den Raum eröffnet hat, und entscheidet alles.
-import { RULES as Q, ITEMS, ITEM_POOL, FATES, MINIS, line, obituary, BOTNAMES, CHARS } from './data.js';
+import { RULES as Q, ITEMS, ITEM_POOL, FATES, MINIS, line, obituary, BOTNAMES, PCOL, TEAMS } from './data.js';
+import { cleanLook, randomLook } from './look.js';
 import { NODES, START, STAR_SPOTS, CANNONS, PREV, dist } from './board.js';
 import { SIMS } from './sim.js';
 
@@ -11,41 +12,60 @@ export class Host {
   /** io: {cast(msg), fast(msg), play(ev):Promise, wait(ms):Promise} */
   constructor(io) {
     this.io = io; this.asks = new Map(); this.askN = 0; this.inputs = {}; this.sim = null; this.run = 0; this.bag = [];
-    this.G = { phase: 'lobby', mode: 'online', opts: { rounds: 8, blood: 2, bonus: true }, players: [], round: 0, order: [], turn: null, star: -1, traps: [], loot: [], graves: [], final: false };
+    // people = echte Personen und Bots, players = Einheiten auf dem Spielfeld (eine Person oder ein Team)
+    this.G = { phase: 'lobby', mode: 'online', opts: { rounds: 8, blood: 2, bonus: true, teams: false }, people: [], players: [], round: 0, order: [], turn: null, actor: null, star: -1, traps: [], loot: [], graves: [], final: false };
   }
   // ---------- Lobby ----------
   P(id) { return this.G.players.find((p) => p.id === id); }
-  sync() { this.io.cast({ t: 'state', s: this.G }); }
-  join(id, name, bot = false, local = false) {
-    const old = this.P(id);
-    if (old) { old.on = true; old.bot = false; if (name) old.name = name; this.sync(); return old; }
-    if (this.G.phase !== 'lobby') return null;
-    if (this.G.players.length >= Q.maxPlayers) return null;
-    const free = CHARS.map((_, i) => i).filter((i) => !this.G.players.some((p) => p.ch === i));
-    const slot = [0, 1, 2, 3, 4, 5, 6, 7].find((i) => !this.G.players.some((p) => p.slot === i));
-    const p = { id, name: (name || 'Namenlos').slice(0, 12), ch: bot ? pick(free) : free[0], slot, bot, npc: bot, local, on: true, hp: Q.maxHp, coins: Q.startCoins, stars: 0, items: [], pos: START, armor: false, deaths: 0, kills: 0, wins: 0 };
-    this.G.players.push(p); this.sync(); return p;
+  H(id) { return this.G.people.find((p) => p.id === id); }
+  get teamMode() { return this.G.opts.teams || this.G.people.length > Q.soloMax; }
+  balance() {
+    const L = this.G.people, on = (this.G.teamsOn = this.teamMode), nT = (this.G.nT = Math.min(4, Math.max(2, Math.ceil(L.length / 4))));
+    const size = (t) => L.filter((p) => p.team === t).length;
+    if (on) { L.forEach((p) => { if (!(p.team < nT)) p.team = -1; }); for (let t = 0; t < nT; t++) while (size(t) > 4) L.filter((p) => p.team === t).pop().team = -1; L.filter((p) => p.team < 0).forEach((p) => { p.team = [...Array(nT).keys()].sort((x, y) => size(x) - size(y))[0]; }); }
+    L.forEach((p) => { p.col = on ? TEAMS[p.team].col : PCOL[p.slot % 8]; });
   }
-  addBot() { const used = this.G.players.map((p) => p.name); return this.join('bot' + ++this.askN + Date.now() % 1000, pick(BOTNAMES.filter((n) => !used.includes(n))), true); }
+  sync() { if (this.G.phase === 'lobby') this.balance(); this.io.cast({ t: 'state', s: this.G }); }
+  join(id, name, bot = false, look = null) {
+    const G = this.G, old = this.H(id);
+    if (old) { old.on = true; old.bot = false; if (name) old.name = String(name).slice(0, 12); this.mark(old); this.sync(); return old; }
+    if (G.phase !== 'lobby' || G.people.length >= Q.maxPlayers) return null;
+    const slot = [...Array(Q.maxPlayers).keys()].find((i) => !G.people.some((p) => p.slot === i));
+    const p = { id, name: (name || 'Namenlos').slice(0, 12), look: look ? cleanLook(look) : randomLook(), slot, team: -1, col: '#fff', bot, npc: bot, on: true };
+    G.people.push(p); this.sync(); return p;
+  }
+  addBot() { const used = this.G.people.map((p) => p.name); return this.join('bot' + ++this.askN + Date.now() % 1000, pick(BOTNAMES.filter((n) => !used.includes(n))), true); }
+  mark(h) { const u = this.G.players.find((q) => q.members.includes(h.id)); if (u) u.on = u.members.some((m) => this.H(m)?.on); }
   leave(id) {
-    const p = this.P(id); if (!p) return;
-    if (this.G.phase === 'lobby') this.G.players = this.G.players.filter((q) => q.id !== id);
-    else { p.on = false; p.bot = true; for (const a of this.asks.values()) if (a.who.includes(id)) this.answer(id, a.id, this.botAnswer(p, a)); }
+    const p = this.H(id); if (!p) return;
+    if (this.G.phase === 'lobby') this.G.people = this.G.people.filter((q) => q.id !== id);
+    else { p.on = false; p.bot = true; this.mark(p); for (const a of this.asks.values()) if (a.who.includes(id)) this.answer(id, a.id, this.botAnswer(this.unit(id), a)); }
     this.sync();
   }
-  setChar(id, ch) { const p = this.P(id); if (p && this.G.phase === 'lobby' && CHARS[ch] && !this.G.players.some((q) => q.ch === ch && q.id !== id)) { p.ch = ch; this.sync(); } }
-  setName(id, n) { const p = this.P(id); if (p) { p.name = (String(n || '').trim() || 'Namenlos').slice(0, 12); this.sync(); } }
+  unit(pid) { return this.G.players.find((u) => u.members.includes(pid)); }
+  setLook(id, l) { const p = this.H(id); if (p && this.G.phase === 'lobby') { p.look = cleanLook(l); this.sync(); } }
+  setTeam(id, t) { const p = this.H(id), G = this.G; if (p && G.phase === 'lobby' && t >= 0 && t < G.nT && G.people.filter((q) => q.team === t).length < 4) { p.team = t; this.sync(); } }
+  setName(id, n) { const p = this.H(id); if (p) { p.name = (String(n || '').trim() || 'Namenlos').slice(0, 12); this.sync(); } }
+  /** Wer im Team gerade entscheidet: jede Runde jemand anderes, Menschen vor Bots */
+  who(u) { const m = u.members.map((id) => this.H(id)), h = m.filter((p) => !p.bot), l = h.length ? h : m; return l[(Math.max(1, this.G.round) - 1) % l.length]; }
+  units() {
+    const G = this.G, base = { hp: Q.maxHp, coins: Q.startCoins, stars: 0, items: [], pos: START, armor: false, deaths: 0, kills: 0, wins: 0, on: true };
+    if (!this.teamMode) { G.teamsOn = false; G.players = G.people.map((p) => ({ ...structuredClone(base), id: p.id, name: p.name, col: p.col, members: [p.id] })); return; }
+    this.balance(); let size = Math.max(...[...Array(G.nT).keys()].map((t) => G.people.filter((p) => p.team === t).length));
+    for (let t = 0; t < G.nT; t++) while (G.people.filter((p) => p.team === t).length < size) { const b = this.addBot(); if (!b) break; b.team = t; b.col = TEAMS[t].col; }
+    G.players = [...Array(G.nT).keys()].map((t) => ({ ...structuredClone(base), id: 'team' + t, name: TEAMS[t].name, col: TEAMS[t].col, team: true, members: G.people.filter((p) => p.team === t).map((p) => p.id) }));
+  }
   // ---------- Ablauf ----------
   async emit(ev) { const r = this.run; ev.s = JSON.parse(JSON.stringify(this.G)); this.io.cast(ev); await this.io.play(ev); if (r !== this.run) throw STOP; }
   async start() {
     const G = this.G; const r = ++this.run;
-    G.players.forEach((p) => Object.assign(p, { hp: Q.maxHp, coins: Q.startCoins, stars: 0, items: [], pos: START, armor: false, deaths: 0, kills: 0, wins: 0 }));
+    this.units();
     Object.assign(G, { phase: 'board', round: 0, traps: [], loot: [], graves: [], final: false, turn: null, star: pick(STAR_SPOTS.slice(1)) });
     try { await this.game(); } catch (e) { if (e !== STOP) throw e; } finally { if (r === this.run) this.sim = null; }
   }
   toLobby() {
     this.run++; this.sim = null; this.asks.clear();
-    const G = this.G; G.phase = 'lobby'; G.players = G.players.filter((p) => p.on || p.npc); G.players.forEach((p) => { if (!p.npc) p.bot = false; }); this.sync();
+    const G = this.G; G.phase = 'lobby'; G.people = G.people.filter((p) => p.on || p.npc); G.people.forEach((p) => { if (!p.npc) p.bot = false; }); G.players = []; G.turn = G.actor = null; G.final = false; this.sync();
   }
   async game() {
     const G = this.G, vals = shuffle([...Array(Q.die)].map((_, i) => i + 1)).slice(0, G.players.length);
@@ -58,14 +78,14 @@ export class Host {
       G.phase = 'board';
       await this.emit({ t: 'round', final: G.final && G.round === G.opts.rounds - 1, text: line('final', '') });
       for (const id of [...G.order]) await this.turn(this.P(id));
-      G.turn = null;
+      G.turn = G.actor = null;
       await this.mini();
     }
     await this.finish();
   }
   async turn(p) {
-    const G = this.G; G.turn = p.id; p.dead = false;
-    await this.emit({ t: 'turn', p: p.id, text: line('turn', p.name) });
+    const G = this.G; G.turn = p.id; G.actor = this.who(p).id; p.dead = false;
+    await this.emit({ t: 'turn', p: p.id, text: line('turn', p.team ? this.who(p).name : p.name) });
     const mod = { dice: 1, fix: 0, saw: false };
     for (let used = false; ;) {
       const opts = [{ id: 'roll', label: 'Würfeln', icon: 'dice' }];
@@ -203,18 +223,20 @@ export class Host {
   async mini(force) {
     const G = this.G;
     if (!this.bag.length) this.bag = shuffle(Object.keys(MINIS));
-    const id = force || this.bag.pop(), ids = G.players.map((p) => p.id);
+    const id = force || this.bag.pop(), ids = G.players.flatMap((u) => u.members), tm = ids.map((pid) => G.players.findIndex((u) => u.members.includes(pid)));
     G.phase = 'mini'; G.mini = id;
     await this.emit({ t: 'mini', id, ids });
-    await this.ask(G.players.filter((p) => !p.bot), 'ready', MINIS[id].name, [{ id: 'ok', label: 'Bereit', icon: 'check' }], 25);
+    await this.ask(G.people.filter((p) => !p.bot), 'ready', MINIS[id].name, [{ id: 'ok', label: 'Bereit', icon: 'check' }], 25);
     const r = this.run; this.inputs = {};
     await this.emit({ t: 'go', id, ids });
-    const sim = new SIMS[id](ids, rnd); this.acc = 0; this.snapT = 0;
+    const sim = new SIMS[id](ids, rnd, tm); this.acc = 0; this.snapT = 0;
     await new Promise((ok) => { this.simDone = ok; this.sim = sim; });
     if (r !== this.run) throw STOP;
     this.sim = null;
-    const groups = sim.ranking(); let place = 0; const rows = [], order = [];
-    for (const g of groups) { for (const pid of shuffle(g)) { const p = this.P(pid), c = Q.rewards[place]; p.coins += c; if (place === 0) p.wins++; rows.push({ id: pid, place: place + 1, c, sc: sim.show(pid) }); order.push(pid); } place += g.length; }
+    // Einzelplätze ergeben Punkte, im Team zählen alle zusammen
+    const pts = {}, n = ids.length, best = {}; let pl = 0; for (const g of sim.ranking()) { for (const pid of g) { pts[pid] = n - pl - (g.length - 1) / 2; best[pid] = pl + 1; } pl += g.length; }
+    const sum = (u) => u.members.reduce((x, m) => x + pts[m], 0), us = [...G.players].sort((x, y) => sum(y) - sum(x)), rows = [], order = [];
+    for (let i = 0; i < us.length;) { const g = us.filter((u) => Math.abs(sum(u) - sum(us[i])) < 0.01), place = i; for (const u of shuffle(g)) { const c = Q.rewards[place]; u.coins += c; if (place === 0) u.wins++; rows.push({ id: u.id, place: place + 1, c, sc: u.team ? `bester Platz: ${Math.min(...u.members.map((m) => best[m]))}` : sim.show(u.members[0]) }); order.push(u.id); } i += g.length; }
     G.order = order; delete G.mini;
     await this.emit({ t: 'miniEnd', rows, id });
   }
@@ -224,7 +246,7 @@ export class Host {
     this.acc = Math.min(this.acc + dt, 0.25);
     while (this.acc >= 1 / 60 && !s.over) {
       this.acc -= 1 / 60;
-      for (const p of this.G.players) if (p.bot) this.inputs[p.id] = s.botInput(p.id, 1 / 60);
+      for (const p of this.G.people) if (p.bot) this.inputs[p.id] = s.botInput(p.id, 1 / 60);
       s.step(1 / 60, this.inputs);
       for (const k in this.inputs) if (this.inputs[k].hit) this.inputs[k].hit = 0;
     }
@@ -236,15 +258,15 @@ export class Host {
   input(id, i) { const o = this.inputs[id] || (this.inputs[id] = { x: 0, y: 0, a: 0, hit: 0 }); const l = Math.hypot(i.x, i.y); o.x = l > 1 ? i.x / l : +i.x || 0; o.y = l > 1 ? i.y / l : +i.y || 0; o.a = i.a ? 1 : 0; if (i.n !== undefined && i.n !== o.n) { if (o.n !== undefined) o.hit = 1; o.n = i.n; } }
   // ---------- Fragen an Spieler ----------
   async ask(ps, kind, title, opts, ttl = 40) {
-    const r = this.run, who = ps.map((p) => p.id), id = ++this.askN;
+    const r = this.run, per = ps.map((p) => (p.members ? this.who(p) : p)), who = per.map((p) => p.id), id = ++this.askN;
     if (!who.length) return this.io.wait(1500);
     const a = { id, who, kind, title, opts, ttl, got: {}, t: 'ask' };
     this.asks.set(id, a);
     const done = new Promise((ok) => { a.done = ok; });
     const msg = { t: 'ask', id, who, kind, title, opts, ttl, s: this.G }; this.cur = msg;
     this.io.cast(msg); this.io.play(msg);
-    ps.forEach((p) => { if (p.bot) this.io.wait(900).then(() => this.answer(p.id, id, this.botAnswer(p, a))); });
-    this.io.wait(ttl * 1000, true).then(() => { if (this.asks.has(id)) ps.forEach((p) => { if (!(p.id in a.got)) this.answer(p.id, id, this.botAnswer(p, a, true)); }); });
+    per.forEach((p, i) => { if (p.bot) this.io.wait(900).then(() => this.answer(p.id, id, this.botAnswer(ps[i], a))); });
+    this.io.wait(ttl * 1000, true).then(() => { if (this.asks.has(id)) per.forEach((p, i) => { if (!(p.id in a.got)) this.answer(p.id, id, this.botAnswer(ps[i], a, true)); }); });
     await done; this.asks.delete(id); this.cur = null;
     if (r !== this.run) throw STOP;
     const end = { t: 'askEnd', id }; this.io.cast(end); this.io.play(end);

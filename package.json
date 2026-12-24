@@ -1,21 +1,23 @@
 {
   "name": "himmelfahrt",
   "version": "1.0.0",
-  "description": "",
+  "description": "Partyspiel mit Sterbegarantie: 3D-Brettspiel mit Minispielen für 2 bis 16 Personen",
   "type": "module",
   "private": true,
   "scripts": {
     "dev": "vite --host",
     "build": "vite build",
-    "test": "node test/sim.mjs"
+    "build:single": "SINGLE=1 vite build",
+    "test": "node test/sim.mjs",
+    "peer": "peerjs --host 127.0.0.1 --port 9000 --path /"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "license": "UNLICENSED",
   "dependencies": {
     "@fontsource-variable/grenze-gotisch": "^5.3.1",
     "@fontsource/alegreya-sans": "^5.3.1",
+    "n8ao": "^2.1.2",
     "peerjs": "^1.5.5",
+    "postprocessing": "^6.39.6",
     "qrcode-generator": "^2.0.4",
     "three": "^0.188.0"
   },

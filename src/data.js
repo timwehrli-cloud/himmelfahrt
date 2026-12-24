@@ -1,21 +1,12 @@
 // Alle Texte, Figuren, Items und Zahlen des Spiels. Hier lässt sich am einfachsten schrauben.
 export const RULES = {
   maxHp: 8, startCoins: 10, starPrice: 20, coin: 3, loss: 3, heart: 3, trap: 4, bump: 4,
-  deathShare: 0.4, maxItems: 3, die: 10, minPlayers: 2, maxPlayers: 8,
+  deathShare: 0.4, maxItems: 3, die: 10, minPlayers: 2, maxPlayers: 16, soloMax: 8,
   rewards: [10, 7, 5, 4, 3, 2, 1, 1],
 };
 
-export const CHARS = [
-  { id: 'schwein', name: 'Rüdiger Rippli', bio: 'Metzger. Redet nicht gern über die Familie.', col: '#f49ab0' },
-  { id: 'hase', name: 'Dr. Löffel', bio: 'Chirurg ohne Diplom, dafür mit Säge.', col: '#e8e4f0' },
-  { id: 'kaktus', name: 'Kuschel-Karl', bio: 'Will nur umarmen. Bisher sieben Opfer.', col: '#4fae5a' },
-  { id: 'huhn', name: 'Kopflos-Berta', bio: 'Hat den Kopf verloren. Läuft trotzdem.', col: '#fff3dd' },
-  { id: 'toast', name: 'Toni Toast', bio: 'Innen weich, aussen verbrannt.', col: '#e0a45c' },
-  { id: 'oma', name: 'Oma Gerippe', bio: 'Seit 1987 tot. Niemand hat es ihr gesagt.', col: '#b99be8' },
-  { id: 'ente', name: 'Quentin Quak', bio: 'Eine Ente. Ein Messer. Keine Fragen.', col: '#ffd23e' },
-  { id: 'schnee', name: 'Schmelzer Beni', bio: 'Schneemann. Föhnt sich heimlich.', col: '#9fd8f5' },
-];
-export const BOTNAMES = ['Horst', 'Gudrun', 'Detlef', 'Chantal', 'Uschi', 'Ronny', 'Heidi', 'Kevin'];
+export const BOTNAMES = ['Horst', 'Gudrun', 'Detlef', 'Chantal', 'Uschi', 'Ronny', 'Heidi', 'Kevin', 'Waltraud', 'Günther', 'Trudi', 'Ruedi', 'Jacqueline', 'Bruno', 'Hedwig', 'Marcel', 'Ursula'];
+export const TEAMS = [{ name: 'Die Innereien', col: '#ff4d5e' }, { name: 'Leichenstarre', col: '#35a7ff' }, { name: 'Kaltes Buffet', col: '#ffc02e' }, { name: 'Restposten', col: '#4fd06b' }];
 export const PCOL = ['#ff4d5e', '#35a7ff', '#ffc02e', '#4fd06b', '#b36bff', '#ff8a2b', '#2fd6c8', '#ff7ac8'];
 
 export const ITEMS = {
