@@ -76,17 +76,34 @@ export const SPACES = {
 /** Felder auf dem Glücksrad */
 export const RAD = [{ t: '+15 Münzen', c: 15 }, { t: '−4 Leben', h: -4 }, { t: '2 Items', i: 2 }, { t: 'Halbe Münzen', half: 1 }, { t: '+8 Münzen', c: 8 }, { t: '−7 Leben', h: -7 }, { t: 'Himmelfahrt', up: 1 }, { t: '+6 Leben', h: 6 }];
 
+// modes: ffa alle gegen alle, duo Zweierteams, seiten zwei Hälften, boss einer gegen alle. zone: himmel oder hoelle. solo: nur ein Knopf. sc: Punkte anzeigen
+export const MODES = { ffa: { name: 'Jeder gegen jeden', txt: 'Freundschaft endet hier.' }, duo: { name: 'Zweierteams', txt: 'Geteiltes Leid ist doppeltes Leid.' }, seiten: { name: 'Zwei Seiten', txt: 'Gut gegen Böse. Oder Böse gegen Böse.' }, boss: { name: 'Einer gegen alle', txt: 'Eine Person bekommt sehr viel Macht. Was soll schiefgehen?' } };
 export const MINIS = {
-  boden:    { name: 'Bröckelboden', goal: 'Der Boden bricht unter dir weg. Wer zuletzt steht, gewinnt.', act: 'Springen', joke: 'Der Statiker war günstig.' },
-  sumo:     { name: 'Himmelssumo', goal: 'Schubs alle von der Plattform. Sie schrumpft.', act: 'Schubsen', joke: 'Fliegen ist einfach. Landen auch.' },
-  saegen:   { name: 'Sägewerk', goal: 'Weich den Kreissägen aus. Es werden immer mehr.', act: 'Hechten', joke: 'Heute Tag der offenen Tür. Und des offenen Bauchs.' },
-  klavier:  { name: 'Klavierregen', goal: 'Sammle Münzen. Schatten am Boden heisst: Klavier von oben.', act: 'Hechten', joke: 'Chopin war noch nie so eindrücklich.' },
-  sense:    { name: 'Sensenhüpfen', goal: 'Spring über die Sense. Sie wird schneller.', act: 'Springen', joke: 'Hüpfen ist gesund. Nicht hüpfen eher weniger.' },
-  ochs:     { name: 'Tod am Berg', goal: 'Lauf nach vorn. Schaut der Sensenmann, bleib stehen.', act: 'Laufen', joke: 'Wer zuckt, zuckt danach noch ein bisschen weiter.' },
-  bombe:    { name: 'Heisse Bombe', goal: 'Berühre jemanden, um die Bombe loszuwerden.', act: 'Hechten', joke: 'Teilen macht Freude.' },
-  nugget:   { name: 'Nuggetfabrik', goal: 'Fang Hühner und bring sie zum Fleischwolf. Goldene zählen dreifach.', act: 'Schubsen', joke: 'Kopflos-Berta hat Anzeige erstattet.' },
-  arena:    { name: 'Gemetzel', goal: 'Schiess auf alle anderen. Die meisten Abschüsse gewinnen.', act: 'Schiessen', joke: 'Gewalt ist keine Lösung. Aber heute gibt es Münzen dafür.' },
-  fallbeil: { name: 'Fallbeil', goal: 'Der Sensenmann hat euch eingespannt. Zieh den Kopf so spät wie möglich raus.', act: 'Kopf raus', joke: 'Nur Mut. Kopf hoch. Nein, runter.' },
+  boden:    { name: 'Bröckelboden', zone: 'himmel', ic: 'riss', modes: ['ffa', 'duo'], goal: 'Der Boden bricht unter dir weg. Wer zuletzt steht, gewinnt.', act: 'Springen', joke: 'Der Statiker war günstig.' },
+  sumo:     { name: 'Himmelssumo', zone: 'himmel', ic: 'ring', modes: ['ffa', 'duo'], goal: 'Schubs alle anderen von der Plattform. Sie schrumpft.', act: 'Schubsen', joke: 'Fliegen ist einfach. Landen auch.' },
+  saegen:   { name: 'Sägewerk', zone: 'hoelle', ic: 'saege', modes: ['ffa'], goal: 'Weich den Kreissägen aus. Es werden immer mehr.', act: 'Hechten', joke: 'Heute Tag der offenen Tür. Und des offenen Bauchs.' },
+  klavier:  { name: 'Klavierregen', zone: 'himmel', ic: 'klavier', sc: 1, modes: ['ffa', 'duo'], goal: 'Sammle Münzen. Schatten am Boden heisst: Klavier von oben.', act: 'Hechten', joke: 'Chopin war noch nie so eindrücklich.' },
+  sense:    { name: 'Sensenhüpfen', zone: 'hoelle', ic: 'sense', modes: ['ffa'], goal: 'Spring über die Sense. Sie wird schneller.', act: 'Springen', joke: 'Hüpfen ist gesund. Nicht hüpfen eher weniger.' },
+  ochs:     { name: 'Tod am Berg', zone: 'hoelle', ic: 'reaper', solo: 1, hold: 1, unit: ' m', modes: ['ffa'], goal: 'Lauf nach vorn. Schaut der Sensenmann, bleib stehen.', act: 'Laufen', joke: 'Wer zuckt, zuckt danach noch ein bisschen weiter.' },
+  bombe:    { name: 'Heisse Bombe', zone: 'hoelle', ic: 'dynamit', free: 1, modes: ['ffa'], goal: 'Berühre jemanden, um die Bombe loszuwerden.', act: 'Hechten', joke: 'Teilen macht Freude.' },
+  nugget:   { name: 'Nuggetfabrik', zone: 'hoelle', ic: 'huhn', sc: 1, modes: ['ffa', 'duo'], goal: 'Fang Hühner und bring sie zum Fleischwolf. Goldene zählen dreifach.', act: 'Schubsen', joke: 'Kopflos-Berta hat Anzeige erstattet.' },
+  arena:    { name: 'Gemetzel', zone: 'hoelle', ic: 'dreizack', sc: 1, modes: ['ffa', 'duo'], goal: 'Schiess auf alle Gegner. Die meisten Abschüsse gewinnen.', act: 'Schiessen', joke: 'Gewalt ist keine Lösung. Aber heute gibt es Münzen dafür.' },
+  fallbeil: { name: 'Fallbeil', zone: 'hoelle', ic: 'beil', solo: 1, sc: 1, free: 1, modes: ['ffa'], goal: 'Der Sensenmann hat euch eingespannt. Zieh den Kopf so spät wie möglich raus.', act: 'Kopf raus', joke: 'Nur Mut. Kopf hoch. Nein, runter.' },
+  feuer:    { name: 'Kugelhagel', zone: 'hoelle', ic: 'feuer', modes: ['ffa', 'duo'], goal: 'Weich den Feuerbällen aus.', dgoal: 'Ihr seid zusammengekettet. Trifft es einen, sterben alle an der Kette.', act: 'Hechten', joke: 'Der Dämon meint es nicht persönlich. Doch, eigentlich schon.' },
+  farben:   { name: 'Farbenlehre', zone: 'himmel', ic: 'farben', modes: ['ffa'], goal: 'Lauf auf die angezeigte Farbe. Der Rest fällt weg.', act: 'Schubsen', joke: 'Farbenblinde orientieren sich an den Symbolen. Oder am Geschrei.' },
+  stuehle:  { name: 'Reise nach Jerusalem', zone: 'himmel', ic: 'thron', free: 1, modes: ['ffa'], goal: 'Stoppt die Musik, brauchst du einen Thron. Wer steht, wird vom Blitz getroffen.', act: 'Schubsen', joke: 'Kindergeburtstag, aber mit Folgen.' },
+  turm:     { name: 'Turmbau zu Babel', zone: 'himmel', ic: 'turm', solo: 1, sc: 1, modes: ['ffa', 'duo'], goal: 'Stopp den Block genau über dem Turm. Wer höher baut, gewinnt.', act: 'Setzen', joke: 'Baubewilligung? Nie gehört.' },
+  angeln:   { name: 'Seelenangeln', zone: 'hoelle', ic: 'angel', solo: 1, sc: 1, modes: ['ffa', 'duo'], goal: 'Zieh erst, wenn der Schwimmer ganz untergeht. Gold zählt 3, Bomben kosten 2.', act: 'Ziehen', joke: 'Petri Heil. Er kann dir hier unten auch nicht helfen.' },
+  malen:    { name: 'Blutbad', zone: 'hoelle', ic: 'farbe', sc: 1, unit: ' %', modes: ['ffa', 'duo'], goal: 'Färbe möglichst viel Boden ein.', act: 'Platsch', joke: 'Geht mit kaltem Wasser wieder raus.' },
+  rennen:   { name: 'Sargrennen', zone: 'hoelle', ic: 'sarg', sc: 1, pre: 'R', modes: ['ffa'], goal: 'Vier Runden um den Friedhof. Glutpfützen bringen dich ins Schleudern.', act: 'Turbo', joke: 'Wer bremst, liegt länger.' },
+  flattern: { name: 'Flatterstunde', zone: 'hoelle', ic: 'fluegel', solo: 1, modes: ['ffa'], goal: 'Flattere zwischen den Säulen durch.', act: 'Flattern', joke: 'Die Flügel sind geliehen. Die Schwerkraft nicht.' },
+  kick:     { name: 'Schädelkick', zone: 'himmel', ic: 'schaedel', sc: 1, modes: ['seiten'], goal: 'Kickt den Schädel ins gegnerische Tor. Drei Tore gewinnen.', act: 'Kicken', joke: 'Kopfball ist bei uns wörtlich gemeint.' },
+  seil:     { name: 'Seilziehen', zone: 'hoelle', ic: 'seil', solo: 1, modes: ['seiten'], goal: 'Drück genau, wenn der Ring das Herz trifft. Zieht die anderen in die Lava.', act: 'Ziehen', joke: 'Teambuilding. Danach ist ein Team weniger da.' },
+  faust:    { name: 'Teufelsfaust', zone: 'hoelle', ic: 'faust', modes: ['boss'], goal: 'Weich der Faust aus, bis die Zeit um ist.', act: 'Hechten', bgoal: 'Du steuerst die Faust. Zerquetsch alle.', bact: 'Zuschlagen', joke: 'Ein klassischer Fall von Führungsstil.' },
+  kugel:    { name: 'Kegelabend', zone: 'himmel', ic: 'kugel', modes: ['boss'], goal: 'Lass dich nicht von der Plattform kegeln.', act: 'Hechten', bgoal: 'Du bist die Kugel. Räum alle ab.', bact: 'Rollen', joke: 'Alle Neune. Oder wie viele ihr halt seid.' },
+  seuche:   { name: 'Die Seuche', zone: 'hoelle', ic: 'gift', modes: ['boss'], goal: 'Lass dich nicht anstecken.', act: 'Hechten', bgoal: 'Steck alle an, bevor die Zeit um ist.', bact: 'Hechten', joke: 'Abstand halten. Das kennen wir ja.' },
+  laby:     { name: 'Labyrinth', zone: 'hoelle', ic: 'labyrinth', sc: 1, modes: ['boss'], goal: 'Sammelt alle Seelen ein. Lasst euch nicht erwischen.', act: 'Hechten', bgoal: 'Du bist der Minotaurus. Fang sie, bevor alle Seelen weg sind.', bact: 'Brüllen', joke: 'Der Ausgang ist gleich da, wo keiner ist.' },
+  drache:   { name: 'Drachenzähmen', zone: 'hoelle', ic: 'drache', modes: ['boss'], goal: 'Hol Weihwasser und wirf es auf den Boss. Bei der dritten Verbrennung bist du raus.', act: 'Werfen', bgoal: 'Ziel mit links und rechts. Halte den Knopf, um Feuer zu speien. Überhitz nicht.', bact: 'Feuer', bhold: 1, joke: 'Mundgeruch ist heilbar. Das hier nicht.' },
 };
 
 const pick = (a, r) => a[Math.floor(r() * a.length)];

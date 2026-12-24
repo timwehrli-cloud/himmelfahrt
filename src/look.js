@@ -6,15 +6,17 @@ export const BODIES = {
   bagger: { name: 'Baggerführerin', c: '#ee6a1c' }, mikro: { name: 'Mikrofon', c: '#2f3a5c' }, krake: { name: 'Krake', c: '#8a4f9e' }, wecker: { name: 'Wecker', c: '#c22a3a' }, wuerfel: { name: 'Würfel', c: '#f2ebe0' }, grabstein: { name: 'Grabstein', c: '#a09aa8' },
   fondue: { name: 'Fondue', c: '#a3202c' }, taube: { name: 'Taube', c: '#8f97a6' }, avocado: { name: 'Avocado', c: '#4a6b2c' }, mumie: { name: 'Mumie', c: '#d8c8a4' }, schnecke: { name: 'Schnecke', c: '#c9b06a' }, hirn: { name: 'Hirn', c: '#dc8f98' },
   zahn: { name: 'Zahn', c: '#f6f1e2' }, ratte: { name: 'Ratte', c: '#7a7078' }, disko: { name: 'Diskokugel', c: '#b9c4d6' }, kuh: { name: 'Kuh', c: '#f4efe6' }, teufel: { name: 'Teufel', c: '#b8202a' }, engel: { name: 'Engel', c: '#f7f3ea' },
+  doener: { name: 'Dönerspiess', c: '#a85a2c' }, banane: { name: 'Banane', c: '#f6d02a' }, pizza: { name: 'Pizzastück', c: '#f6b83a' }, haufen: { name: 'Häufchen', c: '#6b4424' }, handy: { name: 'Handy', c: '#3a3a46' },
+  leber: { name: 'Leber', c: '#8a2a30' }, kugelfisch: { name: 'Kugelfisch', c: '#d9a83a' }, socke: { name: 'Socke', c: '#d8d2c4' }, gummi: { name: 'Gummi', c: '#4a7ac8' }, sack: { name: 'Kehrichtsack', c: '#2f3a34' },
 };
 export const COLORS = ['', '#f3a0b0', '#d9322f', '#f08a2c', '#f6c42a', '#7dbb42', '#2f8f5b', '#3fb8b0', '#3f6fc4', '#7d53c0', '#d553a0', '#8a5a3a', '#f2ebe0', '#8b8f9a', '#2f2b38', '#b9e34a'];
 export const PARTS = {
   e: { name: 'Augen', list: [['normal', 'Normal'], ['gross', 'Glubschaugen'], ['boese', 'Böse'], ['schiel', 'Schielen'], ['muede', 'Müde'], ['kreuz', 'Tot'], ['zyklop', 'Zyklop'], ['irre', 'Irre'], ['knopf', 'Knöpfe']] },
   m: { name: 'Mund', list: [['ohne', 'Keiner'], ['laecheln', 'Lächeln'], ['grinsen', 'Grinsen'], ['schrei', 'Schrei'], ['zunge', 'Zunge'], ['vampir', 'Vampir'], ['naht', 'Zugenäht'], ['zahn', 'Ein Zahn']] },
-  h: { name: 'Kopf', list: [['ohne', 'Nichts'], ['koch', 'Kochmütze'], ['zylinder', 'Zylinder'], ['beil', 'Beil im Kopf'], ['pfeil', 'Pfeil durch den Kopf'], ['party', 'Partyhut'], ['krone', 'Krone'], ['pylon', 'Verkehrskegel'], ['heilig', 'Heiligenschein'], ['wikinger', 'Wikinger'], ['pfanne', 'Bratpfanne'], ['propeller', 'Propeller'], ['irokese', 'Irokese'], ['kerze', 'Kerze']] },
-  x: { name: 'Gesicht', list: [['ohne', 'Nichts'], ['brille', 'Brille'], ['monokel', 'Monokel'], ['clown', 'Clownnase'], ['schnauz', 'Schnauz'], ['bart', 'Vollbart'], ['klappe', 'Augenklappe'], ['pflaster', 'Pflaster'], ['schnorchel', 'Schnorchel']] },
-  o: { name: 'Kleidung', list: [['ohne', 'Nackt'], ['schuerze', 'Schürze'], ['fliege', 'Fliege'], ['schal', 'Schal'], ['umhang', 'Umhang'], ['tutu', 'Tutu'], ['ring', 'Schwimmring'], ['krawatte', 'Krawatte'], ['kette', 'Goldkette']] },
-  w: { name: 'Hand', list: [['ohne', 'Leer'], ['beil', 'Fleischerbeil'], ['messer', 'Messer'], ['saege', 'Knochensäge'], ['poempel', 'Pömpel'], ['cervelat', 'Cervelat'], ['gabel', 'Gabel'], ['foehn', 'Föhn'], ['stock', 'Gehstock'], ['ballon', 'Ballon'], ['knochen', 'Knochen'], ['fisch', 'Fisch'], ['buerste', 'WC-Bürste']] },
+  h: { name: 'Kopf', list: [['ohne', 'Nichts'], ['koch', 'Kochmütze'], ['zylinder', 'Zylinder'], ['beil', 'Beil im Kopf'], ['pfeil', 'Pfeil durch den Kopf'], ['party', 'Partyhut'], ['krone', 'Krone'], ['pylon', 'Verkehrskegel'], ['heilig', 'Heiligenschein'], ['wikinger', 'Wikinger'], ['pfanne', 'Bratpfanne'], ['propeller', 'Propeller'], ['irokese', 'Irokese'], ['kerze', 'Kerze'], ['unterhose', 'Unterhose'], ['bh', 'BH als Ohrenwärmer'], ['haufen', 'Häufchen'], ['klorolle', 'WC-Rolle'], ['hai', 'Hai'], ['dynamit', 'Dynamit'], ['hirnoffen', 'Offene Birne'], ['lampe', 'Lampenschirm'], ['geweih', 'Geweih']] },
+  x: { name: 'Gesicht', list: [['ohne', 'Nichts'], ['brille', 'Brille'], ['monokel', 'Monokel'], ['clown', 'Clownnase'], ['schnauz', 'Schnauz'], ['bart', 'Vollbart'], ['klappe', 'Augenklappe'], ['pflaster', 'Pflaster'], ['schnorchel', 'Schnorchel'], ['knebel', 'Knebelball'], ['zigarre', 'Zigarre']] },
+  o: { name: 'Kleidung', list: [['ohne', 'Nackt'], ['schuerze', 'Schürze'], ['fliege', 'Fliege'], ['schal', 'Schal'], ['umhang', 'Umhang'], ['tutu', 'Tutu'], ['ring', 'Schwimmring'], ['krawatte', 'Krawatte'], ['kette', 'Goldkette'], ['boxer', 'Herzchen-Boxer'], ['harness', 'Lederriemen']] },
+  w: { name: 'Hand', list: [['ohne', 'Leer'], ['beil', 'Fleischerbeil'], ['messer', 'Messer'], ['saege', 'Knochensäge'], ['poempel', 'Pömpel'], ['cervelat', 'Cervelat'], ['gabel', 'Gabel'], ['foehn', 'Föhn'], ['stock', 'Gehstock'], ['ballon', 'Ballon'], ['knochen', 'Knochen'], ['fisch', 'Fisch'], ['buerste', 'WC-Bürste'], ['dildo', 'Dildo'], ['peitsche', 'Peitsche'], ['handschellen', 'Plüsch-Handschellen'], ['stinkefinger', 'Schaumstoff-Stinkefinger'], ['bier', 'Bier'], ['gummihuhn', 'Gummihuhn'], ['fuss', 'Fremder Fuss'], ['urne', 'Oma in der Urne']] },
   g: { name: 'Blut', list: [['0', 'Sauber'], ['1', 'Ein bisschen'], ['2', 'Berufsbedingt']] },
 };
 export const SLIDERS = { s: ['Grösse', 0.8, 1.2], k: ['Breite', 0.7, 1.45], H: ['Kopfgrösse', 0.65, 1.8] };
@@ -50,6 +52,16 @@ export const PRESETS = [
   ['Kuh-Vadis', 'Gibt Milch, Gas und schlechten Rat.', L('kuh', 'schiel', 'zunge', 'ohne', 'ohne', 'ohne', 'ohne', 0)],
   ['Luzi', 'Praktikant in der Hölle. Unbezahlt.', L('teufel', 'boese', 'vampir', 'ohne', 'ohne', 'krawatte', 'gabel', 0)],
   ['Engel-Bert', 'Wurde befördert. Nach unten.', L('engel', 'muede', 'grinsen', 'ohne', 'ohne', 'ohne', 'ohne', 0)],
+  ['Döner-Dani', 'Dreht seit 2003 durch. Mit alles.', L('doener', 'irre', 'grinsen', 'ohne', 'schnauz', 'ohne', 'messer', 0)],
+  ['Bananen-Beat', 'Zieht sich ungefragt aus. Polizeibekannt.', L('banane', 'normal', 'grinsen', 'ohne', 'ohne', 'ohne', 'handschellen', 0)],
+  ['Pizza-Pino', 'Ananas war nicht seine Idee. Er trägt sie trotzdem.', L('pizza', 'muede', 'schrei', 'ohne', 'schnauz', 'ohne', 'bier', 0)],
+  ['Häufchen-Elena', 'Wurde nicht weggeräumt. Jetzt will sie reden.', L('haufen', 'gross', 'laecheln', 'ohne', 'ohne', 'ohne', 'buerste', 0)],
+  ['Akku-Andi', 'Ein Prozent. Seit drei Tagen.', L('handy', 'muede', 'zunge', 'ohne', 'ohne', 'ohne', 'ohne', 0)],
+  ['Leber-Leo', 'Hat gekündigt. Muss aber noch bis Silvester bleiben.', L('leber', 'schiel', 'zahn', 'lampe', 'ohne', 'ohne', 'bier', 0)],
+  ['Blasius Blas', 'Bläst sich auf. Dann alle anderen weg.', L('kugelfisch', 'gross', 'ohne', 'ohne', 'ohne', 'fliege', 'ohne', 0)],
+  ['Single-Socke Sigi', 'Sein Partner blieb in der Maschine. Er riecht nach Trauer.', L('socke', 'muede', 'naht', 'ohne', 'ohne', 'ohne', 'urne', 0)],
+  ['Gummi-Günther', 'Kam zu spät zum Einsatz. Deshalb gibt es dich.', L('gummi', 'gross', 'laecheln', 'ohne', 'ohne', 'ohne', 'dildo', 0)],
+  ['Kehricht-Käthi', 'Steht am falschen Tag vor deiner Tür. Sie bleibt.', L('sack', 'boese', 'zahn', 'ohne', 'ohne', 'ohne', 'fisch', 1)],
 ];
 const isCol = (c) => c === '' || /^#[0-9a-f]{6}$/i.test(c);
 export function cleanLook(l = {}) {

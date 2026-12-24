@@ -1,6 +1,6 @@
 // Die Hölle am unteren Bildrand: ein kleiner Feuer-Shader hinter der Oberfläche
-export function flames(cv) {
-  const gl = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false }); if (!gl) return { set() {} };
+export function flames(cv, once) {
+  const gl = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, preserveDrawingBuffer: !!once }); if (!gl) return { set() {} };
   const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); return x; }, p = gl.createProgram();
   gl.attachShader(p, sh(gl.VERTEX_SHADER, 'attribute vec2 a;varying vec2 u;void main(){u=a*.5+.5;gl_Position=vec4(a,0.,1.);}'));
   gl.attachShader(p, sh(gl.FRAGMENT_SHADER, `precision mediump float;varying vec2 u;uniform float t,asp;
@@ -12,6 +12,10 @@ export function flames(cv) {
   gl.linkProgram(p); gl.useProgram(p); const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.bindAttribLocation(p, 0, 'a'); gl.vertexAttribPointer(gl.getAttribLocation(p, 'a'), 2, gl.FLOAT, false, 0, 0); gl.enableVertexAttribArray(gl.getAttribLocation(p, 'a'));
   const T = gl.getUniformLocation(p, 't'), A = gl.getUniformLocation(p, 'asp'); let on = true, last = 0; const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const draw = (now) => { const w = cv.clientWidth, H = cv.clientHeight; if (!w || H < 8) return; const W = Math.max(60, Math.round(w / 2.6)), h = Math.max(20, Math.round(H / 2.6)); if (cv.width !== W || cv.height !== h) { cv.width = W; cv.height = h; } gl.viewport(0, 0, W, h); gl.uniform1f(T, (calm ? 7 : now / 1000) % 600); gl.uniform1f(A, w / H * 0.42); gl.drawArrays(gl.TRIANGLES, 0, 3); };
-  const loop = (now) => { requestAnimationFrame(loop); if (!on || now - last < 32) return; last = now; if (!calm || last < 5000) draw(now); }; requestAnimationFrame(loop);
-  return { set(v) { on = v; }, draw };
+  const loop = (now) => { requestAnimationFrame(loop); if (!on || now - last < 32) return; last = now; if (!calm || last < 5000) draw(now); }; if (!once) requestAnimationFrame(loop);
+  return { set(v) { on = v; }, draw, end() { gl.getExtension('WEBGL_lose_context')?.loseContext(); } };
+}
+/** Dasselbe Feuer als Bilderstreifen für die Spielerkarten: einmal gerechnet, danach nur noch verschoben */
+export function flameSheet(N = 14, W = 240, H = 88) {
+  try { const c = document.createElement('canvas'); Object.defineProperty(c, 'clientWidth', { value: W * 2.6 }); Object.defineProperty(c, 'clientHeight', { value: H * 2.6 }); const f = flames(c, true); if (!f.draw) return; const s = document.createElement('canvas'); s.width = W; s.height = H * N; const g = s.getContext('2d'); for (let i = 0; i < N; i++) { f.draw(3000 + i * 62); g.drawImage(c, 0, i * H, W, H); } f.end(); s.toBlob((b) => b && document.documentElement.style.setProperty('--flames', `url(${URL.createObjectURL(b)})`)); } catch { /* dann eben ohne Flammen */ }
 }

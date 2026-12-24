@@ -3,7 +3,7 @@ import { RULES as Q, ITEMS, ITEM_POOL, SHOPS, RAD, WONDERS, FATES, MINIS, line, 
 import { cleanLook, randomLook } from './look.js';
 import { ALL } from './emotes.js'; import { cleanChat } from './data.js';
 import { NODES, START, HEAVEN, HELL, LANDING, STAR_SPOTS, CANNONS, PREV, dist, isleOf, trapKind } from './board.js';
-import { SIMS } from './sim.js';
+import { SIMS, choices, lots } from './sims.js';
 
 const rnd = Math.random, pick = (a) => a[Math.floor(rnd() * a.length)];
 const shuffle = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -12,7 +12,7 @@ const STOP = Symbol('stop');
 export class Host {
   /** io: {cast(msg), fast(msg), play(ev):Promise, wait(ms):Promise} */
   constructor(io) {
-    this.io = io; this.asks = new Map(); this.askN = 0; this.inputs = {}; this.sim = null; this.run = 0; this.bag = [];
+    this.io = io; this.asks = new Map(); this.askN = 0; this.inputs = {}; this.sim = null; this.run = 0; this.last = []; this.lastMode = null; this.bossN = {};
     // people = echte Personen und Bots, players = Einheiten auf dem Spielfeld (eine Person oder ein Team)
     this.G = { phase: 'lobby', mode: 'online', opts: { rounds: 8, blood: 2, bonus: true, teams: false }, people: [], players: [], round: 0, order: [], turn: null, actor: null, star: -1, traps: [], loot: [], drops: [], graves: [], final: false };
   }
@@ -313,33 +313,42 @@ export class Host {
     if (f.all) for (const q of [...G.players]) await this.hurt(q, -f.all, 'klavier');
   }
   // ---------- Minispiel ----------
-  async mini(force) {
-    const G = this.G;
-    if (!this.bag.length) this.bag = shuffle(Object.keys(MINIS));
-    const id = force || this.bag.pop(), ids = G.players.flatMap((u) => u.members), tm = ids.map((pid) => G.players.findIndex((u) => u.members.includes(pid)));
-    G.phase = 'mini'; G.mini = id;
-    await this.emit({ t: 'mini', id, ids });
+  /** Zieht Spiel, Modus und Teams. Was gerade dran war, kommt so schnell nicht wieder */
+  draw(force, fmode) {
+    const G = this.G, all = G.players.flatMap((u) => u.members), un = G.teamsOn ? G.players.length : 0; let C = choices(all.length, un);
+    if (force) C = C.filter(([id, m]) => id === force && (!fmode || m === fmode)); else { const k = Math.min(this.last.length, new Set(C.map((c) => c[0])).size - 4, 14), old = new Set(this.last.slice(-Math.max(0, k))), f = C.filter((c) => !old.has(c[0])); if (f.length) C = f; }
+    const W = { ffa: 4, duo: 2.4, seiten: 1.3, boss: 3 }; if (this.lastMode) W[this.lastMode] *= 0.3; const M = [...new Set(C.map((c) => c[1]))]; let x = rnd() * M.reduce((q, m) => q + W[m], 0), mode = M[0]; for (const m of M) { x -= W[m]; if (x <= 0) { mode = m; break; } }
+    const L = C.filter((c) => c[1] === mode), id = L[Math.floor(rnd() * L.length)][0]; this.last.push(id); this.lastMode = mode;
+    // Den Boss gibt zuerst, wer es am seltensten war. Dessen Team schaut zu
+    let ids = all, boss = -1; if (mode === 'boss') { const n = Math.min(...all.map((m) => this.bossN[m] || 0)), w = shuffle(all.filter((m) => (this.bossN[m] || 0) === n))[0]; this.bossN[w] = n + 1; if (un) ids = all.filter((m) => m === w || !this.unitOf(w).members.includes(m)); boss = ids.indexOf(w); }
+    const unit = un ? ids.map((m) => G.players.findIndex((u) => u.members.includes(m))) : null; return { id, ids, mode, boss, tm: lots(mode, ids.length, rnd, boss, unit) };
+  }
+  unitOf(pid) { return this.G.players.find((u) => u.members.includes(pid)); }
+  async mini(force, fmode) {
+    const G = this.G, d = this.draw(force, fmode), { id, ids, mode, tm, boss } = d, mm = { mode, tm, boss };
+    G.phase = 'mini'; G.mini = id; G.mm = mm;
+    await this.emit({ t: 'wahl', id, ids, ...mm, reel: shuffle(Object.keys(MINIS).filter((k) => k !== id)).slice(0, 14) });
+    await this.emit({ t: 'mini', id, ids, ...mm });
     await this.ask(G.people.filter((p) => !p.bot), 'ready', MINIS[id].name, [{ id: 'ok', label: 'Bereit', icon: 'check' }], 25);
     const r = this.run; this.inputs = {};
     await this.emit({ t: 'go', id, ids });
-    const sim = new SIMS[id](ids, rnd, tm); this.acc = 0; this.snapT = 0;
+    const sim = new SIMS[id](ids, rnd, tm, mm); this.acc = 0; this.snapT = 0;
     await new Promise((ok) => { this.simDone = ok; this.sim = sim; });
     if (r !== this.run) throw STOP;
     this.sim = null;
-    // Einzelplätze ergeben Punkte, im Team zählen alle zusammen
-    const pts = {}, n = ids.length, best = {}; let pl = 0; for (const g of sim.ranking()) { for (const pid of g) { pts[pid] = n - pl - (g.length - 1) / 2; best[pid] = pl + 1; } pl += g.length; }
-    const sum = (u) => u.members.reduce((x, m) => x + pts[m], 0), us = [...G.players].sort((x, y) => sum(y) - sum(x)), rows = [], order = [];
-    for (let i = 0; i < us.length;) { const g = us.filter((u) => Math.abs(sum(u) - sum(us[i])) < 0.01), place = i; for (const u of shuffle(g)) { const c = Q.rewards[place]; u.coins += c; if (place === 0) u.wins++; rows.push({ id: u.id, place: place + 1, c, sc: u.team ? `bester Platz: ${Math.min(...u.members.map((m) => best[m]))}` : sim.show(u.members[0]) }); order.push(u.id); } i += g.length; }
-    G.order = order; delete G.mini;
-    await this.emit({ t: 'miniEnd', rows, id });
+    // Plätze ergeben Punkte, in 4er-Teams zählt der Schnitt aller, die mitgespielt haben
+    const pts = {}, n = ids.length, best = {}, rk = sim.ranking(); let pl = 0; for (const g of rk) { for (const pid of g) { pts[pid] = n - pl - (g.length - 1) / 2; best[pid] = pl + 1; } pl += g.length; }
+    const sum = (u) => { const m = u.members.filter((x) => x in pts); return m.reduce((x, k) => x + pts[k], 0) / m.length; }, us = [...G.players].sort((x, y) => sum(y) - sum(x)), rows = [], order = [];
+    for (let i = 0; i < us.length;) { const g = us.filter((u) => Math.abs(sum(u) - sum(us[i])) < 0.01), place = i, c = Math.ceil(g.reduce((x, _, j) => x + (Q.rewards[place + j] ?? 1), 0) / g.length); for (const u of shuffle(g)) { const mem = u.members.filter((m) => m in best); u.coins += c; if (place === 0) u.wins++; rows.push({ id: u.id, place: place + 1, c, sc: u.members.length > 1 ? `bester Platz: ${Math.min(...mem.map((m) => best[m]))}` : sim.show(mem[0]) }); order.push(u.id); } i += g.length; }
+    G.order = order; delete G.mini; delete G.mm;
+    await this.emit({ t: 'miniEnd', rows, id, mode, win: rk[0].map((pid) => ids.indexOf(pid)), bw: mode === 'boss' && rk[0].includes(ids[boss]) });
   }
-  /** Wird bei jedem Bild aufgerufen */
   tick(dt) {
     const s = this.sim; if (!s) return;
     this.acc = Math.min(this.acc + dt, 0.25);
     while (this.acc >= 1 / 60 && !s.over) {
       this.acc -= 1 / 60;
-      for (const p of this.G.people) if (p.bot) this.inputs[p.id] = s.botInput(p.id, 1 / 60);
+      for (const p of this.G.people) if (p.bot && s.by(p.id)) this.inputs[p.id] = s.botInput(p.id, 1 / 60);
       s.step(1 / 60, this.inputs);
       for (const k in this.inputs) if (this.inputs[k].hit) this.inputs[k].hit = 0;
     }

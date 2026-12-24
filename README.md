@@ -35,7 +35,18 @@ Das Gerät, das den Raum eröffnet hat, rechnet das Spiel. Der Tab muss offen un
 
 ### Moral
 
-Die Moral geht von −10 bis +10. Jeder Angriff kostet 2, ein Mord nochmals 2. Dazu gewinnst du sie durch Grüssen statt Schubsen, Spenden, eine Runde ohne Angriff (bis +3) und einige Items. Stirbst du mit 0 oder mehr, stehst du im Himmel wieder auf, sonst in der Hölle. Am Schluss gibt es für die höchste Moral einen Bonusstern.
+Die Moral geht von −10 bis +10. Jeder Angriff kostet 2, ein Mord nochmals 2. Dazu gewinnst du sie durch Grüssen statt Schubsen, Spenden, eine Runde ohne Angriff (bis +3) und einige Items. Man sieht sie der Spielerkarte an: von Wolken, Heiligenschein und Flügeln bis zu Hörnern und immer höheren Flammen. Stirbst du mit 0 oder mehr, stehst du im Himmel wieder auf, sonst in der Hölle. Am Schluss gibt es für die höchste Moral einen Bonusstern.
+
+### Minispiele
+
+Vor jedem Minispiel zieht der Schicksalsautomat das Spiel, den Modus und die Teams. Es gibt 25 Spiele und vier Modi:
+
+- **Jeder gegen jeden**
+- **Zweierteams:** ab 4 Personen, ausgelost
+- **Zwei Seiten:** Himmel gegen Hölle, zum Beispiel beim Schädelkick oder Seilziehen
+- **Einer gegen alle:** ab 3 Personen. Eine Person ist der Boss mit eigener Aufgabe, etwa als Teufelsfaust, Kegelkugel, Minotaurus oder Drache. Boss wird zuerst, wer es am seltensten war.
+
+In 4er-Teams bleiben die Teams zusammen. Ist jemand der Boss, schaut das eigene Team zu. Bei Gleichstand teilen sich alle den Schnitt der Belohnungen.
 
 ### Items
 
@@ -43,7 +54,7 @@ Es gibt 28 Items. Du findest sie auf Item-Feldern, offen auf dem Brett und in de
 
 ## Figuren und Emotes
 
-Es gibt 30 Charaktere. In der Lobby öffnet «Figur und Emotes» den Editor für Farbe, Gesicht, Garderobe und das Emote-Rad. Von 30 gemeinsamen Emotes und dem eigenen Emote deines Charakters legst du neun ins Rad. Sie funktionieren in der Lobby und auf dem Brett, aber nicht im Minispiel.
+Es gibt 40 Charaktere. In der Lobby öffnet «Figur und Emotes» den Editor für Farbe, Gesicht, Garderobe und das Emote-Rad. Von 42 gemeinsamen Emotes, darunter 12 Tänze, und dem eigenen Emote deines Charakters legst du neun ins Rad. Sie funktionieren in der Lobby und auf dem Brett, aber nicht im Minispiel.
 
 ## Chat
 
@@ -68,7 +79,7 @@ Ein Gamepad funktioniert in den Minispielen auch.
 | Was | Wo |
 |---|---|
 | Texte, Witze, Preise, Leben, Schaden der Felder | `src/data.js` |
-| Körper, Hüte und andere Teile für den Editor | `src/look.js` (Liste), `src/view/chars.js` und `src/view/bodies2.js` (3D) |
+| Körper, Hüte und andere Teile für den Editor | `src/look.js` (Liste), `src/view/chars.js`, `src/view/bodies2.js` und `src/view/bodies3.js` (3D) |
 | Sprüche, Namen und Dauer der Emotes | `src/emotes.js` |
 | Bewegungen und Effekte der Emotes | `src/view/emo.js` |
 | Farben und Aussehen der Oberfläche | `src/style.css` |
@@ -76,11 +87,12 @@ Ein Gamepad funktioniert in den Minispielen auch.
 | Aussehen von Himmel und Hölle | `src/view/world.js` |
 | Animationen der Felder und Fallen | `src/view/fields.js` |
 | Animationen der Items | `src/view/use.js` |
-| Modelle der Items | `src/view/items.js` und `src/view/items2.js` |
+| Modelle der Items und Symbole | `src/view/items.js`, `items2.js` und `items3.js` |
+| Regeln der Minispiele | `src/sim.js` und `src/sim2.js`, Auslosung in `src/sims.js` |
+| Aussehen der Minispiele | `src/view/arena.js`, `arena2.js` und `kit.js` |
+| Schicksalsautomat | `src/draw.js` |
 | Karte und Inventar | `src/view/map.js` und `src/bag.js` |
 | Spielregeln, Items, Bots | `src/host.js` |
-| Regeln der Minispiele | `src/sim.js` |
-| Aussehen der Minispiele | `src/view/arena.js` |
 
 ```
 npm install

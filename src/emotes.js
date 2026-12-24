@@ -1,4 +1,4 @@
-// 30 Emotes für alle, dazu ein eigenes pro Charakter ('eigen'). Die Bewegungen stehen in view/emo.js
+// Emotes für alle, dazu ein eigenes pro Charakter ('eigen'). Die Bewegungen stehen in view/emo.js
 export const EMOTES = {
   winken: ['Winken', 2.2, 'Tschüss! Für immer!'], lachen: ['Auslachen', 2.8, 'Hahaha! Nein.'], weinen: ['Heulen', 3, 'Ich will nach Hause!'], roboter: ['Roboter', 3.2], po: ['Hinterteil', 2.8, 'Guck mal!'],
   headbang: ['Headbangen', 3], klatschen: ['Langsam klatschen', 3, 'Bravo. Ganz toll.'], facepalm: ['Hand ins Gesicht', 2.4, 'Ernsthaft?'], hoch: ['Daumen hoch', 2, 'Stark!'], runter: ['Daumen runter', 2, 'Buuuh!'],
@@ -6,6 +6,9 @@ export const EMOTES = {
   tot: ['Tot stellen', 3.4, 'Bin schon weg.'], kotz: ['Regenbogen', 2.8, 'Das Buffet …'], furz: ['Fürzchen', 2, 'Das war der Stuhl.'], ruelps: ['Rülpser', 1.8, 'Hoppla. Nein, Absicht.'], bumm: ['Hirn explodiert', 2.8, 'Mein Kopf!'],
   kopfab: ['Kopf ab', 3, 'Halt mal kurz.'], gitarre: ['Luftgitarre', 3.2], wut: ['Wutanfall', 2.8, 'AAAAAH!'], angst: ['Angst', 2.6, 'Mama?'], beugen: ['Verbeugen', 2.4, 'Zu gütig.'],
   muskeln: ['Muskeln', 2.8, 'Alles natürlich.'], drohen: ['Du bist der Nächste', 2.6, 'Du. Bald.'], geld: ['Geldregen', 2.8, 'Kauft euch was Schönes.'], schweben: ['Erleuchtung', 3.4, 'Ooommm.'], breakdance: ['Breakdance', 3.2],
+  // Tänze
+  twerk: ['Wackelhintern', 4, 'Arbeit, Arbeit, Arbeit.'], moonwalk: ['Rückwärtsgleiter', 3.8], stange: ['Stangentanz', 4.4, 'Trinkgeld nur in Scheinen.'], ententanz: ['Vogeltanz', 4], wurm: ['Der Wurm', 3.6], sargtanz: ['Sargtanz', 4.6, 'Heute trag ich dich.'],
+  ballett: ['Sterbender Schwan', 4.2], hampel: ['Hampelmann', 3.2, 'Und eins, und tot!'], kosak: ['Hockentanz', 3.6, 'Hej! Hej!'], hueft: ['Hüftkreisen', 3.8, 'Na, Schnuggi?'], zombie: ['Gruftgroove', 4, 'Hirrrn …'], luftritt: ['Lasso-Ritt', 3.6, 'Jiihaa!'],
 };
 export const OWN = {
   schwein: ['Hackt frisches Hack', 3, 'Frisch vom Nachbarn!'], hase: ['Operiert sich selbst', 3.2, 'Der hier? Nein, der andere.'], kaktus: ['Gratis umarmen', 3, 'Komm kuscheln!'], huhn: ['Jongliert den Kopf', 3.2, 'Ich verliere den Überblick!'],
@@ -14,6 +17,8 @@ export const OWN = {
   bagger: ['Hebt ein Grab aus', 4, 'Grösse M oder L?'], mikro: ['Investigative Frage', 3.6, 'Warum bist du tot?'], krake: ['Ruft alle an', 4, 'Haben Sie kurz sechs Stunden Zeit?'], wecker: ['Weckt alle auf', 3.2, 'AUFSTEHEN!!!'], wuerfel: ['Würfelt sich selbst', 3, ''], grabstein: ['Auferstehung', 3.8, 'So leicht werdet ihr mich nicht los!'],
   fondue: ['Käse-Geysir', 3.2, 'Rühren! Immer rühren!'], taube: ['Lässt etwas fallen', 3.6, 'Bringt Glück.'], avocado: ['Kernschuss', 3, 'Achtung, Kern!'], mumie: ['Wickelt sich ab', 3.2, 'Nicht hinschauen!'], schnecke: ['Turbo', 3.2, 'Tatüü tataa!'], hirn: ['Geistesblitz', 3, 'Ich hab’s! … Weg.'],
   zahn: ['Bohrer', 3, 'Das spüren Sie jetzt nicht!'], ratte: ['Drei-Gänge-Menü', 3.2, 'Köstlich, von letzter Woche.'], disko: ['Diskofieber', 4, 'Lichter an!'], kuh: ['Methan-Rakete', 3.4, 'Muuuuh-uups.'], teufel: ['Höllenfeuer', 3.2, 'Willkommen im Team!'], engel: ['Engelsflug', 3.8, 'Halleluj… AU.'],
+  doener: ['Schabt sich selbst', 3.6, 'Mit alles und mit scharf?'], banane: ['Zieht blank', 3, 'Überraschung!'], pizza: ['Lieferung', 3.2, 'Macht 24 Franken 50.'], haufen: ['Dampft vor Wut', 3.2, 'Nicht reintreten. Zu spät.'], handy: ['Selfie', 3, 'Eins für die Ex!'],
+  leber: ['Nur noch eins', 3.6, 'Das ist mein letztes. Heute.'], kugelfisch: ['Platzt gleich', 3.4, 'Pffffff …'], socke: ['Stinkt vor sich hin', 3.2, 'Riech mal.'], gummi: ['Wird zum Ballon', 3.6, 'Garantiert reissfest!'], sack: ['Reisst auf', 3.2, 'Abfuhr war gestern.'],
 };
 export const DEFAULT_WHEEL = ['eigen', 'winken', 'lachen', 'po', 'tot', 'kopfab', 'herz', 'drohen', 'geld'];
 export const ALL = ['eigen', ...Object.keys(EMOTES)];

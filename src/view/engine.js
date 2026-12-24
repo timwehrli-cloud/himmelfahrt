@@ -92,7 +92,7 @@ const ZC = new THREE.Color(), mix3 = (a, b, k) => a.lerp(ZC.set(b), k);
 /** Stimmung der Szene: Schlussphase, Hölle (hl) und Himmel (hv) verändern Licht und Nebel */
 function applyMood(scene) { const v = U.doom.value, h = U.hl.value, g = U.hv.value, d = scene.userData, C = (a, b, c, e) => mix3(mix3(mix3(new THREE.Color(a), b, v), c, h), e, g); d.sun.color.copy(C('#ffd9ae', '#ff7a55', '#ffb38a', '#ffe2a8')); d.sun.intensity = 3.3 - h * 0.25 - g * 0.35; d.hemi.color.copy(C('#a9cfff', '#8a3a5a', '#ff9a6a', '#9cc8ff')); d.hemi.groundColor.copy(C('#7a4a78', '#5a2030', '#ff5a1a', '#f2b8a0')); d.hemi.intensity = 0.3 + h * 1.1 + g * 0.05; scene.fog.color.copy(C('#d79bb0', '#8c1a1c', '#5a0f10', '#ffe3b8')); scene.environmentIntensity = 0.62 - v * 0.2 * (1 - g) - h * 0.12 - g * 0.12; }
 export function setDoom(scene, v) { U.doom.value = v; applyMood(scene); }
-export function setMood(scene, hl, hv) { if (Math.abs(U.hl.value - hl) + Math.abs(U.hv.value - hv) < 0.002) return; U.hl.value = hl; U.hv.value = hv; applyMood(scene); }
+export function setMood(scene, hl, hv) { const k = scene.userData; if (k.hl !== undefined && Math.abs(k.hl - hl) + Math.abs(k.hv - hv) < 0.002 && U.hl.value === k.hl && U.hv.value === k.hv) return; U.hl.value = k.hl = hl; U.hv.value = k.hv = hv; applyMood(scene); }
 
 /** Schwebende Insel: Oberseite mit Farbrauschen, darunter Fels, der spitz zuläuft */
 function islandGeo(r, { top = '#6cc04a', top2 = '#3f9a4e', edge = '#d9b26a', rock = '#8a6a78', rock2 = '#5b4560', depth = 9, seed = 1, wob = 0.13, flat: fl = false } = {}) {

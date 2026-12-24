@@ -1,12 +1,14 @@
 // Minispiel-Simulationen. Reine Logik ohne Grafik; laufen nur beim Host.
-const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), r2 = (v) => Math.round(v * 100) / 100;
-const angd = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
+export const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), r2 = (v) => Math.round(v * 100) / 100;
+export const angd = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
 export const F = { ALIVE: 1, STUN: 2, ACT: 4, HOLD: 8, AIR: 16 };
 
-class Sim {
-  constructor(ids, rnd = Math.random, tm = null) {
+/** Grundlage aller Minispiele. o.mode: ffa (alle gegen alle), duo (Zweierteams), seiten (zwei Hälften), boss (o.boss gegen alle) */
+export class Sim {
+  constructor(ids, rnd = Math.random, tm = null, o = {}) {
+    this.mode = o.mode || 'ffa'; this.bi = this.mode === 'boss' ? o.boss : -1;
     this.rnd = rnd; this.t = -3.2; this.over = false; this.ev = []; this.limit = 60; this.endT = null;
-    this.P = ids.map((id, i) => { const a = (i / ids.length) * TAU; return { id, i, tm: tm ? tm[i] : i, x: Math.sin(a) * this.spawnR(), y: 0, z: Math.cos(a) * this.spawnR(), vx: 0, vy: 0, vz: 0, f: a + Math.PI, alive: true, stun: 0, cd: 0, act: 0, hold: 0, score: 0, out: 0, air: false, b: { t: 0, x: 0, y: 0 } }; });
+    this.P = ids.map((id, i) => { const a = (i / ids.length) * TAU; return { id, i, boss: i === this.bi, tm: tm ? tm[i] : i, x: Math.sin(a) * this.spawnR(), y: 0, z: Math.cos(a) * this.spawnR(), vx: 0, vy: 0, vz: 0, f: a + Math.PI, alive: true, stun: 0, cd: 0, act: 0, hold: 0, score: 0, out: 0, air: false, b: { t: 0, x: 0, y: 0 } }; });
     this.init();
   }
   spawnR() { return 5; } init() {} ground() { return 0; } maxT() { return 60; }
@@ -58,7 +60,14 @@ class Sim {
   ext() { return 0; }
   key(p) { return p.alive ? 1e6 : p.out; }
   show() { return ''; }
+  get crew() { return this.P.filter((p) => !p.boss); } get B0() { return this.P[this.bi]; }
+  /** Hat der Boss gewonnen? */
+  bossWon() { return !this.crew.some((p) => p.alive); }
+  /** Wert eines Teams: bei Punktespielen der Schnitt, sonst zählt das beste Mitglied */
+  tkey(t) { const k = this.P.filter((p) => p.tm === t).map((p) => this.key(p)); return this.pts ? k.reduce((a, b) => a + b, 0) / k.length : Math.max(...k); }
   ranking() {
+    if (this.mode === 'boss') { const b = [this.B0.id], c = this.crew.map((p) => p.id); return this.bossWon() ? [b, c] : [c, b]; }
+    if (this.mode !== 'ffa') { const T = [...new Set(this.P.map((p) => p.tm))].map((t) => [this.tkey(t), this.P.filter((p) => p.tm === t).map((p) => p.id)]).sort((a, b) => b[0] - a[0]), o = []; let last = null; for (const [k, m] of T) { if (last !== null && Math.abs(last - k) < 0.02) o[o.length - 1].push(...m); else o.push([...m]); last = k; } return o; }
     const s = [...this.P].sort((a, b) => this.key(b) - this.key(a)), out = [];
     for (const p of s) { const l = out[out.length - 1]; if (l && Math.abs(this.key(this.by(l[0])) - this.key(p)) < 0.02) l.push(p.id); else out.push([p.id]); }
     return out;
@@ -121,6 +130,7 @@ class Saegen extends Sim {
 }
 // 4 --- Klavierregen
 class Klavier extends Sim {
+  pts = true;
   maxT() { return 40; } done() { return false; }
   init() { this.C = []; this.K = []; this.n = 0; this.ct = 0; this.kt = 1.5; }
   update(dt, inp) {
@@ -197,6 +207,7 @@ class Bombe extends Sim {
 }
 // 8 --- Nuggetfabrik
 class Nugget extends Sim {
+  pts = true;
   spawnR() { return 4; } maxT() { return 45; } done() { return false; }
   init() { this.H = []; this.n = 0; for (let i = 0; i < 9; i++) this.hen(); this.nt = 1; }
   hen() { const a = this.rnd() * TAU; this.H.push({ i: this.n++, x: Math.cos(a) * 7.8, z: Math.sin(a) * 7.8, a: this.rnd() * TAU, t: 0, g: this.rnd() < 0.15, by: null }); }
@@ -225,6 +236,7 @@ class Nugget extends Sim {
 // 9 --- Gemetzel
 export const ROCKS = [[-3.6, -3, 0.95], [3.6, 3, 0.95], [3.8, -3.4, 0.8], [-3.8, 3.4, 0.8], [0, 0, 1.15]];
 class Arena extends Sim {
+  pts = true;
   spawnR() { return 7; } maxT() { return 50; } done() { return false; }
   init() { this.B = []; this.n = 0; this.P.forEach((p) => { p.hp = 3; p.dead = 0; }); }
   update(dt, inp) {
