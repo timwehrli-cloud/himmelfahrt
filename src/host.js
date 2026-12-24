@@ -340,7 +340,7 @@ export class Host {
   unitOf(pid) { return this.G.players.find((u) => u.members.includes(pid)); }
   async mini(force, fmode) {
     const G = this.G, d = this.draw(force, fmode), { id, ids, mode, tm, boss } = d, mm = { mode, tm, boss };
-    G.phase = 'mini'; G.mini = id; G.mm = mm;
+    G.phase = 'mini'; G.mini = id; G.mm = mm; this.mids = ids;
     await this.emit({ t: 'wahl', id, ids, ...mm, reel: shuffle(Object.keys(MINIS).filter((k) => k !== id)).slice(0, 14) });
     await this.emit({ t: 'mini', id, ids, ...mm });
     await this.ask(G.people.filter((p) => !p.bot), 'ready', MINIS[id].name, [{ id: 'ok', label: 'Bereit', icon: 'check' }], 25);

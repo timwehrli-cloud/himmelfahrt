@@ -29,7 +29,9 @@ export class HostNet {
 }
 export class ClientNet {
   constructor(h) { this.h = h; this.dead = false; }
-  join(code, name, token, look = this.look) {
+  /** Beitreten. Klappt es nicht auf Anhieb (träges Netz), folgt ein zweiter Versuch von selbst */
+  async join(...a) { try { return await this.versuch(...a); } catch (e) { if (this.quit || e.type === 'peer-unavailable') throw e; try { this.peer?.destroy(); } catch { /* egal */ } await new Promise((r) => setTimeout(r, 1700)); return this.versuch(...a); } }
+  versuch(code, name, token, look = this.look) {
     this.code = code; this.name = name; this.token = token; this.look = look; this.ok = false;
     return new Promise((ok, no) => {
       const fail = (e) => { if (!this.ok) no(e); }; const to = setTimeout(() => fail(new Error('timeout')), 14000);
@@ -38,7 +40,7 @@ export class ClientNet {
     });
   }
   lost() { if (this.dead || this.quit) return; this.dead = true; clearInterval(this.pi); this.rt = null; this.h.lost(); this.retry(); }
-  async retry() { while (this.dead && !this.quit) { await new Promise((r) => setTimeout(r, 2000)); try { this.peer?.destroy(); } catch { /* egal */ } try { await this.join(this.code, this.name, this.token); this.h.back(); return; } catch { this.dead = true; } } }
+  async retry() { while (this.dead && !this.quit) { await new Promise((r) => setTimeout(r, 2000)); try { this.peer?.destroy(); } catch { /* egal */ } try { await this.versuch(this.code, this.name, this.token); this.h.back(); return; } catch { this.dead = true; } } }
   send(m) { if (this.ctl?.open) this.ctl.send(m); }
   fast(m) { const d = this.rt?.open ? this.rt : this.ctl; if (d?.open) d.send(m); }
 }
