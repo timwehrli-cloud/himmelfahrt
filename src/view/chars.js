@@ -207,7 +207,7 @@ function getProto(l) {
 /** Spielfigur mit Bewegungsanimation */
 export class Actor extends THREE.Group {
   constructor(look) {
-    super(); this.look = look; this.cid = look.b; this.J = {}; this.emo = null; this.rig = new THREE.Group(); this.add(this.rig); const p = getProto(look); p.used = true;
+    super(); this.look = look; this.cid = look.b; this.J = {}; this.emo = null; this.rig = new THREE.Group(); this.add(this.rig); const p = getProto(look); p.used = true; this.A = p.A;
     for (const k of KEYS) { const g = p[k].g.clone(); g.position.set(...p[k].at); this.J[k] = g; this.rig.add(g); }
     const s = look.s || 1, w = look.k || 1, h = look.H || 1; this.base = [s * w, s, s * (1 + (w - 1) * 0.75)]; if (!p.flat) this.J.head.scale.set(h / w, h, h / (1 + (w - 1) * 0.75)); else this.J.head.scale.setScalar(1 + (h - 1) * 0.35);
     this.hs = this.J.head.scale.clone(); this.hp = this.J.head.position.clone(); this.rig.scale.set(...this.base); this.rest = { L: p.armL.rest, R: p.armR.rest }; this.phase = Math.random() * 9; this.sp = 0; this.mode = 'idle'; this.t = 0; this.squash = 0; this.hitT = 0; this.actT = 0; this.flatK = 1;

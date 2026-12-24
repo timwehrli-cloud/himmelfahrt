@@ -13,8 +13,21 @@ let token = null; try { token = sessionStorage.getItem('hf-token'); } catch { /*
 try { laden(JSON.parse(store.get('hf-audio'))); } catch { /* egal */ }
 
 const faces = new Map(); let myLook = null; try { myLook = JSON.parse(store.get('hf-look')); } catch { /* egal */ } myLook = cleanLook(myLook || PRESETS[Math.floor(Math.random() * PRESETS.length)][2]);
-/** Porträt einer Figur, einmal gerechnet und dann gemerkt */
-function face(look, wide) { const k = JSON.stringify(look) + (wide ? 1 : 0); if (!faces.has(k)) { if (faces.size > 400) faces.clear(); const a = new Actor(look); a.phase = 0; a.anim(0.4); a.rotation.y = -0.32; const s = look.s; faces.set(k, look.b === 'huhn' ? thumb(a, 0.9 * s, 4) : wide ? thumb(a, 0.98 * s, 4.7 * Math.max(1, look.k * 0.85)) : thumb(a, 1.2 * s, 3.7)); } return faces.get(k); }
+const KASTEN = new THREE.Box3();
+/** Die ganze Figur, so gross wie sie ins Bild passt */
+function ganz(a) { const b = KASTEN.setFromObject(a), h = b.max.y; return thumb(a, h * 0.47, Math.max(3.3, (h + 0.12) / 0.5, (Math.max(b.max.x, -b.min.x) * 2 + 0.1) / 0.5), 224); }
+/** Porträt einer Figur, einmal gerechnet und dann gemerkt. art ist ein Bereich im Editor: dann geht die Kamera nahe heran */
+function face(look, art = '') {
+  const k = JSON.stringify(look) + art; if (faces.has(k)) return faces.get(k); if (faces.size > 400) faces.clear(); const a = new Actor(look); a.phase = 0; a.anim(0.4); a.rotation.y = -0.32; const s = look.s; let u;
+  if ('emxhw'.includes(art || '-')) {
+    a.updateWorldMatrix(true, true); const A = a.A, T = A.on ? a.J[A.on] : a.J.head, o = A.off || [0, 0, 0], P = (y, z, J = T) => J.localToWorld(new THREE.Vector3(o[0], y + o[1], z + o[2])), q = s * a.J.head.scale.y; let c, d;
+    if (art === 'w') { // Nur der Arm mit dem Gegenstand, von der Seite
+      for (const n in a.J) a.J[n].visible = n === 'armR'; a.rotation.y = 1.15; a.updateWorldMatrix(true, true); const b = KASTEN.setFromObject(a.J.armR); c = b.getCenter(new THREE.Vector3()); d = Math.max(0.75 * s, b.max.y - b.min.y, b.max.x - b.min.x) * 1.08 / 0.5 + (b.max.z - c.z);
+    } else if (art === 'h') { c = P(A.eye[1], A.eye[2]); const t = KASTEN.setFromObject(T).max.y, l = c.y - 0.34 * q, v = Math.max(q, (t - l) * 1.1); c.y = (t + l) / 2; d = v / 0.5; } else { const e = P(A.eye[1], A.eye[2]), n = P(A.mouth[0], A.mouth[1]); c = art === 'e' ? e : art === 'm' ? n : e.lerp(n, 0.4); d = (art === 'x' ? 2.3 : 1.7) * q; }
+    a.position.set(-c.x, 0, -c.z); u = thumb(a, c.y - d * 0.05, d, 224);
+  } else u = art ? ganz(a) : look.b === 'huhn' ? thumb(a, 0.9 * s, 4) : thumb(a, 1.2 * s, 3.7);
+  faces.set(k, u); return u;
+}
 let wheel = null; try { wheel = JSON.parse(store.get('hf-wheel')); } catch { /* egal */ } wheel = cleanWheel(wheel);
 /** Kleines Bild einer Figur mitten im Emote */
 function emoFace(look, id) { const k = JSON.stringify([look.b, look.c, look.h, look.o, look.w, look.e, look.x, look.m]) + id; if (!faces.has(k)) { if (faces.size > 500) faces.clear(); const a = new Actor({ ...look, s: 1, k: 1, H: 1 }); a.rotation.y = -0.3; freeze(a, id); const y = a.rig.position.y; faces.set(k, thumb(a, 0.95 + y * 0.85, 5.2)); } return faces.get(k); }
@@ -101,7 +114,7 @@ const cb = {
   create(n) { store.set('hf-name', n); unlock(); makeHost(n); },
   async join(c, n) { store.set('hf-name', n); unlock(); const x = new ClientNet(clientH); try { await x.join(c, n, token, myLook); } catch (e) { try { x.quit = true; x.peer.destroy(); } catch { /* egal */ } return e.type === 'peer-unavailable' ? 'Diesen Raum gibt es nicht. Stimmt der Code?' : 'Keine Verbindung. Prüft beide das Internet und versucht es nochmals.'; } net = x; role = 'client'; me = ui.me = token.slice(0, 24); code = c; try { navigator.wakeLock?.request('screen').catch(() => {}); } catch { /* egal */ } return ''; },
   opt(k, v) { const g = host.G; if (k === 'mode') { g.mode = v; if (v === 'online' && !host.H('host')) host.join('host', host.hostName, false, myLook); if (v === 'stage' && host.H('host')) host.leave('host'); } else if (k === 'hostPlays') { v ? host.join('host', host.hostName, false, myLook) : host.leave('host'); } else g.opts[k] = v; host.sync(); },
-  face, emoFace, get wheel() { return wheel; }, setWheel(w) { wheel = cleanWheel(w); store.set('hf-wheel', JSON.stringify(wheel)); }, emote(e) { role === 'host' ? host.emote('host', e) : net.send({ t: 'emo', e }); }, preview(e) { board.editYaw = 0; playEmote({ p: me, e }, true); }, off(x, y) { board.editOff = [x, y]; },
+  face, emoFace, get wheel() { return wheel; }, setWheel(w) { wheel = cleanWheel(w); store.set('hf-wheel', JSON.stringify(wheel)); }, emote(e) { role === 'host' ? host.emote('host', e) : net.send({ t: 'emo', e }); }, preview(e) { board.editYaw = 0; playEmote({ p: me, e }, true); }, off(x, y, d) { board.editOff = [x, y, d]; },
   look(l) { myLook = l; store.set('hf-look', JSON.stringify(l)); role === 'host' ? host.setLook('host', l) : net.send({ t: 'look', l }); }, team(t) { role === 'host' ? host.setTeam('host', t) : net.send({ t: 'team', v: t }); },
   edit(on) { board.editId = me; board.editYaw = 0; board.camMode = on ? 'edit' : 'lobby'; if (!on) { board.lobby(G); board.tags(true); } }, kick(id) { const b = host.H(id)?.npc; if (!b) net.to(id, { t: 'no', why: 'Der Host hat dich aus dem Raum geworfen.' }); host.leave(id); },
   bot() { host.addBot(); }, async start() { unlock(); snd('gong'); ui.lob = null; reset(); await host.start(); }, lobby() { reset(); host.toLobby(); },
