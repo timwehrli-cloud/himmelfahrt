@@ -1,6 +1,6 @@
 // Alle Minispiele unter ihrem Kürzel, dazu die Wahl von Spiel, Modus und Teams
-import { SIMS as A } from './sim.js'; import B from './sim2.js'; import { MINIS } from './data.js';
-export const SIMS = { ...A, ...B };
+import { SIMS as A } from './sim.js'; import B from './sim2.js'; import C from './sim3.js'; import { MINIS } from './data.js';
+export const SIMS = { ...A, ...B, ...C };
 /** Welche Paarungen aus Spiel und Modus mit n Personen gehen. units: Anzahl 4er-Teams auf dem Brett, 0 ohne Teams */
 export function choices(n, units = 0) { const o = []; for (const id in MINIS) for (const m of MINIS[id].modes) { if (m === 'duo' && (units || n < 4)) continue; if (m === 'seiten' && (units ? units % 2 : n < 2)) continue; if (m === 'boss' && n < 3) continue; o.push([id, m]); } return o; }
 /** Teams für einen Modus auslosen: pro Person die Teamnummer */

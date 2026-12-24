@@ -38,7 +38,7 @@ export class Tiles {
   }
 }
 /** Schwebende Symbole über den Feldern. Sie machen Platz, wenn jemand auf dem Feld steht */
-const FLOAT = { coin: ['coin', 0.42, 0.95], heart: ['heart', 0.42, 1], item: ['item', 0.5, 0.95], event: ['frage', 0.55, 1.05], wunder: ['frage2', 0.55, 1.05], gold: ['coin', 0.62, 1.15], segen: ['halo', 0.5, 1.15], schatz: ['truhe', 0.7, 0.62], lift: ['pfeil', 0.55, 1.3], wette: ['wetten', 0.5, 1.05], steuer: ['stempel', 0.5, 1], spende: ['kasse', 0.62, 0.72], pakt: ['ablass', 0.5, 1.05], loss: ['minus', 0.5, 0.95] };
+const FLOAT = { besitz: ['schild', 0.62, 0.78], coin: ['coin', 0.42, 0.95], heart: ['heart', 0.42, 1], item: ['item', 0.5, 0.95], event: ['frage', 0.55, 1.05], wunder: ['frage2', 0.55, 1.05], gold: ['coin', 0.62, 1.15], segen: ['halo', 0.5, 1.15], schatz: ['truhe', 0.7, 0.62], lift: ['pfeil', 0.55, 1.3], wette: ['wetten', 0.5, 1.05], steuer: ['stempel', 0.5, 1], spende: ['kasse', 0.62, 0.72], pakt: ['ablass', 0.5, 1.05], loss: ['minus', 0.5, 0.95] };
 export class Floaters {
   constructor(scene) {
     this.g = []; this.O = new THREE.Object3D(); const by = {}; NODES.forEach((n) => { const f = FLOAT[n.type]; if (f) (by[n.type] ||= []).push(n.i); });

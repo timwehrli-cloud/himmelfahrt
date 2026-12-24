@@ -40,24 +40,24 @@ const loop = (isles, cx, cz, T, TB, kind) => { const n = isles.length, r = isles
 
 // ---------- Erde ----------
 const E = loop([0, 1, 2, 3, 4, 5], 0, 0, [
-  ['start', 'coin', 'item', 'event', 'coin'], ['coin', 'shop', 'heart', 'loch', 'item'], ['loss', 'event', 'trap', 'loch', 'heart'],
-  ['coin', 'item', 'event', 'shop', 'coin'], ['lift', 'trap', 'item', 'trap', 'heart'], ['cannon', 'loch', 'shop', 'trap', 'coin'],
-], ['coin', 'trap', 'cannon', 'loss', 'coin', 'item'], 'holz');
+  ['start', 'besitz', 'item', 'event', 'coin'], ['coin', 'shop', 'heart', 'loch', 'item'], ['besitz', 'event', 'trap', 'loch', 'heart'],
+  ['coin', 'besitz', 'event', 'shop', 'coin'], ['lift', 'besitz', 'item', 'trap', 'heart'], ['cannon', 'loch', 'shop', 'trap', 'besitz'],
+], ['besitz', 'loss', 'cannon', 'besitz', 'coin', 'besitz'], 'holz');
 const M = ISLES[6], ry = 6.2;
 const KW = add(-ry, M.y, 0, 'coin', 6), KS = add(0, M.y, ry, 'event', 6), KE = add(ry, M.y, 0, 'trap', 6), KN = add(0, M.y, -ry, 'lift', 6);
 link(KW, KS); link(KS, KE); link(KE, KN); link(KN, KW);
-span(E[1][0], KW, ['loss', 'item']); span(E[4][0], KE, ['trap', 'coin']); span(KS, E[0][0], ['coin', 'loss']); span(KN, E[3][0], ['item', 'trap']);
+span(E[1][0], KW, ['besitz', 'item']); span(E[4][0], KE, ['trap', 'besitz']); span(KS, E[0][0], ['coin', 'besitz']); span(KN, E[3][0], ['item', 'trap']);
 
 // ---------- Himmel: viele Bonusfelder, aber dünne Wolken ----------
 const H = loop([7, 8, 9, 10], 0, -79, [
-  ['gold', 'wunder', 'segen', 'item'], ['riss', 'gold', 'shop', 'wunder'], ['gold', 'item', 'gold', 'riss'], ['segen', 'spende', 'riss', 'item'],
-], ['coin', 'riss', 'gold', 'wunder'], 'wolke');
-span(E[3][1], H[0][2], ['coin', 'spende'], 'treppe', 0); span(H[0][1], E[3][3], ['coin', 'item'], 'regenbogen', 0);
+  ['gold', 'wunder', 'segen', 'item'], ['riss', 'besitz', 'shop', 'wunder'], ['gold', 'item', 'gold', 'riss'], ['segen', 'spende', 'riss', 'besitz'],
+], ['besitz', 'riss', 'gold', 'wunder'], 'wolke');
+span(E[3][1], H[0][2], ['coin', 'spende'], 'treppe', 0); span(H[0][1], E[3][3], ['besitz', 'coin'], 'regenbogen', 0);
 
 // ---------- Hölle: alles oder nichts ----------
 const D = loop([11, 12, 13, 14], 0, 77, [
-  ['schatz', 'lift', 'wette', 'lava'], ['schatz', 'lava', 'shop', 'rad'], ['steuer', 'pakt', 'schatz', 'lava'], ['beil', 'rad', 'item', 'schatz'],
-], ['lava', 'beil', 'schatz', 'pakt'], 'ketten');
+  ['schatz', 'lift', 'wette', 'lava'], ['schatz', 'lava', 'shop', 'rad'], ['besitz', 'pakt', 'schatz', 'lava'], ['beil', 'rad', 'steuer', 'besitz'],
+], ['lava', 'beil', 'besitz', 'pakt'], 'ketten');
 span(E[0][3], D[0][2], ['loss', 'schatz'], 'schlund', 0); span(D[0][1], E[0][1], ['lava', 'coin'], 'knochen', 0);
 
 export const START = E[0][0], HEAVEN = H[0][2], HELL = D[0][2];

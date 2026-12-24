@@ -1,3 +1,5 @@
+import { stirb, ARTEN } from './view/tod.js';
+import { finale } from './finale.js';
 import '@fontsource-variable/grenze-gotisch/index.css';
 import '@fontsource/alegreya-sans/500.css'; import '@fontsource/alegreya-sans/500-italic.css'; import '@fontsource/alegreya-sans/700.css'; import '@fontsource/alegreya-sans/800.css';
 import './style.css';
@@ -27,8 +29,10 @@ function showChat(m) {
   const secret = m.tm !== undefined && role === 'host' && G.mode === 'stage' && G.phase !== 'lobby'; ui.chat.add(m, secret || isCtl() && G.phase !== 'lobby'); if (secret || isCtl() && G.phase !== 'lobby' || scene !== 'board' || inMini || document.hidden || ui.ed) return;
   const a = board.actorOf(m.p); if (a?.visible) sayOver(a, m.x.length > 70 ? m.x.slice(0, 68).trimEnd() + ' …' : m.x);
 }
+/** Der Tod kommentiert. Läuft gerade ein Minispiel, schweigt er */
+const komm = (m) => { if (scene === 'board' && !inMini) board.say(m.text); };
 const isCtl = () => role === 'client' && G?.mode === 'stage';
-const stopped = Symbol('stop'); let session = 0;
+const stopped = Symbol('stop'); let session = 0, endRank = null;
 // ---------- Ereignisse abspielen ----------
 async function play(e) {
   const ses = session, chk = () => { if (ses !== session) throw stopped; };
@@ -37,7 +41,7 @@ async function play(e) {
   if (ctl) {
     if (G.phase === 'board') { board.place(G); board.camMode = 'free'; scene = 'board'; }     if (e.t === 'intro') { ui.frame(true); inMini = false; } ui.hud(G);
     if (e.t === 'turn') ui.turn(G.players.find((p) => p.id === e.p)); if (e.t === 'hurt' && e.p === ui.mine()?.id) navigator.vibrate?.([80, 40, 120]); if (e.t === 'die' && e.p === ui.mine()?.id) { navigator.vibrate?.([300, 80, 300]); ui.cEl.querySelector('.mid').innerHTML = '<b>Du bist tot</b>Gleich geht es weiter.'; }
-    if (e.t === 'wahl') ui.wahl(e); if (e.t === 'mini') { mm = { mode: e.mode, tm: e.tm, boss: e.boss }; miniIds = e.ids; ui.miniIntro(e.id, mm, e.ids); } if (e.t === 'go') { ui.miniGo(e.id, e.ids.includes(me)); inMini = true; } if (e.t === 'miniEnd') { inMini = false; ui.hud(G); ui.result(e.rows, G, e.id, e); } if (e.t === 'end') ui.final(e.rank, G, false); return;
+    if (e.t === 'wahl') ui.wahl(e); if (e.t === 'mini') { mm = { mode: e.mode, tm: e.tm, boss: e.boss }; miniIds = e.ids; ui.miniIntro(e.id, mm, e.ids); } if (e.t === 'go') { ui.miniGo(e.id, e.ids.includes(me)); inMini = true; } if (e.t === 'miniEnd') { inMini = false; ui.hud(G); ui.result(e.rows, G, e.id, e); } if (e.t === 'end') { endRank = e.rank; ui.cEl.querySelector('.mid').innerHTML = '<b>Das Jüngste Gericht</b>Schau auf die Bühne.'; } return;
   }
   if (e.t === 'intro') { ui.frame(false, role === 'host'); scene = 'board'; audio.mood = 'board'; inMini = false; }
   if (e.t === 'round' && e.final) audio.mood = 'doom';
@@ -45,32 +49,25 @@ async function play(e) {
   if (e.t === 'mini') { ui.askEnd(); board.reaper.talk = 0; await ui.curtain(true); chk(); mm = { mode: e.mode, tm: e.tm, boss: e.boss }; arena.start(e.id, e.ids, G, role === 'host', mm); arena.last = null; miniIds = e.ids; miniMood(e.id); if (!window.__norender) await eng.warm(arena.scene); chk(); scene = 'arena'; ui.miniIntro(e.id, mm, e.ids); await ui.curtain(false); return; }
   if (e.t === 'go') { ui.miniGo(e.id, e.ids.includes(me)); inMini = true; return; }
   if (e.t === 'miniEnd') { inMini = false; ui.S = G; const top = e.win; arena.act.forEach((a, i) => { if (top.includes(i)) a.won = true; }); await board.wait(500); chk(); ui.result(e.rows, G, e.id, e); snd('item'); audio.mood = 'res'; await board.wait(3600 + e.rows.length * 200); chk(); await ui.curtain(true); chk(); ui.closeResult(); arena.clear(); arena.last = null; scene = 'board'; setDoom(board.scene, G.final ? 1 : 0); audio.mood = G.final ? 'doom' : 'board'; board.place(G); board.overview(20); eng.snapCam(); ui.hud(G); await ui.curtain(false); return; }
-  if (e.t === 'end') return finale(e, chk);
+  if (e.t === 'end') return finale(e, { board, ui, snd, audio, eng, G, host: role === 'host', chk });
   await board.play(e); chk();
 }
 /** Musik passend zum Minispiel. Beim Seilziehen gibt der Takt selbst den Ton an */
 function miniMood(id) { audio.mini = id; audio.boss = mm?.mode === 'boss'; audio.zone2 = MINIS[id].zone; audio.mood = id === 'seil' ? 'off' : 'mini'; }
 /** Auf dem Brett richtet sich die Musik nach der Ebene, auf der man selbst steht, auf der Bühne nach der Kamera. Controller bleiben still, dort spielt die Bühne */
 function musicTick() {
-  if (isCtl()) { audio.mood = 'off'; return; } const l = inMini && scene === 'arena' ? arena.last : null; audio.hot = !!l && l.t > 0 && l.l <= 10 && !MINIS[audio.mini]?.free; audio.hold = !!l && audio.mini === 'stuehle' && !!l.x && l.x[0] !== 0;
+  if (isCtl()) { audio.mood = 'off'; return; } const l = inMini && scene === 'arena' ? arena.last : null; audio.hot = !!l && l.t > 0 && l.l <= 10 && !MINIS[audio.mini]?.free; audio.hold = !!l && ((audio.mini === 'stuehle' && !!l.x && l.x[0] !== 0) || audio.mini === 'orgel');
   if (!G) return; const u = G.players?.find((p) => p.members?.includes(me)), lv = u ? NODES[u.pos]?.lv : U.hl.value > 0.6 ? -1 : U.hv.value > 0.6 ? 1 : 0; audio.zone = lv > 0 ? 'himmel' : lv < 0 ? 'hoelle' : 'erde';
-}
-async function finale(e, chk) {
-  audio.mood = 'off'; ui.hud(G); ui.hudEl?.classList.add('hide'); board.place(G); board.tags(true); const ids = e.rank, n = ids.length, z = eng.portrait ? 1.7 : 1; ids.forEach((id, i) => { const k = board.tok[id], j = [...ids.keys()].sort((a, b) => (a % 2 ? a : -a) - (b % 2 ? b : -b)).indexOf(i); k.busy = false; k.to = null; k.a.position.set((j - (n - 1) / 2) * 1.7, 0.02, 30.3); });
-  board.camMode = 'free'; eng.aim(0, 4 * z, 30 + 12 * z, 0, eng.portrait ? -1.6 : 0.2, 29, 2); snd('drum'); ui.banner('Abrechnung', '', 'red', 2200); await board.wait(2600); chk();
-  for (const b of e.bonus) { ui.card({ t: b.name, d: `${b.ids.map((id) => G.players.find((p) => p.id === id).name).join(' und ')}: ${b.why} (${b.n}). Dafür gibt es einen Stern.` }); snd('star'); await board.wait(4300); chk(); ui.closeCard(); }
-  board.say('Und jetzt entsorgen wir alle, die nicht gewonnen haben.'); await board.wait(3200); chk();
-  for (const id of [...ids].reverse().slice(0, -1)) { const a = board.tok[id].a; a.mode = 'sad'; snd('fuse'); await board.wait(650); chk(); board.fx.boom(a.position.x, 0.8, a.position.z, 0.8); snd('boom'); snd('splat'); board.fx.gore(a, 'boom'); a.visible = false; board.tok[id].r.visible = false; await board.wait(450); chk(); }
-  const w = board.tok[ids[0]].a; w.mode = 'cheer'; snd('star'); for (let i = 0; i < 4; i++) setTimeout(() => board.fx.confetti(w.position.x + (i - 1.5) * 2, 3, 30, 60), i * 300); eng.aim(w.position.x, 3.2 * z, 30 + 9 * z, w.position.x, eng.portrait ? -1.4 : -0.9, 29.5, 2); await board.wait(1200); chk(); board.keepCheer = ids[0]; audio.mood = 'sieg'; ui.final(ids, G, role === 'host');
 }
 // ---------- Client: Warteschlange ----------
 let queue = [], busy = false;
 async function pump() { if (busy) return; busy = true; const ses = session; while (queue.length && ses === session) { board.sp = 1 + Math.max(0, queue.length - 1) * 0.35; const e = queue.shift(); try { await play(e); } catch (x) { if (x !== stopped) console.error(x); break; } } board.sp = 1; busy = false; if (queue.length) pump(); }
-function reset() { session++; queue = []; inMini = false; ui.noTouch(); board.fx.tw = []; board.sp = 1; busy = false; }
+function reset() { session++; board.raeum?.(); queue = []; inMini = false; ui.noTouch(); ui.tafel?.weg(); ui.tafel = null; board.fx.tw = []; board.sp = 1; busy = false; }
 function showLobby() { if (scene !== 'board' || (!['lobby', 'edit'].includes(board.camMode) && G)) { scene = 'board'; arena.clear(); arena.last = null; board.fx.wipe(); Object.values(board.tok).forEach((k) => (k.lob = null)); ui.ed = null; board.camMode = 'lobby'; board.keepCheer = null; } audio.mood = 'title'; setDoom(board.scene, 0); board.lobby(G); if (board.camMode !== 'edit') { board.camMode = 'lobby'; board.tags(true); } ui.S = G; ui.lobby(G, { host: role === 'host', code, netErr }); ui.root.classList.remove('ctl'); }
 const clientH = {
   msg(m) {
-    if (m.t === 'sn') { if (inMini && !isCtl()) arena.snap(m.d); else if (!inMini && !isCtl() && m.d.t > 1 && busy && G?.phase === 'mini') catchUp(); return; } if (m.t === 'fx') { if (scene === 'arena' && !isCtl()) arena.events(m.e); if (isCtl() && inMini) m.e.forEach((e) => { if (e.k === 'die' && miniMe(e.p)) navigator.vibrate?.([200, 60, 300]); }); return; }
+    if (m.t === 'komm') { if (!isCtl()) komm(m); return; } if (m.t === 'aus') { if (isCtl() && endRank) ui.final(endRank, G, false); return; }
+    if (m.t === 'sn') { if (inMini && isCtl()) ui.tafel?.daten(m.d); if (inMini && !isCtl()) arena.snap(m.d); else if (!inMini && !isCtl() && m.d.t > 1 && busy && G?.phase === 'mini') catchUp(); return; } if (m.t === 'fx') { if (scene === 'arena' && !isCtl()) arena.events(m.e); if (isCtl() && inMini) m.e.forEach((e) => { ui.tafel?.ev(e); if (e.k === 'die' && miniMe(e.p)) navigator.vibrate?.([200, 60, 300]); }); return; }
     if (m.t === 'emo') return playEmote(m); if (m.t === 'chat') return showChat(m);
     if (m.t === 'no') { net.quit = true; ui.title({ name: store.get('hf-name'), err: m.why }); role = null; return; }
     if (m.t === 'state') { G = m.s; if (G.phase === 'lobby') { if (!ui.lob?.isConnected) reset(); showLobby(); } else ui.S = G; return; }
@@ -88,7 +85,7 @@ function resume(m) { ui.toast(''); if (m.log) ui.chat.set(m.log); reset(); G = m
 function sendState(id) { const c = host.cur, open = c && c.who.includes(id) && !(id in (host.asks.get(c.id)?.got || {})); net.to(id, { t: 'resume', s: host.G, ask: open ? { ...c, s: undefined } : null, ids: host.G.phase === 'mini' ? miniIds : null, run: !!host.sim, log: (host.log || []).filter((x) => host.sees(id, x)) }); }
 function makeHost(name) {
   role = 'host'; me = ui.me = 'host'; session++;
-  host = new Host({ cast: (m) => { net.cast(m); if (m.t === 'state') { G = m.s; if (G.phase === 'lobby') showLobby(); else ui.S = G; } }, fast: (m) => net.fast(m), play: (e) => (e.t === 'ask' && e.s.phase === 'lobby' ? null : play(e)), wait: (ms) => new Promise((r) => setTimeout(r, ms)), emo: playEmote, chat: showChat, to: (id, m) => net.to(id, m), simSnap: (d) => arena.snap(d), simFx: (m) => arena.events(m.e) });
+  host = new Host({ cast: (m) => { net.cast(m); if (m.t === 'state') { G = m.s; if (G.phase === 'lobby') showLobby(); else ui.S = G; } }, fast: (m) => net.fast(m), play: (e) => (e.t === 'ask' && e.s.phase === 'lobby' ? null : play(e)), wait: (ms) => new Promise((r) => setTimeout(r, ms)), emo: playEmote, komm, chat: showChat, to: (id, m) => net.to(id, m), simSnap: (d) => arena.snap(d), simFx: (m) => arena.events(m.e) });
   net = new HostNet({
     join: (id, n, l) => { const p = host.join(id, n, false, l || null); if (!p) { net.to(id, { t: 'no', why: host.G.phase === 'lobby' ? 'Der Raum ist voll.' : 'Das Spiel läuft schon. Warte auf die nächste Partie.' }); return; } sendState(id); },
     leave: (id) => host.leave(id),
@@ -100,7 +97,7 @@ function makeHost(name) {
   try { navigator.wakeLock?.request('screen').catch(() => {}); } catch { /* egal */ }
 }
 const cb = {
-  inp, flush: () => (sentT = 0),
+  inp, keys, flush: () => (sentT = 0),
   create(n) { store.set('hf-name', n); unlock(); makeHost(n); },
   async join(c, n) { store.set('hf-name', n); unlock(); const x = new ClientNet(clientH); try { await x.join(c, n, token, myLook); } catch (e) { try { x.quit = true; x.peer.destroy(); } catch { /* egal */ } return e.type === 'peer-unavailable' ? 'Diesen Raum gibt es nicht. Stimmt der Code?' : 'Keine Verbindung. Prüft beide das Internet und versucht es nochmals.'; } net = x; role = 'client'; me = ui.me = token.slice(0, 24); code = c; try { navigator.wakeLock?.request('screen').catch(() => {}); } catch { /* egal */ } return ''; },
   opt(k, v) { const g = host.G; if (k === 'mode') { g.mode = v; if (v === 'online' && !host.H('host')) host.join('host', host.hostName, false, myLook); if (v === 'stage' && host.H('host')) host.leave('host'); } else if (k === 'hostPlays') { v ? host.join('host', host.hostName, false, myLook) : host.leave('host'); } else g.opts[k] = v; host.sync(); },
@@ -112,9 +109,9 @@ const cb = {
 };
 // ---------- Eingabe ----------
 let dragX = null; addEventListener('pointerdown', (e) => { if (board?.camMode === 'edit' && e.target.id === 'c') { dragX = e.clientX; board.editDrag = true; } }); addEventListener('pointermove', (e) => { if (dragX === null) return; board.editYaw += (e.clientX - dragX) * 0.012; dragX = e.clientX; }); addEventListener('pointerup', () => { dragX = null; if (board) board.editDrag = false; });
-addEventListener('keydown', (e) => { if (e.target.tagName === 'INPUT') return; if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key) && inMini) e.preventDefault(); if (e.repeat) return; keys[e.code] = 1; if (inMini && (e.code === 'Space' || e.code === 'Enter')) inp.n++; else if (!inMini) ui?.key(e.key); if (!inMini && e.code === 'KeyE') ui?.wheelToggle(); if (role && !ui.chat.open && !inMini && e.code === 'KeyK') ui.map.toggle(); if (role && !inMini && e.code === 'KeyI') ui.bag.toggle(); if (e.key === 'Escape') { ui?.map?.toggle(false); ui?.bag?.toggle(false); ui?.wheelClose(); ui?.chat.toggle(false); } if (e.code === 'KeyT' && !e.ctrlKey && !e.metaKey && !e.altKey && role) { e.preventDefault(); for (const c in keys) keys[c] = 0; ui.chat.toggle(true); } });
+addEventListener('keydown', (e) => { if (e.target.tagName === 'INPUT') return; if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key) && inMini) e.preventDefault(); if (e.repeat) return; if (inMini && ui?.tafel?.key(e)) { e.preventDefault(); return; } keys[e.code] = 1; if (inMini && (e.code === 'Space' || e.code === 'Enter')) inp.n++; else if (!inMini) ui?.key(e.key); if (!inMini && e.code === 'KeyE') ui?.wheelToggle(); if (role && !ui.chat.open && !inMini && e.code === 'KeyK') ui.map.toggle(); if (role && !inMini && e.code === 'KeyI') ui.bag.toggle(); if (e.key === 'Escape') { ui?.map?.toggle(false); ui?.bag?.toggle(false); ui?.wheelClose(); ui?.chat.toggle(false); } if (e.code === 'KeyT' && !e.ctrlKey && !e.metaKey && !e.altKey && role) { e.preventDefault(); for (const c in keys) keys[c] = 0; ui.chat.toggle(true); } });
 addEventListener('keyup', (e) => { keys[e.code] = 0; }); addEventListener('blur', () => { for (const k in keys) keys[k] = 0; }); addEventListener('pointerdown', () => unlock(), { passive: true }); document.addEventListener('gesturestart', (e) => e.preventDefault()); let padA = false;
-function readInput() { const k = (a, b) => (keys[a] || keys[b] ? 1 : 0); let x = k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft') + inp.jx, y = k('KeyS', 'ArrowDown') - k('KeyW', 'ArrowUp') + inp.jy, a = keys.Space || keys.Enter || inp.ja ? 1 : 0; const g = navigator.getGamepads?.().find((q) => q?.connected); if (g) { if (Math.hypot(g.axes[0], g.axes[1]) > 0.2) { x += g.axes[0]; y += g.axes[1]; } const p = g.buttons[0]?.pressed; if (p && !padA) inp.n++; padA = p; if (p) a = 1; } return { t: 'in', x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100, a, n: inp.n }; }
+function readInput() { const k = (a, b) => (keys[a] || keys[b] ? 1 : 0); let x = k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft') + inp.jx, y = k('KeyS', 'ArrowDown') - k('KeyW', 'ArrowUp') + inp.jy, a = keys.Space || keys.Enter || inp.ja ? 1 : 0; const g = navigator.getGamepads?.().find((q) => q?.connected); if (g) { if (Math.hypot(g.axes[0], g.axes[1]) > 0.2) { x += g.axes[0]; y += g.axes[1]; } const p = g.buttons[0]?.pressed; if (p && !padA) inp.n++; padA = p; if (p) a = 1; } const o = { t: 'in', x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100, a, n: inp.n }; if (inp.v !== undefined) { o.v = inp.v; o.q = inp.q; } return o; }
 function sendInput(now) { if (!inMini) return; const i = readInput(); if (role === 'host') { host.input('host', i); return; } const s = JSON.stringify(i); if (s === lastSent ? now - sentT > 100 : now - sentT > 28) { lastSent = s; sentT = now; net.fast(i); } }
 // ---------- Bildschleife ----------
 let last = 0;
@@ -125,7 +122,7 @@ async function boot() {
   ui = new UI(document.getElementById('ui'), eng, cb); ui.fire = flames(ui.fireEl); flameSheet(); ui.chat = new Chat(ui, (x, tm) => (role === 'host' ? host.chat('host', x, tm) : net.send({ t: 'chat', x, tm }))); ui.root.append(ui.chat.el); for (const k of Object.keys(MODELS)) { const m = model(k); if (k === 'star' || k === 'heart' || k === 'coin') m.rotation.y = -0.35; ui.ic[k] = thumb(m, 0, 4.2); } const r = reaper(); r.tick(0.1); ui.ic.reaper = thumb(r, 2.2, 2.8);
   board = new BoardView(eng, ui, snd); arena = new ArenaView(eng, ui, snd); ui.bag = new Bag(ui); ui.map = board.map = new MapView(board, ui, eng); eng.snapCam(); audio.mood = 'title'; audio.onTrack = (n) => { if (['title', 'board', 'doom', 'sieg'].includes(audio.mood)) ui.track(n); }; board.putStar(12);
   const c = location.hash.slice(1).toUpperCase(); ui.title({ name: store.get('hf-name') || '', code: /^[A-Z]{4}$/.test(c) ? c : '' });
-  if (new URLSearchParams(location.search).has('test')) Object.assign(window, { hf: { eng, ui, board, arena, cb, inp, keys, frame, get host() { return host; }, get G() { return G; }, get scene() { return scene; }, THREE } });
+  if (new URLSearchParams(location.search).has('test')) Object.assign(window, { hf: { stirb, ARTEN, besitz: NODES.filter((n) => n.type === 'besitz').map((n) => n.i), eng, ui, board, arena, cb, inp, keys, frame, get host() { return host; }, get G() { return G; }, get scene() { return scene; }, THREE } });
   if (!window.__norender) await eng.warm(board.scene);
   const loop = (t) => { requestAnimationFrame(loop); frame(t); }; requestAnimationFrame(loop); const l = document.getElementById('load'); l.classList.add('off'); setTimeout(() => l.remove(), 700); document.body.dataset.ready = 1;
 }

@@ -2,7 +2,7 @@
 export const RULES = {
   maxHp: 8, startCoins: 10, starPrice: 20, coin: 3, loss: 3, heart: 3, trap: 4, bump: 4,
   deathShare: 0.4, maxItems: 5, itemsPerTurn: 2, drops: 6, moralMax: 10, die: 10, minPlayers: 2, maxPlayers: 16, soloMax: 8,
-  rewards: [10, 7, 5, 4, 3, 2, 1, 1],
+  rewards: [10, 7, 5, 4, 3, 2, 1, 1], land: 10,
 };
 
 export const BOTNAMES = ['Horst', 'Gudrun', 'Detlef', 'Chantal', 'Uschi', 'Ronny', 'Heidi', 'Kevin', 'Waltraud', 'Günther', 'Trudi', 'Ruedi', 'Jacqueline', 'Bruno', 'Hedwig', 'Marcel', 'Ursula'];
@@ -56,6 +56,7 @@ export const SPACES = {
   trap:   { name: 'Falle', col: '#55505f', txt: '4 Schaden. Jede Insel tötet anders.' },
   item:   { name: 'Item', col: '#35b86b', txt: 'Ein zufälliges Item.' },
   event:  { name: 'Schicksal', col: '#8a4fd8', txt: 'Eine Schicksalskarte. Gut, schlecht oder peinlich.' },
+  besitz: { name: 'Bauland', col: '#c9b48a', txt: 'Kauf es für 10 Münzen. Wer danach hier landet, zahlt dir 10 Münzen und verliert 1 Leben.' },
   shop:   { name: 'Laden', col: '#f39a1f', txt: 'Beim Vorbeilaufen einkaufen.' },
   cannon: { name: 'Kanone', col: '#23607a', txt: 'Schiesst dich zu einer anderen Kanone. 1 Schaden.' },
   lift:   { name: 'Himmelslift', col: '#ffe9a8', txt: 'Bringt dich sofort eine Ebene hinauf.' },
@@ -104,35 +105,35 @@ export const MINIS = {
   seuche:   { name: 'Die Seuche', zone: 'hoelle', ic: 'gift', modes: ['boss'], goal: 'Lass dich nicht anstecken.', act: 'Hechten', bgoal: 'Steck alle an, bevor die Zeit um ist.', bact: 'Hechten', joke: 'Abstand halten. Das kennen wir ja.' },
   laby:     { name: 'Labyrinth', zone: 'hoelle', ic: 'labyrinth', sc: 1, modes: ['boss'], goal: 'Sammelt alle Seelen ein. Lasst euch nicht erwischen.', act: 'Hechten', bgoal: 'Du bist der Minotaurus. Fang sie, bevor alle Seelen weg sind.', bact: 'Brüllen', joke: 'Der Ausgang ist gleich da, wo keiner ist.' },
   drache:   { name: 'Drachenzähmen', zone: 'hoelle', ic: 'drache', modes: ['boss'], goal: 'Hol Weihwasser und wirf es auf den Boss. Bei der dritten Verbrennung bist du raus.', act: 'Werfen', bgoal: 'Ziel mit links und rechts. Halte den Knopf, um Feuer zu speien. Überhitz nicht.', bact: 'Feuer', bhold: 1, joke: 'Mundgeruch ist heilbar. Das hier nicht.' },
+  quiz:     { name: 'Das Jüngste Quiz', zone: 'himmel', ic: 'jquiz', sc: 1, free: 1, panel: 1, modes: ['ffa', 'duo', 'seiten'], goal: 'Sieben Fragen. Schnell und richtig gibt am meisten Punkte. Falsch gibt Strom.', act: '', joke: 'Es gibt keine dummen Fragen. Nur dumme Antworten.' },
+  schaetz:  { name: 'Schätz dich tot', zone: 'hoelle', ic: 'waage', sc: 1, free: 1, panel: 1, modes: ['ffa', 'duo'], goal: 'Stell den Regler. Wer am nächsten liegt, gewinnt. Wer am weitesten daneben liegt, kriegt den Amboss.', act: '', joke: 'Deine Lebenserwartung schätzen wir lieber nicht.' },
+  wahr:     { name: 'Himmel oder Hölle', zone: 'himmel', ic: 'halo2', sc: 1, free: 1, modes: ['ffa', 'duo', 'seiten'], goal: 'Stimmt der Satz, lauf nach links. Stimmt er nicht, lauf nach rechts. Auf der falschen Seite geht die Klappe auf.', act: 'Schubsen', joke: 'Einfach der Masse nach. Das ging noch nie schief.' },
+  umriss:   { name: 'Kreideumriss', zone: 'hoelle', ic: 'umriss', sc: 1, free: 1, panel: 1, modes: ['ffa', 'duo', 'seiten'], goal: 'Welches Land liegt hier am Boden? Erkenne es am Umriss.', act: '', joke: 'Die Spurensicherung hat ganze Arbeit geleistet.' },
+  flagge:   { name: 'Halbmast', zone: 'himmel', ic: 'flagge', sc: 1, free: 1, panel: 1, modes: ['ffa', 'duo', 'seiten'], goal: 'Zu welchem Land gehört die Flagge?', act: '', joke: 'Eine Schweigeminute für dein Geografiewissen.' },
+  wort:     { name: 'Letzte Worte', zone: 'hoelle', ic: 'wort', sc: 1, panel: 1, modes: ['ffa', 'duo'], goal: 'Errate Wörter mit fünf Buchstaben, ohne Umlaute. Rot sitzt richtig, Gold kommt an anderer Stelle vor.', act: '', joke: 'Goethe sagte «Mehr Licht». Du sagst «XYLOF».' },
+  op:       { name: 'Dr. med. Pfusch', zone: 'hoelle', ic: 'op', sc: 1, panel: 1, modes: ['ffa', 'duo'], goal: 'Zieh die Organe mit der Pinzette heraus. Berührst du den Rand, gibt es einen Schlag.', act: '', joke: 'Der Patient ist wach. Das spart Narkosekosten.' },
+  zaehlen:  { name: 'Seelen zählen', zone: 'himmel', ic: 'engel', sc: 1, free: 1, panel: 1, modes: ['ffa', 'duo'], goal: 'Wie viele Seelen ziehen vorbei? Zähl mit und stell den Regler.', act: '', joke: 'Hilft beim Einschlafen. Für immer.' },
+  schere:   { name: 'Sense, Stein, Tuch', zone: 'hoelle', ic: 'sense', sc: 1, free: 1, panel: 1, modes: ['ffa', 'duo', 'seiten'], goal: 'Sense schlägt Tuch, Tuch schlägt Stein, Stein schlägt Sense. Je mehr du schlägst, desto mehr Punkte.', act: '', joke: 'Hier wird noch richtig geschnitten.' },
+  stopp:    { name: 'Herzstillstand', zone: 'hoelle', ic: 'heart', solo: 1, sc: 1, free: 1, panel: 1, modes: ['ffa', 'duo'], goal: 'Die Uhr verschwindet. Drück genau dann, wenn die Zeit um ist.', act: 'Stopp', joke: 'Deine innere Uhr geht nach. Oder du bist schon tot.' },
+  orgel:    { name: 'Orgel des Grauens', zone: 'hoelle', ic: 'orgel', free: 1, panel: 1, modes: ['ffa', 'duo'], goal: 'Merk dir die Töne und spiel sie nach. Wer sich verspielt, wird flambiert.', act: '', joke: 'Beerdigung mit Wunschkonzert.' },
+  takt:     { name: 'Höllendisco', zone: 'hoelle', ic: 'disco', sc: 1, panel: 1, modes: ['ffa', 'duo', 'seiten'], goal: 'Drück den Pfeil genau dann, wenn er unten ankommt.', act: '', joke: 'Tanz, als würde niemand zuschauen. Es schauen alle zu.' },
+  mahl:     { name: 'Henkersmahlzeit', zone: 'hoelle', ic: 'teller', solo: 1, sc: 1, modes: ['ffa', 'duo'], goal: 'Iss, was schmeckt, und lass das Verdorbene stehen. Schnelle bekommen mehr.', act: 'Fressen', joke: 'Das Ablaufdatum ist nur eine Empfehlung.' },
+  schlange: { name: 'Darmverschluss', zone: 'hoelle', ic: 'darm', modes: ['ffa', 'duo'], goal: 'Du ziehst deinen Darm hinter dir her. Fahr in keinen hinein und nicht in die Wand.', act: 'Vollgas', joke: 'Acht Meter davon hast du immer dabei. Jetzt sieht man sie auch.' },
+  abwurf:   { name: 'Völkerball', zone: 'hoelle', ic: 'schaedel', modes: ['ffa', 'duo', 'seiten', 'boss'], goal: 'Heb Schädel auf und wirf sie auf die anderen. Nach drei Treffern bist du raus.', act: 'Werfen', bgoal: 'Du hältst mehr aus. Wirf alle ab, bevor sie dich kleinkriegen.', bact: 'Werfen', joke: 'Wer als Letztes ins Team gewählt wurde, darf heute härter werfen.' },
+  strasse:  { name: 'Autobahn zur Hölle', zone: 'hoelle', ic: 'auto', sc: 1, modes: ['ffa', 'duo'], goal: 'Lauf über die Strasse, dann wieder zurück. Jede Überquerung zählt.', act: 'Hechten', joke: 'Der Leichenwagen nimmt dich gleich mit. Sehr praktisch.' },
+  kanone:   { name: 'Letzter Flug', zone: 'himmel', ic: 'kanone', solo: 1, sc: 1, unit: ' m', modes: ['ffa', 'duo'], goal: 'Drück einmal für den Winkel und einmal für die Kraft. Drei Schüsse, der weiteste zählt.', act: 'Zünden', joke: 'Handgepäck ist erlaubt. Landung ist nicht inbegriffen.' },
+  ballon:   { name: 'Blähungen', zone: 'hoelle', ic: 'ballon', solo: 1, hold: 1, sc: 1, free: 1, modes: ['ffa', 'duo'], goal: 'Halte gedrückt, um dich aufzublasen. Lass los, bevor es alle zerreisst.', act: 'Aufblasen', joke: 'Es waren die Bohnen.' },
+  grab:     { name: 'Grabräuber', zone: 'hoelle', ic: 'grab', sc: 1, modes: ['ffa', 'duo'], goal: 'Buddle Gräber auf. Gold glitzert manchmal durch die Erde. Manche Bewohner sind wach.', act: 'Buddeln', joke: 'Erbschaft zum Selbermachen.' },
+  glas:     { name: 'Zerbrechlich', zone: 'himmel', ic: 'glas', modes: ['ffa', 'duo'], goal: 'Nur manche Glasplatten halten. Wer zuerst drüben ist, gewinnt.', act: 'Schubsen', joke: 'Lass ruhig jemand anderen vorgehen.' },
+  rodeln:   { name: 'Sauritt', zone: 'hoelle', ic: 'sau', modes: ['ffa', 'duo'], goal: 'Weich Felsen aus und spring über Zäune. Jeder Rempler bringt dich näher an den Fleischwolf.', act: 'Springen', joke: 'Das Schwein weiss, wo es endet. Du noch nicht.' },
+  jagd:     { name: 'Teufelsjagd', zone: 'himmel', ic: 'ziel', sc: 1, modes: ['ffa', 'duo'], goal: 'Ziel auf die Teufel. Goldene zählen dreifach. Triffst du einen Engel, verlierst du 2 Punkte.', act: 'Schiessen', joke: 'Die Engel sind versichert. Du nicht.' },
+  seiltanz: { name: 'Am seidenen Faden', zone: 'himmel', ic: 'seiltanz', modes: ['ffa', 'duo'], goal: 'Halte das Gleichgewicht mit links und rechts. Der Wind hilft nicht.', act: '', joke: 'Das Netz ist in der Wäsche.' },
+  fress:    { name: 'Fresssack', zone: 'hoelle', ic: 'fress', sc: 1, unit: ' kg', modes: ['ffa', 'duo'], goal: 'Friss Häppchen und werde fett. Wer deutlich kleiner ist als du, ist auch ein Häppchen.', act: 'Sprung', joke: 'Diät ist morgen. Für dich eher nie.' },
+  krone:    { name: 'Dornenkrone', zone: 'himmel', ic: 'krone', sc: 1, modes: ['ffa', 'duo'], goal: 'Trag die Krone, solange du kannst. Die anderen schubsen sie dir vom Kopf.', act: 'Schubsen', joke: 'Schwer ist das Haupt. Leicht ist der Hals.' },
 };
 
 const pick = (a, r) => a[Math.floor(r() * a.length)];
-export const LINES = {
-  welcome: ['Willkommen im Himmel. Die gute Nachricht: Ihr könnt nicht mehr sterben. Die schlechte: Das war gelogen.'],
-  turn: ['{n} ist dran. Leider.', '{n}, bitte. Der Sarg ist schon vorgewärmt.', 'Auf {n} habe ich zwei Münzen gewettet. Dagegen.', '{n} lebt noch? Na gut.', '{n} ist am Zug. Der Zug hat Verspätung, wie immer im Jenseits.'],
-  star: ['{n} kauft einen Stern. Quittung gibt es keine.', 'Ein Stern für {n}. Er war mal jemand.', '{n} hat jetzt einen Stern. Und immer noch keine Freunde.'],
-  noStar: ['Zu wenig Münzen, {n}. Ich nehme auch Organe. Kleiner Scherz. Oder?', '{n} schaut den Stern an. Der Stern schaut weg.'],
-  final: ['Schlussverkauf! Alles muss raus, auch ihr: Münzfelder und Verlustfelder zählen jetzt doppelt.'],
-};
-export const line = (k, n, r = Math.random) => pick(LINES[k], r).replaceAll('{n}', n);
-
-const ADS = {
-  trap: ['{n} ist auf Stacheln getreten. Die Stacheln sind wohlauf.', '{n} hat das Schild «Stacheln» für Dekoration gehalten.'],
-  falle: ['Die Falle war für einen Bären gedacht. {n} hat sich vorgedrängelt.'],
-  rakete: ['{n} hinterlässt eine grosse Lücke. Etwa vier Meter Durchmesser.', '{n} wurde gleichzeitig in alle Richtungen befördert.'],
-  klavier: ['{n} hatte schon immer ein Gespür für Musik. Zuletzt im Nacken.', 'Ein Klavier hat {n} getroffen. Das Klavier ist verstimmt.'],
-  niere: ['{n} hat ein grosses Herz gehabt. Und bis vorhin auch zwei Nieren.'],
-  saege: ['{n} ist von uns gegangen. In zwei Richtungen.', 'Der Aufschnitt {n} ist ab sofort an der Theke erhältlich.'],
-  bump: ['{n} stand im Weg. Jetzt liegt {n} im Weg.', '{n} hat den Vortritt nicht beachtet.'],
-  event: ['{n} ist dem Schicksal begegnet. Das Schicksal hat gewonnen.', '{n} hat bis zuletzt gesagt: «Was soll schon passieren?»'],
-  cannon: ['{n} ist gut geflogen und schlecht gelandet.'],
-  hammer: ['{n} wurde flach und mürbe geklopft. Vier Minuten pro Seite.'], feuer: ['{n} ist durch. Aussen knusprig, innen auch.'], auto: ['{n} hatte im Kreisel keinen Vortritt.'], hand: ['{n} wurde von der Nachbarschaft nach unten gebeten.'],
-  loch: ['{n} hat den Boden unter den Füssen verloren. Danach den Rest.'], riss: ['{n} ist aus allen Wolken gefallen. Buchstäblich.'],
-  lava: ['{n} hat gefragt, ob die Lava warm ist. Ja.', '{n} wollte nur kurz die Füsse baden.'], beil: ['{n} hat den Kopf verloren. Er rollt noch.'], schatz: ['{n} hatte Geld wie Heu. Heu brennt gut.'], rad: ['{n} hat am Rad gedreht. Das Rad hat zurückgedreht.'], pakt: ['{n} hat das Kleingedruckte mit dem eigenen Blut unterschrieben. Mit allem davon.'],
-  dynamit: ['{n} war im Umkreis. Jetzt ist {n} der Umkreis.'], blitz: ['{n} hatte einen Geistesblitz. Den letzten.'], gift: ['{n} hat das Pilzbuch falsch herum gehalten.'], voodoo: ['Jemand hat {n} gestochen. Mit einer Nadel. In eine Puppe.'], dreizack: ['{n} wurde aufgegabelt.'],
-};
-const TAILS = ['Statt Blumen bitte Münzen.', 'Die Trauer hält sich in Grenzen.', 'Beerdigung nur bei schönem Wetter.', 'Das Buffet ist eröffnet.', 'Wer die Schuhe will: Grösse 42.', 'In stiller Schadenfreude, die Mitspieler.', 'Von Beileid am Tisch bitten wir abzusehen.'];
-export const obituary = (why, n, r = Math.random) => ({ a: pick(ADS[why] || ADS.event, r).replaceAll('{n}', n), b: pick(TAILS, r) });
+export { LINES, ORDEN, line, obituary } from './sprueche.js';
 
 // Schicksalskarten: fx beschreibt nur Daten, die Regeln stehen in host.js
 export const FATES = [

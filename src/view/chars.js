@@ -1,4 +1,5 @@
 // Figuren aus dem Baukasten: 12 Körper plus Augen, Mund, Hut, Gesicht, Kleidung und Gegenstand
+import { HATS2, outfit2, face2, tool2 } from './garderobe.js';
 import * as THREE from 'three';
 import { Build, sph, cyl, cone, cap, tor, rbox, dome, flat, starGeo, sawGeo } from './build.js';
 import { BODIES } from '../look.js';
@@ -200,7 +201,7 @@ function getProto(l) {
   const key = [l.b, l.c, l.e, l.m, l.h, l.x, l.o, l.w, l.g].join('|'); if (cache.has(key)) { const v = cache.get(key); cache.delete(key); cache.set(key, v); return v; }
   const J = Object.fromEntries(KEYS.map((k) => [k, new Build()])), c = l.c || BODIES[l.b].c, A = BODY[l.b](J, c); if (!J.head.at) J.head.at = [0, 1.12, 0]; A.lid = l.b === 'oma' ? '#b9ad94' : dark(c, 0.2);
   const HA = A.top; const T = A.on ? J[A.on] : J.head, o = A.off || [0, 0, 0], add = (g, col, p = [0, 0, 0], ...r) => T.add(g, col, [p[0] + o[0], p[1] + o[1], p[2] + o[2]], ...r);
-  eyes(add, A, l.e); mouth(add, A, l.m); hat(add, A, l.h); HATS[l.h]?.(add, HA[2], (dx, dy, dz) => [dx * HA[2], HA[0] + dy * HA[2], HA[1] + dz * HA[2]]); face(add, A, l.x); outfit(J.body, A, l.o); tool(J.armR, l.w); gore(J, A, l.g);
+  eyes(add, A, l.e); mouth(add, A, l.m); hat(add, A, l.h); (HATS[l.h] || HATS2[l.h])?.(add, HA[2], (dx, dy, dz) => [dx * HA[2], HA[0] + dy * HA[2], HA[1] + dz * HA[2]]); face(add, A, l.x); face2(add, A, l.x); outfit(J.body, A, l.o); outfit2(J.body, A, l.o); tool(J.armR, l.w); tool2(J.armR, l.w); gore(J, A, l.g);
   const p = Object.fromEntries(KEYS.map((k) => [k, { g: J[k].mesh(), at: J[k].at || [0, 0, 0], rest: J[k].rest || 0 }])); p.A = A; p.flat = A.flat || l.b === 'kaktus' || l.b === 'wurst' || l.b === 'auge'; cache.set(key, p); if (cache.size > 90) { const [k, v] = cache.entries().next().value; cache.delete(k); if (!v.used) KEYS.forEach((q) => v[q].g.traverse((m) => m.geometry?.dispose())); } return p;
 }
 /** Spielfigur mit Bewegungsanimation */
@@ -232,6 +233,8 @@ export class Actor extends THREE.Group {
     this.squash *= Math.exp(-dt * 7); const s = this.mode === 'flat' ? 0 : this.squash * Math.cos(this.t * 22), f = this.flatK, wd = 1 + (1 - f) * 0.45; R.scale.set(B[0] * (1 + s * 0.6) * wd, B[1] * (1 - s) * f, B[2] * (1 + s * 0.6) * wd);
     J.legL.rotation.z = J.legR.rotation.z = 0; if (this.emo) { if (this.mode === 'idle' || this.mode === 'cheer') poseEmote(this, dt); else this.stopEmote(); } else { R.position.x = R.position.z = 0; }
   }
+  /** Leuchtender Umriss, damit man die eigene Figur sofort findet */
+  umriss(col = '#fff3a0', w = 0.05) { if (this.um) return; this.um = []; const M = new THREE.MeshBasicMaterial({ color: col, side: THREE.BackSide, toneMapped: false }); M.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', `vec3 transformed = position + normalize(normal) * ${w.toFixed(3)};`); }; M.customProgramCacheKey = () => 'umriss' + w; const L = []; this.rig.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && !o.material.transparent) L.push(o); }); for (const o of L) { const m = new THREE.Mesh(o.geometry, M); m.castShadow = false; o.add(m); this.um.push(m); } this.uM = M; }
   stopEmote() { if (!this.emo) return; this.emo = null; this.J.head.scale.copy(this.hs); this.J.head.position.copy(this.hp); this.rig.position.x = this.rig.position.z = 0; }
 }
 /** Ein Team auf dem Spielfeld: bis zu vier Figuren, die sich wie eine bewegen */
