@@ -1,7 +1,7 @@
 // Prüft den Chat: alle Geräte, Teamnachrichten, Nachzügler, Sperre, Schreiben im Minispiel, Bühne
 const { launch } = require('./shot.cjs');
 (async () => {
-  const b = await launch(), bad = [], U = 'http://localhost:5173/?test&peer=127.0.0.1:9000', ok = (n, v, x = '') => { console.log(v ? 'ok  ' : 'FEHLER', n, x); if (!v) bad.push(n); };
+  const b = await launch(), bad = [], U = (process.env.U || 'http://localhost:5173/') + '?test&peer=127.0.0.1:9000', ok = (n, v, x = '') => { console.log(v ? 'ok  ' : 'FEHLER', n, x); if (!v) bad.push(n); };
   const mk = async (n, o) => { const c = await b.newContext(o), p = await c.newPage(); p.on('pageerror', (e) => bad.push(n + ' ' + e.stack.slice(0, 260))); await p.addInitScript(() => { window.__norender = true; }); await p.goto(U); await p.waitForSelector('body[data-ready]', { timeout: 150000 }); await p.fill('.nm', n); return p; };
   const phone = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, shot = async (p, n) => { await p.evaluate(() => { if (hf.scene && !document.body.querySelector('#ui.ctl')) { hf.eng.snapCam(); hf.frame(performance.now(), true); } }); await p.screenshot({ path: `/tmp/s_c${n}.png` }); };
   const msgs = (p) => p.evaluate(() => [...document.querySelectorAll('.msgs li:not(.none) span')].map((x) => x.textContent)), say = async (p, t) => { if (await p.evaluate(() => document.querySelector('.chp').hidden)) await p.click('.chb'); await p.fill('.chp .inp', t); await p.click('.chp .btn'); await p.waitForTimeout(750); };

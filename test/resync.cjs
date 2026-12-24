@@ -1,6 +1,6 @@
 // Ein Gerät ist im Hintergrund, während die anderen weiterspielen
 const { launch } = require('./shot.cjs');
-(async () => { const b = await launch(), bad = [], U = 'http://localhost:5173/?test&peer=127.0.0.1:9000';
+(async () => { const b = await launch(), bad = [], U = (process.env.U || 'http://localhost:5173/') + '?test&peer=127.0.0.1:9000';
   const mk = async () => { const c = await b.newContext({ viewport: { width: 1150, height: 916 } }), p = await c.newPage(); p.on('pageerror', (e) => bad.push(e.stack.slice(0, 300))); await p.addInitScript(() => { window.__norender = true; const r = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (f) => r((t) => (window.__sleep ? window.requestAnimationFrame(f) : f(t))); }); await p.goto(U); await p.waitForSelector('body[data-ready]', { timeout: 150000 }); return p; };
   const H = await mk(); await H.fill('.nm', 'Tim'); await H.click('.new'); await H.waitForSelector('.code-big'); const code = await H.textContent('.code-big'), A = await mk(); await A.fill('.nm', 'Anna'); await A.fill('.code', code); await A.click('.join .btn'); await A.waitForSelector('#lobby');
   await H.evaluate(() => { hf.eng.snapCam(); }); await H.waitForTimeout(3500); await H.evaluate(() => hf.frame(performance.now(), true)); await H.screenshot({ path: '/tmp/s_lob.png' });
