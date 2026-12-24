@@ -125,6 +125,8 @@ export class UI {
   flash() { const f = $('#flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); }
   steps(n) { this.stEl?.remove(); this.stEl = null; if (n && !this.ctl) this.game.append((this.stEl = el(`<div id="steps">${n}</div>`))); }
   light(c) { $('#light').className = c; }
+  /** Kleiner Hinweis, welches Stück gerade beginnt */
+  track(n) { $('#track')?.remove(); const e = el(`<div id="track" aria-hidden="true">♪ ${esc(n)}</div>`); this.root.append(e); setTimeout(() => e.remove(), 4200); }
   toast(t, ms) { $('#toast')?.remove(); if (!t) return; const e = el(`<div id="toast" role="status">${esc(t)}</div>`); this.root.append(e); if (ms) setTimeout(() => e.remove(), ms); }
   // ---------- Fragen ----------
   ask(m) {

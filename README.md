@@ -91,6 +91,7 @@ Ein Gamepad funktioniert in den Minispielen auch.
 | Regeln der Minispiele | `src/sim.js` und `src/sim2.js`, Auslosung in `src/sims.js` |
 | Aussehen der Minispiele | `src/view/arena.js`, `arena2.js` und `kit.js` |
 | Schicksalsautomat | `src/draw.js` |
+| Musikstücke | `src/songs.js`, gespielt von `src/music.js` |
 | Karte und Inventar | `src/view/map.js` und `src/bag.js` |
 | Spielregeln, Items, Bots | `src/host.js` |
 
