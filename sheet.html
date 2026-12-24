@@ -1,0 +1,11 @@
+<body style="margin:0"><script type="module">
+import * as THREE from 'three'; import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { Actor } from './src/view/chars.js'; import { model, MODELS } from './src/view/items.js'; import { CHARS } from './src/data.js';
+const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true}); r.setSize(1500,1000); document.body.append(r.domElement); r.toneMapping=THREE.ACESFilmicToneMapping; r.shadowMap.enabled=true;
+const s=new THREE.Scene(); s.background=new THREE.Color('#7fb7c9'); s.environment=new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(),0.04).texture; s.environmentIntensity=.45;
+const l=new THREE.DirectionalLight('#ffe2bd',3); l.position.set(5,9,8); l.castShadow=true; l.shadow.mapSize.set(2048,2048); Object.assign(l.shadow.camera,{left:-12,right:12,top:12,bottom:-12}); s.add(l,new THREE.HemisphereLight('#bfe4ff','#8a5a6a',1));
+const cam=new THREE.PerspectiveCamera(28,1.5,.1,100); cam.position.set(0,3.2,19); cam.lookAt(0,1.1,0);
+CHARS.forEach((c,i)=>{const a=new Actor(c.id); a.position.set((i%4-1.5)*2.9,i<4?2.2:-.6,0); a.scale.setScalar(1.25); a.rotation.y=.25; a.anim(.5); s.add(a)});
+Object.keys(MODELS).forEach((k,i)=>{const m=model(k); m.position.set((i-7)*.95,-2.2+(i%2)*.0,1); m.scale.setScalar(.42); s.add(m)});
+r.render(s,cam); document.title='ok';
+</script>
