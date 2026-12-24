@@ -31,7 +31,7 @@ export class Engine {
     }
     addEventListener('resize', () => this.size()); this.size();
   }
-  size() { const w = innerWidth, h = innerHeight; this.r.setPixelRatio(this.pr); this.r.setSize(w, h, false); if (this.comp) { this.comp.setPixelRatio(this.pr); this.comp.setSize(w, h); this.grade.uniforms.res.value.set(w * this.pr, h * this.pr); } this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); this.portrait = h > w; }
+  size() { const w = Math.max(16, innerWidth), h = Math.max(16, innerHeight); this.r.setPixelRatio(this.pr); this.r.setSize(w, h, false); if (this.comp) { this.comp.setPixelRatio(this.pr); this.comp.setSize(w, h); this.grade.uniforms.res.value.set(w * this.pr, h * this.pr); } this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); this.portrait = h > w; }
   /** Kamera weiter weg, wenn das Bild schmal ist */
   get zoom() { return this.portrait ? 1.5 : this.cam.aspect < 1.4 ? 1.12 : 1; }
   /** Shader im Voraus übersetzen, damit das erste Bild nicht ruckelt */
