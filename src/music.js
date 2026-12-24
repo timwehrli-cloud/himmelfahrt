@@ -102,6 +102,10 @@ export class Jukebox {
   list() { const a = this.st, m = a.mood; if (m === 'off') return ['', null]; if (m === 'mini') { const own = OWN[a.mini]; return ['mini' + a.mini, own || LISTS[a.boss ? 'boss' : a.zone2 === 'himmel' ? 'mhimmel' : 'mhoelle']]; } if (m === 'board') return ['b' + a.zone, LISTS[a.zone] || LISTS.erde]; return [m, LISTS[m] || LISTS.title]; }
   pick(L) { let C = L.filter((x) => !this.last.slice(-Math.max(1, Math.min(L.length - 1, 5))).includes(x)); if (!C.length) C = L.filter((x) => x !== this.last.at(-1)); if (!C.length) C = L; const id = C[Math.floor(Math.random() * C.length)]; if (!['trommel', 'rangliste'].includes(id)) { this.last.push(id); if (this.last.length > 12) this.last.shift(); } return id; }
   start(id) { this.cur?.stop(this.c.currentTime, 0.35); this.cur = new Tune(this.band, id); if (this.wasHold) this.cur.intro = 0; this.nx = this.c.currentTime + 0.12; this.t0 = this.nx; this.wasHold = false; if (this.cur.S.name) this.st.onTrack?.(this.cur.S.name); }
+  /** Sofort ein anderes Stück aus derselben Stimmung */
+  weiter() { const [k, L] = this.list(); if (this.st.music && !this.st.hold && L?.length > 1 && this.c.state === 'running') { this.k = k; this.start(this.pick(L)); } }
+  get wahl() { return (this.list()[1]?.length || 0) > 1; }
+  get titel() { return this.cur?.S.name || ''; }
   tick() {
     const c = this.c, a = this.st; if (c.state !== 'running') return; const on = a.music && !a.hold, [k, L] = this.list(); if (!on || !L) { if (this.cur) { this.cur.stop(c.currentTime, a.hold ? 0.04 : 0.4); this.cur = null; } this.wasHold = a.hold; this.k = on ? k : a.hold ? this.k : ''; return; }
     if (k !== this.k || !this.cur) { const zone = this.k[0] === 'b' && k[0] === 'b'; if (!this.cur || !zone || c.currentTime - this.t0 > 14) { this.k = k; this.start(this.pick(L)); } }

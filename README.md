@@ -22,6 +22,7 @@ Das Gerät, das den Raum eröffnet hat, rechnet das Spiel. Der Tab muss offen un
 - Bist du am Zug, zeigt dir eine Glitzerspur den kürzesten Weg zum Stern.
 - Bei 0 Leben stirbst du und verlierst 40 % deiner Münzen. Hat dich jemand erledigt, erbt diese Person die Hälfte davon. Der Rest bleibt auf dem Feld liegen.
 - Nach jeder Runde kommt ein Minispiel. Die Rangliste bestimmt die Münzen und die Reihenfolge der nächsten Runde.
+- Dazu gibt es Items: 2 für Platz 1, 1 für Platz 2. Enden alle gleich, bekommt jede Person 1. Ist das Inventar voll, gibt es 3 Münzen je Item.
 - In den letzten zwei Runden zählen Münzfelder doppelt.
 - Ab 9 Personen wird in 4er-Teams gespielt. Ein Team läuft gemeinsam und teilt Münzen, Sterne, Leben, Items und Moral. Lücken füllen Bots.
 
@@ -106,6 +107,8 @@ Ein Gamepad funktioniert in den Minispielen auch.
 | Siegerehrung | `src/finale.js` |
 | Schicksalsautomat | `src/draw.js` |
 | Musikstücke | `src/songs.js`, gespielt von `src/music.js` |
+| Lautstärke, Gruppen der Geräusche | `src/audio.js` (`GRUPPEN`, `ZU`), Fenster in `src/ton.js` |
+| Blutvorhang beim Übergang | `src/blut.js` |
 | Karte und Inventar | `src/view/map.js` und `src/bag.js` |
 | Spielregeln, Items, Bots | `src/host.js` |
 

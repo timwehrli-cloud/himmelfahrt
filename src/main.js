@@ -5,12 +5,12 @@ import '@fontsource/alegreya-sans/500.css'; import '@fontsource/alegreya-sans/50
 import './style.css';
 import * as THREE from 'three';
 import { Engine, U, thumb, setDoom } from './view/engine.js'; import { BoardView } from './view/boardview.js'; import { ArenaView } from './view/arena.js'; import { Actor } from './view/chars.js'; import { MODELS, model } from './view/items.js'; import { reaper } from './view/props.js';
-import { UI } from './ui.js'; import { MINIS } from './data.js'; import { NODES } from './board.js'; import { Host } from './host.js'; import { HostNet, ClientNet } from './net.js'; import { snd, audio, unlock } from './audio.js'; import { PRESETS, cleanLook } from './look.js'; import { cleanWheel } from './emotes.js'; import { startEmote, freeze } from './view/emo.js'; import { flames, flameSheet } from './flames.js'; import { Chat } from './chat.js'; import { Bag } from './bag.js'; import { MapView } from './view/map.js';
+import { UI } from './ui.js'; import { MINIS } from './data.js'; import { NODES } from './board.js'; import { Host } from './host.js'; import { HostNet, ClientNet } from './net.js'; import { snd, audio, unlock, laden } from './audio.js'; import { PRESETS, cleanLook } from './look.js'; import { cleanWheel } from './emotes.js'; import { startEmote, freeze } from './view/emo.js'; import { flames, flameSheet } from './flames.js'; import { Chat } from './chat.js'; import { Bag } from './bag.js'; import { Ton } from './ton.js'; import { MapView } from './view/map.js';
 
 const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* egal */ } } };
 const inp = { n: 0, jx: 0, jy: 0, ja: 0 }, keys = {}; let eng, ui, board, arena, scene = 'board', role = null, host = null, net = null, G = null, me = null, code = '', netErr = '', inMini = false, miniIds = null, mm = null, lastSent = '', sentT = 0;
 let token = null; try { token = sessionStorage.getItem('hf-token'); } catch { /* egal */ } if (!token) { token = Math.random().toString(36).slice(2, 12) + Date.now().toString(36); try { sessionStorage.setItem('hf-token', token); } catch { /* egal */ } }
-try { Object.assign(audio, JSON.parse(store.get('hf-audio') || '{}')); } catch { /* egal */ }
+try { laden(JSON.parse(store.get('hf-audio'))); } catch { /* egal */ }
 
 const faces = new Map(); let myLook = null; try { myLook = JSON.parse(store.get('hf-look')); } catch { /* egal */ } myLook = cleanLook(myLook || PRESETS[Math.floor(Math.random() * PRESETS.length)][2]);
 /** Porträt einer Figur, einmal gerechnet und dann gemerkt */
@@ -62,7 +62,7 @@ function musicTick() {
 // ---------- Client: Warteschlange ----------
 let queue = [], busy = false;
 async function pump() { if (busy) return; busy = true; const ses = session; while (queue.length && ses === session) { board.sp = 1 + Math.max(0, queue.length - 1) * 0.35; const e = queue.shift(); try { await play(e); } catch (x) { if (x !== stopped) console.error(x); break; } } board.sp = 1; busy = false; if (queue.length) pump(); }
-function reset() { session++; board.raeum?.(); queue = []; inMini = false; ui.noTouch(); ui.tafel?.weg(); ui.tafel = null; board.fx.tw = []; board.sp = 1; busy = false; }
+function reset() { session++; board.raeum?.(); queue = []; inMini = false; ui.noTouch(); ui.auf(); ui.tafel?.weg(); ui.tafel = null; board.fx.tw = []; board.sp = 1; busy = false; }
 function showLobby() { if (scene !== 'board' || (!['lobby', 'edit'].includes(board.camMode) && G)) { scene = 'board'; arena.clear(); arena.last = null; board.fx.wipe(); Object.values(board.tok).forEach((k) => (k.lob = null)); ui.ed = null; board.camMode = 'lobby'; board.keepCheer = null; } audio.mood = 'title'; setDoom(board.scene, 0); board.lobby(G); if (board.camMode !== 'edit') { board.camMode = 'lobby'; board.tags(true); } ui.S = G; ui.lobby(G, { host: role === 'host', code, netErr }); ui.root.classList.remove('ctl'); }
 const clientH = {
   msg(m) {
@@ -120,7 +120,7 @@ async function boot() {
   await Promise.all([document.fonts.load('900 40px "Grenze Gotisch Variable"'), document.fonts.load('500 20px "Alegreya Sans"'), document.fonts.load('800 20px "Alegreya Sans"')]).catch(() => {});
   try { eng = new Engine(document.getElementById('c')); } catch { document.querySelector('#load span').textContent = 'Dieser Browser kann keine 3D-Grafik anzeigen. Aktiviere WebGL oder nimm einen anderen Browser.'; return; }
   ui = new UI(document.getElementById('ui'), eng, cb); ui.fire = flames(ui.fireEl); flameSheet(); ui.chat = new Chat(ui, (x, tm) => (role === 'host' ? host.chat('host', x, tm) : net.send({ t: 'chat', x, tm }))); ui.root.append(ui.chat.el); for (const k of Object.keys(MODELS)) { const m = model(k); if (k === 'star' || k === 'heart' || k === 'coin') m.rotation.y = -0.35; ui.ic[k] = thumb(m, 0, 4.2); } const r = reaper(); r.tick(0.1); ui.ic.reaper = thumb(r, 2.2, 2.8);
-  board = new BoardView(eng, ui, snd); arena = new ArenaView(eng, ui, snd); ui.bag = new Bag(ui); ui.map = board.map = new MapView(board, ui, eng); eng.snapCam(); audio.mood = 'title'; audio.onTrack = (n) => { if (['title', 'board', 'doom', 'sieg'].includes(audio.mood)) ui.track(n); }; board.putStar(12);
+  board = new BoardView(eng, ui, snd); arena = new ArenaView(eng, ui, snd); ui.bag = new Bag(ui); ui.ton = new Ton(ui); ui.map = board.map = new MapView(board, ui, eng); eng.snapCam(); audio.mood = 'title'; audio.onTrack = (n) => { if (['title', 'board', 'doom', 'sieg'].includes(audio.mood)) ui.track(n); }; board.putStar(12);
   const c = location.hash.slice(1).toUpperCase(); ui.title({ name: store.get('hf-name') || '', code: /^[A-Z]{4}$/.test(c) ? c : '' });
   if (new URLSearchParams(location.search).has('test')) Object.assign(window, { hf: { stirb, ARTEN, besitz: NODES.filter((n) => n.type === 'besitz').map((n) => n.i), eng, ui, board, arena, cb, inp, keys, frame, get host() { return host; }, get G() { return G; }, get scene() { return scene; }, THREE } });
   if (!window.__norender) await eng.warm(board.scene);
