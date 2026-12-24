@@ -66,7 +66,7 @@ class Stuehle extends Sim {
   think(p, b) { const a = atan2(p.x, p.z); if (this.ph === 0) { b.rt = 0.12 + this.rnd() * 0.4; return { x: sin(a + 0.35) * 5.9, z: cos(a + 0.35) * 5.9 }; } if (this.ph === 2 || this.tm < b.rt) return {}; let q = null, m = 99; for (const c of this.C) if (c.by < 0) { const d = hypot(c.x - p.x, c.z - p.z) * (0.85 + this.rnd() * 0.3); if (d < m) { m = d; q = c; } } return q ? { x: q.x, z: q.z, hit: this.near(p, (o) => !o.hold)[1] < 1.4 && this.rnd() < 0.2 } : {}; }
 }
 /** Plätze für Spiele, bei denen alle nebeneinander stehen: ab 9 Personen zwei Reihen */
-export const rowPos = (i, n, w = 2.4, dz = 3.4) => { const c = n > 8 ? Math.ceil(n / 2) : n, r = floor(i / c); return [((i % c) - ((r ? n - c : c) - 1) / 2) * w, r * -dz]; };
+export const rowPos = (i, n, w = 2.4, dz = 3.4, two = n > 8) => { const c = two ? Math.ceil(n / 2) : n, r = floor(i / c); return [((i % c) - ((r ? n - c : c) - 1) / 2) * w, r * -dz]; };
 /** Turmbau zu Babel: Blöcke genau aufeinander setzen */
 class Turm extends Sim {
   pts = true; maxT() { return 45; } done() { return false; }

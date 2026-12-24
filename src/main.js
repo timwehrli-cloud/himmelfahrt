@@ -63,7 +63,7 @@ function reset() { session++; queue = []; inMini = false; ui.noTouch(); board.fx
 function showLobby() { if (scene !== 'board' || (!['lobby', 'edit'].includes(board.camMode) && G)) { scene = 'board'; arena.clear(); arena.last = null; board.fx.wipe(); Object.values(board.tok).forEach((k) => (k.lob = null)); ui.ed = null; board.camMode = 'lobby'; board.keepCheer = null; } audio.mood = 'title'; setDoom(board.scene, 0); board.lobby(G); if (board.camMode !== 'edit') { board.camMode = 'lobby'; board.tags(true); } ui.S = G; ui.lobby(G, { host: role === 'host', code, netErr }); ui.root.classList.remove('ctl'); }
 const clientH = {
   msg(m) {
-    if (m.t === 'sn') { if (inMini && !isCtl()) arena.snap(m.d); return; } if (m.t === 'fx') { if (scene === 'arena' && !isCtl()) arena.events(m.e); if (isCtl() && inMini) m.e.forEach((e) => { if (e.k === 'die' && miniMe(e.p)) navigator.vibrate?.([200, 60, 300]); }); return; }
+    if (m.t === 'sn') { if (inMini && !isCtl()) arena.snap(m.d); else if (!inMini && !isCtl() && m.d.t > 1 && busy && G?.phase === 'mini') catchUp(); return; } if (m.t === 'fx') { if (scene === 'arena' && !isCtl()) arena.events(m.e); if (isCtl() && inMini) m.e.forEach((e) => { if (e.k === 'die' && miniMe(e.p)) navigator.vibrate?.([200, 60, 300]); }); return; }
     if (m.t === 'emo') return playEmote(m); if (m.t === 'chat') return showChat(m);
     if (m.t === 'no') { net.quit = true; ui.title({ name: store.get('hf-name'), err: m.why }); role = null; return; }
     if (m.t === 'state') { G = m.s; if (G.phase === 'lobby') { if (!ui.lob?.isConnected) reset(); showLobby(); } else ui.S = G; return; }
