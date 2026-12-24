@@ -1,4 +1,6 @@
 // Alle Texte, Figuren, Items und Zahlen des Spiels. Hier lässt sich am einfachsten schrauben.
+/** Rundenzahl, Name, Spruch in der Lobby */
+export const LAENGEN = [[8, 'Schnellschuss', 'Kurz und schmerzhaft.'], [16, 'Halbe', 'Reicht für ein paar Tote und ein Bier.'], [32, 'Standard', 'Ein ganz normaler Abend im Jenseits.'], [48, 'Gutdiese', 'Sagt vorher jemandem, wo ihr seid.'], [64, 'Goon-Sesh', 'Vorräte, Windeln und Testament bereitlegen.']];
 export const RULES = {
   maxHp: 8, startCoins: 10, starPrice: 20, coin: 3, loss: 3, heart: 3, trap: 4, bump: 4,
   deathShare: 0.4, maxItems: 5, itemsPerTurn: 2, drops: 6, moralMax: 10, die: 10, minPlayers: 2, maxPlayers: 16, soloMax: 8,
