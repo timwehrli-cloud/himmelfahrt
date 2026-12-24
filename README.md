@@ -2,6 +2,8 @@
 
 Das Partyspiel mit Sterbegarantie. Ein 3D-Brettspiel im Browser für 2 bis 16 Personen, mit schwarzem Humor und viel Blut.
 
+**[Jetzt spielen](https://timwehrli-cloud.github.io/himmelfahrt/)**
+
 ## So spielt ihr
 
 1. Eine Person öffnet das Spiel und klickt auf **Raum eröffnen**.
