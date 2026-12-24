@@ -52,20 +52,24 @@ const clientH = {
     if (m.t === 'no') { net.quit = true; ui.title({ name: store.get('hf-name'), err: m.why }); role = null; return; }
     if (m.t === 'state') { G = m.s; if (G.phase === 'lobby') { if (!ui.lob?.isConnected) reset(); showLobby(); } else ui.S = G; return; }
     if (m.t === 'resume') return resume(m);
-    queue.push(m); pump();
+    queue.push(m); if (queue.length > 12) catchUp(); pump();
   },
   lost() { ui.toast('Verbindung weg. Ich versuche es weiter …'); }, back() { ui.toast(''); },
 };
+// War das Gerät im Hintergrund, holt es den aktuellen Stand, statt alles Verpasste nachzuspielen
+let syncAt = 0; function catchUp() { if (role !== 'client' || Date.now() - syncAt < 1500) return; syncAt = Date.now(); net.send({ t: 'sync' }); }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && queue.length > 1) catchUp(); });
 const miniMe = (i) => miniIds?.[i] === me;
-function resume(m) { reset(); G = m.s; board.fx.level = arena.fx.level = G.opts.blood; if (G.phase === 'lobby') return showLobby(); ui.frame(isCtl(), false); ui.S = G; if (isCtl()) { ui.hud(G); if (m.ids) { miniIds = m.ids; ui.miniIntro(G.mini); if (m.run) { ui.miniGo(G.mini, m.ids.includes(me)); inMini = true; } } } else { board.place(G); board.overview(20); eng.snapCam(); ui.hud(G); scene = 'board'; if (m.ids) { miniIds = m.ids; arena.start(G.mini, m.ids, G, false); arena.last = null; scene = 'arena'; ui.miniIntro(G.mini); if (m.run) { ui.miniGo(G.mini, m.ids.includes(me)); inMini = true; } } } if (m.ask) { queue.push(m.ask); pump(); } }
+function resume(m) { ui.toast(''); reset(); G = m.s; board.fx.level = arena.fx.level = G.opts.blood; if (G.phase === 'lobby') return showLobby(); ui.frame(isCtl(), false); ui.S = G; if (isCtl()) { ui.hud(G); if (m.ids) { miniIds = m.ids; ui.miniIntro(G.mini); if (m.run) { ui.miniGo(G.mini, m.ids.includes(me)); inMini = true; } } } else { board.place(G); board.overview(20); eng.snapCam(); ui.hud(G); scene = 'board'; if (m.ids) { miniIds = m.ids; arena.start(G.mini, m.ids, G, false); arena.last = null; scene = 'arena'; ui.miniIntro(G.mini); if (m.run) { ui.miniGo(G.mini, m.ids.includes(me)); inMini = true; } } } if (m.ask) { queue.push(m.ask); pump(); } }
 // ---------- Host ----------
+function sendState(id) { const c = host.cur, open = c && c.who.includes(id) && !(id in (host.asks.get(c.id)?.got || {})); net.to(id, { t: 'resume', s: host.G, ask: open ? { ...c, s: undefined } : null, ids: host.G.phase === 'mini' ? miniIds : null, run: !!host.sim }); }
 function makeHost(name) {
   role = 'host'; me = ui.me = 'host'; session++;
   host = new Host({ cast: (m) => { net.cast(m); if (m.t === 'state') { G = m.s; if (G.phase === 'lobby') showLobby(); else ui.S = G; } }, fast: (m) => net.fast(m), play: (e) => (e.t === 'ask' && e.s.phase === 'lobby' ? null : play(e)), wait: (ms) => new Promise((r) => setTimeout(r, ms)), simSnap: (d) => arena.snap(d), simFx: (m) => arena.events(m.e) });
   net = new HostNet({
-    join: (id, n, l) => { const p = host.join(id, n, false, l || null); if (!p) { net.to(id, { t: 'no', why: host.G.phase === 'lobby' ? 'Der Raum ist voll.' : 'Das Spiel läuft schon. Warte auf die nächste Partie.' }); return; } net.to(id, { t: 'resume', s: host.G, ask: host.cur && host.cur.who.includes(id) && !(id in (host.asks.get(host.cur.id)?.got || {})) ? host.cur : null, ids: host.G.phase === 'mini' ? miniIds : null, run: !!host.sim }); },
+    join: (id, n, l) => { const p = host.join(id, n, false, l || null); if (!p) { net.to(id, { t: 'no', why: host.G.phase === 'lobby' ? 'Der Raum ist voll.' : 'Das Spiel läuft schon. Warte auf die nächste Partie.' }); return; } sendState(id); },
     leave: (id) => host.leave(id),
-    msg: (id, m) => { if (m.t === 'in') host.input(id, m); if (m.t === 'ans') host.answer(id, m.id, m.v); if (m.t === 'look') host.setLook(id, m.l); if (m.t === 'team') host.setTeam(id, m.v); if (m.t === 'bye') host.leave(id); },
+    msg: (id, m) => { if (m.t === 'sync') sendState(id); if (m.t === 'in') host.input(id, m); if (m.t === 'ans') host.answer(id, m.id, m.v); if (m.t === 'look') host.setLook(id, m.l); if (m.t === 'team') host.setTeam(id, m.v); if (m.t === 'bye') host.leave(id); },
   });
   host.hostName = name; host.join('host', name, false, myLook); netErr = ''; code = '';
   net.open().then((c) => { code = c; if (G.phase === 'lobby') showLobby(); }, () => { netErr = 'Der Verbindungsdienst ist gerade nicht erreichbar. Du kannst trotzdem mit Bots spielen.'; if (G.phase === 'lobby') showLobby(); });
