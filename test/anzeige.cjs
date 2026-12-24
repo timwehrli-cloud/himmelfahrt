@@ -1,0 +1,9 @@
+// Spielerkarten oben links: kein Teil ragt weit aus der Karte, egal wie die Moral steht. Gab es schon einmal, weil ein Stil gleich hiess wie ein anderer
+const { launch } = require('./shot.cjs'); const U = process.env.U || 'http://localhost:5173/';
+(async () => {
+  const b = await launch(), bad = []; for (const [W, H] of [[1280, 720], [390, 844], [844, 390], [1024, 768]]) {
+    const p = await b.newPage({ viewport: { width: W, height: H } }); p.on('pageerror', (e) => bad.push(e.stack.slice(0, 300))); await p.addInitScript(() => { window.__norender = true; }); await p.goto(U + '?test&peer=localhost:9999'); await p.waitForSelector('body[data-ready]', { timeout: 90000 }); await p.fill('.nm', 'Maximilian12'); await p.click('.new');
+    bad.push(...(await p.evaluate(() => { for (let i = 1; i < 8; i++) hf.cb.bot(); const h = hf.host; h.G.phase = 'board'; h.units(); h.G.players.forEach((x, i) => { x.moral = [10, -10, 0, 3, -4, 7, -7, 1][i]; x.coins = [7, 123, 48, 0, 99, 12, 5, 31][i]; x.items = ['rakete', 'klavier', 'dynamit', 'blitz', 'magnet'].slice(0, i % 6); }); h.G.turn = h.G.players[1].id; hf.ui.frame(false, true); hf.ui.hud(h.G); const F = []; for (const c of document.querySelectorAll('.pc')) { const r = c.getBoundingClientRect(); for (const e of c.querySelectorAll('*')) { const q = e.getBoundingClientRect(); if (!q.width || getComputedStyle(e).display === 'none') continue; if (q.bottom > r.bottom + 6 || q.top < r.top - 26 || q.left < r.left - 24 || q.right > r.right + 24) F.push(`${innerWidth}: ${e.tagName}.${e.className} ragt heraus`); } } return F; }))); await p.close();
+  }
+  console.log(bad.length ? [...new Set(bad)].slice(0, 12).join('\n') : 'keine Fehler'); await b.close(); process.exit(bad.length ? 1 : 0);
+})().catch((e) => { console.log('ABBRUCH', e.message.slice(0, 500)); process.exit(1); });

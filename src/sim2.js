@@ -159,27 +159,61 @@ class Flattern extends Sim {
 
 // ---------- Zwei Seiten ----------
 /** Schädelkick: Fussball mit einem Totenkopf */
-export const FB = { X: 9.4, Z: 5.9, G: 2.1 };
+export const FB = { X: 9.4, Z: 5.9, G: 2.5 };
 class Kick extends Sim {
-  maxT() { return 65; } done() { return max(...this.sc) >= 3; }
-  init() { this.T = [...new Set(this.P.map((p) => p.tm))].sort((a, b) => a - b); this.P.forEach((p) => (p.sd = this.T.indexOf(p.tm) % 2)); this.sc = [0, 0]; this.kick(); }
-  kick() { this.b = { x: 0, z: 0, y: 0, vx: 0, vz: 0, vy: 0 }; this.pa = 0; for (const s of [0, 1]) { const m = this.P.filter((p) => p.sd === s); m.forEach((p, i) => { p.x = (s ? 1 : -1) * (3.2 + (i % 3) * 1.8); p.z = (i - (m.length - 1) / 2) * min(2, 9 / m.length); p.vx = p.vz = 0; p.f = s ? -PI / 2 : PI / 2; }); } }
+  /** Steht es nach 70 Sekunden gleich, zählt das nächste Tor */
+  maxT() { return this.sc && this.sc[0] === this.sc[1] ? 95 : 70; } done() { return max(...this.sc) >= 3 || (this.t > 70 && this.sc[0] !== this.sc[1]); }
+  init() { this.T = [...new Set(this.P.map((p) => p.tm))].sort((a, b) => a - b); this.P.forEach((p) => (p.sd = this.T.indexOf(p.tm) % 2)); this.sc = [0, 0]; this.anstoss(); }
+  /** Alle zurück auf ihre Seite, der Schädel in die Mitte */
+  anstoss() { this.b = { x: 0, z: 0, y: 0, vx: 0, vz: 0, vy: 0 }; this.pa = 0; this.ruhe = 0; this.frost = this.t > 0 ? 0.7 : 0; for (const s of [0, 1]) { const m = this.P.filter((p) => p.sd === s); m.forEach((p, i) => { p.x = (s ? 1 : -1) * (3.2 + (i % 3) * 1.8); p.z = (i - (m.length - 1) / 2) * min(2, 9 / m.length); p.vx = p.vz = p.stun = 0; p.f = s ? -PI / 2 : PI / 2; }); } }
   update(dt, inp) {
-    const b = this.b, cnt = [0, 1].map((s) => this.P.filter((p) => p.sd === s).length);
-    if (this.pa > 0) { this.pa -= dt; if (this.pa <= 0) this.kick(); }
+    const b = this.b, cnt = [0, 1].map((s) => this.P.filter((p) => p.sd === s).length); this.frost = max(0, this.frost - dt); if (this.t > 70 && !this.gold) { this.gold = 1; if (this.sc[0] === this.sc[1]) this.fx('gold', 0, 0); }
+    if (this.pa > 0) { this.pa -= dt; if (this.pa <= 0) this.anstoss(); }
     for (const p of this.P) {
-      const i = input(inp, p), h = i.hit && p.cd <= 0 && p.stun <= 0; this.move(p, { ...i, hit: 0 }, dt, { speed: 5.9 + (cnt[p.sd] < cnt[1 - p.sd] ? 0.6 : 0) }); this.box(p, FB.X - 0.4, FB.Z - 0.4);
-      const dx = b.x - p.x, dz = b.z - p.z, d = hypot(dx, dz) || 1; if (h) { p.cd = 0.45; p.act = 0.25; this.fx('push', p.x, p.z, { p: p.i }); if (d < 1.9 && b.y < 1.6 && this.pa <= 0) { const a = atan2(sin(p.f) * 0.65 + dx / d * 0.5, cos(p.f) * 0.65 + dz / d * 0.5); b.vx = sin(a) * 14; b.vz = cos(a) * 14; b.vy = 4.2; this.fx('tritt', b.x, b.z, { p: p.i }); } else for (const q of this.P) if (q.sd !== p.sd && hypot(q.x - p.x, q.z - p.z) < 1.5) { q.stun = 0.5; q.vx = (q.x - p.x) * 8; q.vz = (q.z - p.z) * 8; this.fx('hit', q.x, q.z, { p: q.i }); } }
-      if (d < 1.25 && b.y < 1.5) { b.x = p.x + dx / d * 1.25; b.z = p.z + dz / d * 1.25; const v = p.vx * dx / d + p.vz * dz / d, w = b.vx * dx / d + b.vz * dz / d; if (v > w) { b.vx += dx / d * (v - w) * 1.25; b.vz += dz / d * (v - w) * 1.25; } }
+      const i = input(inp, p), h = i.hit && p.cd <= 0 && p.stun <= 0 && !this.frost; this.move(p, this.frost ? { x: 0, y: 0 } : { ...i, hit: 0 }, dt, { speed: 5.9 + (cnt[p.sd] < cnt[1 - p.sd] ? 0.6 : 0) }); if (!h) continue;
+      const dx = this.b.x - p.x, dz = this.b.z - p.z, d = hypot(dx, dz) || 1; p.cd = 0.4; p.act = 0.25; this.fx('push', p.x, p.z, { p: p.i });
+      // Schuss: dahin, wo man hinschaut. Steht der Schädel neben einem, hilft das Spiel etwas nach
+      if (d < 2.1 && this.pa <= 0) { const q = this.b, a = atan2(sin(p.f) * 0.75 + dx / d * 0.4, cos(p.f) * 0.75 + dz / d * 0.4); q.vx = sin(a) * 16; q.vz = cos(a) * 16; q.vy = 4.2; this.fx('tritt', q.x, q.z, { p: p.i }); }
+      else for (const q of this.P) if (q.sd !== p.sd && hypot(q.x - p.x, q.z - p.z) < 1.5) { q.stun = 0.5; q.vx = (q.x - p.x) * 8; q.vz = (q.z - p.z) * 8; this.fx('hit', q.x, q.z, { p: q.i }); }
     }
-    this.collide(0.5); const k = 1 - (b.y > 0.05 ? 0.25 : 1.1) * dt; b.vx *= k; b.vz *= k; b.x += b.vx * dt; b.z += b.vz * dt; b.vy -= 20 * dt; b.y += b.vy * dt; if (b.y < 0) { b.y = 0; b.vy = abs(b.vy) > 2 ? -b.vy * 0.5 : 0; }
-    if (abs(b.z) > FB.Z - 0.7) { b.z = clamp(b.z, -FB.Z + 0.7, FB.Z - 0.7); b.vz *= -0.8; if (abs(b.vz) > 2) this.fx('spark', b.x, b.z); }
-    const go = abs(b.z) < FB.G - 0.3; if (abs(b.x) > FB.X - 0.7 && !go && abs(b.x) < FB.X + 0.3) { b.x = clamp(b.x, -FB.X + 0.7, FB.X - 0.7); b.vx *= -0.8; if (abs(b.vx) > 2) this.fx('spark', b.x, b.z); }
-    if (abs(b.x) > FB.X + 0.35 && this.pa <= 0) { const s = b.x > 0 ? 0 : 1; this.sc[s]++; this.P.forEach((p) => (p.score = this.sc[p.sd])); this.pa = 1.7; this.fx('tor', b.x, b.z, { s }); } if (abs(b.x) > FB.X + 1.1) { b.x = clamp(b.x, -FB.X - 1.1, FB.X + 1.1); b.vx *= -0.2; }
+    this.collide(0.5); for (let k = 0; k < 3; k++) this.ball(dt / 3); for (const p of this.P) this.box(p, FB.X - 0.4, FB.Z - 0.4);
+    // Klemmt der Schädel irgendwo oder will ihn niemand, gibt es einen Schubs zur Mitte
+    const c = this.b; this.ruhe = this.pa <= 0 && hypot(c.vx, c.vz) < 1.1 && (abs(c.z) > FB.Z - 1.3 || abs(c.x) > FB.X - 1.4 || this.ruhe > 3) ? this.ruhe + dt : this.pa <= 0 && hypot(c.vx, c.vz) < 0.3 ? this.ruhe + dt * 0.5 : 0; if (this.ruhe > 1.6 && this.t > 1) { const a = atan2(-c.x, -c.z) + (this.rnd() - 0.5) * 0.7; c.vx = sin(a) * 8; c.vz = cos(a) * 8; c.vy = 5; this.ruhe = 0; this.fx('spark', c.x, c.z); }
+  }
+  /** Ein kleiner Zeitschritt für den Schädel: Rollen, Wände, Pfosten, Netz und Füsse. Er wird nie versetzt, sondern immer nur geschoben */
+  ball(dt) {
+    const b = this.b, R = 0.7, X = FB.X, Z = FB.Z, G = FB.G, k = 1 - (b.y > 0.05 ? 0.25 : 1.1) * dt; b.vx *= k; b.vz *= k; const v = hypot(b.vx, b.vz); if (v > 17) { b.vx *= 17 / v; b.vz *= 17 / v; }
+    b.x += b.vx * dt; b.z += b.vz * dt; b.vy -= 20 * dt; b.y += b.vy * dt; if (b.y < 0) { b.y = 0; b.vy = abs(b.vy) > 2 ? -b.vy * 0.5 : 0; }
+    const ab = (nx, nz, tief, e = 0.75) => { const m = min(tief, 0.09); b.x += nx * m; b.z += nz * m; const w = b.vx * nx + b.vz * nz; if (w < 0) { b.vx -= nx * w * (1 + e); b.vz -= nz * w * (1 + e); if (w < -2.5) this.fx('spark', b.x, b.z); } };
+    const K = []; if (b.y < 1.5) for (const p of this.P) { const dx = b.x - p.x, dz = b.z - p.z, d = hypot(dx, dz) || 0.01; if (d < R + 0.5) K.push([p, dx / d, dz / d, min(0.12, R + 0.5 - d)]); }
+    // Von zwei Seiten eingeklemmt: Er flutscht zur Seite heraus
+    const zange = K.length > 1 && K.some(([, x, z], n) => K.some(([, u, w], m) => m > n && x * u + z * w < -0.45)); if (zange && !(this.zg > 0)) { const [, x, z] = K[0], q = this.rnd() < 0.5 ? 1 : -1; b.vx = -z * q * 6.5; b.vz = x * q * 6.5; b.vy = 7.5; this.zg = 0.5; this.fx('spark', b.x, b.z); } this.zg = (this.zg || 0) - dt;
+    for (const [p, nx, nz, t] of K) {
+      // Der Schädel weicht aus. Steht er an der Wand, weicht die Figur
+      const wand = (abs(b.z) > Z - R - 0.06 && nz * b.z > 0) || (abs(b.x) > X - R - 0.06 && abs(b.z) > G - R && nx * b.x > 0) ? 0.1 : zange ? 0 : 0.7; b.x += nx * t * wand / K.length; b.z += nz * t * wand / K.length; p.x -= nx * t * (1 - wand); p.z -= nz * t * (1 - wand);
+      const w = (p.vx - b.vx) * nx + (p.vz - b.vz) * nz; if (w > 0 && !zange) { b.vx += nx * w * 1.08 / K.length; b.vz += nz * w * 1.08 / K.length; }
+    }
+    if (abs(b.z) > Z - R) { const s = Math.sign(b.z); ab(0, -s, abs(b.z) - Z + R); }
+    const sx = Math.sign(b.x) || 1, ax = abs(b.x); if (ax > X - R) {
+      const pf = Math.sign(b.z) * G, px = b.x - sx * X, pz = b.z - pf, pd = hypot(px, pz) || 0.01, r = R + 0.16;
+      if (pd < r && ax < X + 0.3) ab(px / pd, pz / pd, r - pd, 0.6); // Pfosten
+      else if (abs(b.z) >= G && ax <= X + 0.1) ab(-sx, 0, ax - X + R); // Wand neben dem Tor
+      else if (ax > X) { if (abs(b.z) > G - R + 0.15) ab(0, -Math.sign(b.z), abs(b.z) - G + R - 0.15, 0.2); if (ax > X + 1.1) ab(-sx, 0, ax - X - 1.1, 0.15); } // Netz
+    }
+    if (ax > X + 0.45 && this.pa <= 0) { const s = b.x > 0 ? 0 : 1; this.sc[s]++; this.P.forEach((p) => (p.score = this.sc[p.sd])); this.pa = 1.9; this.fx('tor', b.x, b.z, { s, sc: [...this.sc] }); }
   }
   tkey(t) { return this.sc[this.T.indexOf(t) % 2]; } key(p) { return this.sc[p.sd]; }
+  snap() { const o = super.snap(); o.l = max(0, Math.ceil(70 - this.t)); return o; }
   ext() { const b = this.b; return [r2(b.x), r2(b.y), r2(b.z), ...this.sc, this.pa > 0 ? 1 : 0]; } show(id) { return `${this.sc[this.by(id).sd]} Tore`; }
-  think(p, B) { const b = this.b, s = p.sd ? -1 : 1, m = this.P.filter((q) => q.sd === p.sd), me = m.slice().sort((x, y) => hypot(x.x - b.x, x.z - b.z) - hypot(y.x - b.x, y.z - b.z)).indexOf(p), d = hypot(b.x - p.x, b.z - p.z); if (me === 0 || (me === 1 && m.length > 3)) { const beh = (b.x - p.x) * s > 0.3; return beh ? { x: b.x + s, z: b.z + (b.z > 0 ? 0.25 : -0.25), hit: d < 1.8 && this.rnd() < 0.5 } : { x: b.x - s * 1.9, z: b.z + (p.z > b.z ? 1.5 : -1.5) }; } B.h ??= this.rnd(); return me === m.length - 1 ? { x: -s * 7.6, z: clamp(b.z, -1.8, 1.8), hit: d < 1.6 } : { x: b.x - s * (3 + B.h * 2), z: b.z * 0.4 + (B.h - 0.5) * 7 }; }
+  think(p, B) {
+    const b = this.b, s = p.sd ? -1 : 1, m = this.P.filter((q) => q.sd === p.sd), me = m.slice().sort((x, y) => hypot(x.x - b.x, x.z - b.z) - hypot(y.x - b.x, y.z - b.z)).indexOf(p), d = hypot(b.x - p.x, b.z - p.z); B.h ??= this.rnd();
+    if (me === 0 || (me === 1 && m.length > 3)) {
+      // Punkt hinter dem Schädel, auf der Linie zum gegnerischen Tor
+      const gz = clamp(b.z * 0.4, -1.2, 1.2), a = atan2(s * (FB.X + 1) - b.x, gz - b.z), hx = b.x - sin(a) * 1.15, hz = b.z - cos(a) * 1.15, e = hypot(hx - p.x, hz - p.z), gut = abs(((atan2(b.x - p.x, b.z - p.z) - a + PI * 3) % TAU) - PI) < 0.5;
+      if (gut && d < 2.2) return { x: b.x + sin(a) * 2, z: b.z + cos(a) * 2, hit: d < 1.7 && this.rnd() < 0.2 }; const vor = (p.x - hx) * s > 0.2 && abs(p.z - b.z) < 1.3; return vor ? { x: b.x - s * 1.4, z: b.z + (p.z > b.z ? 1.7 : -1.7) } : { x: hx, z: hz, hit: e < 0.2 && this.rnd() < 0.1 };
+    }
+    return me === m.length - 1 ? { x: -s * 7.6, z: clamp(b.z, -1.8, 1.8), hit: d < 1.7 } : { x: b.x - s * (3 + B.h * 2), z: b.z * 0.4 + (B.h - 0.5) * 7 };
+  }
 }
 /** Seilziehen über dem Abgrund: im Takt drücken */
 class Seil extends Sim {
