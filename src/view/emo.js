@@ -3,7 +3,7 @@
 // F(X, e, w): Effekte. e.at(Sekunde) ist genau einmal wahr, w(x, y, z) rechnet Figur- in Weltkoordinaten um
 import * as THREE from 'three';
 import { Build, sph, cyl, cone, cap, rbox, tor, dome } from './build.js';
-import { emote } from '../emotes.js';
+import { emote } from '../emotes.js'; import neu from './emo2.js';
 const { sin, cos, abs, min, max, PI, floor } = Math, S = (a, b, x) => { const t = max(0, min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const mix = (o, x, y, z, k) => { o.rotation.x += (x - o.rotation.x) * k; o.rotation.y += (y - o.rotation.y) * k; o.rotation.z += (z - o.rotation.z) * k; };
 const RB = ['#ff4d5e', '#ff9a2e', '#ffd84f', '#4fd06b', '#35a7ff', '#b36bff'];
@@ -195,4 +195,5 @@ export function poseEmote(A, dt) {
 }
 /** Für Vorschaubilder: Pose an ihrer deutlichsten Stelle einfrieren */
 const PEAK = { salto: 0.55, tot: 0.9, breakdance: 1.3, bumm: 0.8, kopfab: 1.5, toast: 1.0, schnee: 1.5, klo: 0.8, zwerg: 1.1, wuerfel: 0.5, grabstein: 2.2, kuh: 1.7, engel: 1.9, taube: 1.5, drohen: 0.6, hirn: 1.9, schlaf: 1.5, beugen: 1.2, schnecke: 0.45, furz: 0.8, stange: 1.62, wurm: 1.3, ballett: 1.0, ententanz: 1.15, zombie: 0.6, pizza: 1.4, kugelfisch: 1.7, gummi: 2.0, banane: 1.5, twerk: 0.9 };
+{ const N = neu({ S, mix, arms, prop, fly, held }); Object.assign(POSE, N.POSE); Object.assign(FXS, N.FXS); Object.assign(PEAK, N.PEAK); }
 export function freeze(A, id) { startEmote(A, id, {}); const e = A.emo, t = PEAK[e.key] ?? e.d * 0.42; e.t = t; A.phase = 0; A.anim(0.0001); }

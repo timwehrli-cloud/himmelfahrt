@@ -19,6 +19,8 @@ export const OWN = {
   zahn: ['Bohrer', 3, 'Das spüren Sie jetzt nicht!'], ratte: ['Drei-Gänge-Menü', 3.2, 'Köstlich, von letzter Woche.'], disko: ['Diskofieber', 4, 'Lichter an!'], kuh: ['Methan-Rakete', 3.4, 'Muuuuh-uups.'], teufel: ['Höllenfeuer', 3.2, 'Willkommen im Team!'], engel: ['Engelsflug', 3.8, 'Halleluj… AU.'],
   doener: ['Schabt sich selbst', 3.6, 'Mit alles und mit scharf?'], banane: ['Zieht blank', 3, 'Überraschung!'], pizza: ['Lieferung', 3.2, 'Macht 24 Franken 50.'], haufen: ['Dampft vor Wut', 3.2, 'Nicht reintreten. Zu spät.'], handy: ['Selfie', 3, 'Eins für die Ex!'],
   leber: ['Nur noch eins', 3.6, 'Das ist mein letztes. Heute.'], kugelfisch: ['Platzt gleich', 3.4, 'Pffffff …'], socke: ['Stinkt vor sich hin', 3.2, 'Riech mal.'], gummi: ['Wird zum Ballon', 3.6, 'Garantiert reissfest!'], sack: ['Reisst auf', 3.2, 'Abfuhr war gestern.'],
+  sarg: ['Probeliegen', 4.2, 'Besetzt!'], hai: ['Nur die Flosse', 4, 'Ist das Wasser warm?'], ei: ['Spiegelei', 3.6, 'Mit der Sonnenseite nach oben!'], nase: ['Riesennieser', 3.2, 'Ha … ha … HATSCHI!'], bombe: ['Geht hoch', 3.8, 'Zehn, neun, dr…'],
+  voodoo: ['Nadelkissen', 3.4, 'Autsch! Nein, du!'], fliege: ['Klatsch!', 4, 'Ich war noch nicht fer…'], pumpe: ['Herzstillstand', 4, 'Weg vom Tisch!'], lama: ['Spuckt drauf', 3.2, 'Das war persönlich.'], mixer: ['Smoothie des Tages', 3.6, 'Wem fehlt ein Finger?'],
 };
 export const DEFAULT_WHEEL = ['eigen', 'winken', 'lachen', 'po', 'tot', 'kopfab', 'herz', 'drohen', 'geld'];
 export const ALL = ['eigen', ...Object.keys(EMOTES)];

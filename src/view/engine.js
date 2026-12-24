@@ -42,7 +42,7 @@ export class Engine {
   render(scene, dt) {
     const e = 1 - Math.exp(-this.k * dt); this.pos.lerp(this.tp, e); this.look.lerp(this.tl, e); this.cam.position.copy(this.pos);
     if (this.shakeA > 0.005) { const s = this.shakeA * 0.7, t = U.time.value * 40; this.cam.position.x += Math.sin(t * 1.3) * s; this.cam.position.y += Math.sin(t * 1.7 + 1) * s; this.shakeA *= Math.exp(-5 * dt); }
-    this.cam.lookAt(this.look);
+    this.cam.lookAt(this.look); if (this.vy) this.cam.setViewOffset(innerWidth, innerHeight, 0, this.vy, innerWidth, innerHeight); else if (this.cam.view?.enabled) this.cam.clearViewOffset();
     if (scene.userData.sun) { const s = scene.userData.sun; s.target.position.copy(this.look); s.position.copy(this.look).addScaledVector(SUN, 60); }
     if (scene.userData.sky) scene.userData.sky.position.copy(this.cam.position);
     if (this.comp && this.tier < 3) { this.ao.scene = scene; this.grade.uniforms.t.value = U.time.value % 10; this.grade.uniforms.tilt.value = this.tilt; this.comp.render(dt); } else this.r.render(scene, this.cam);
@@ -112,5 +112,6 @@ export const islandMesh = (r, o, m) => island(new Build(), r, o, [0, 0, 0], m).m
 let TH = null;
 export function thumb(obj, look, dist, size = 160) {
   if (!TH) { const c = document.createElement('canvas'), r = new THREE.WebGLRenderer({ canvas: c, antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setSize(size, size, false); r.toneMapping = THREE.ACESFilmicToneMapping; const s = new THREE.Scene(); s.environment = envMap(r); s.environmentIntensity = 0.9; const l = new THREE.DirectionalLight('#fff0dc', 3.2); l.position.set(-3, 5, 6); s.add(l, new THREE.HemisphereLight('#cfe4ff', '#c08a9a', 0.6)); TH = { c, r, s, cam: new THREE.PerspectiveCamera(30, 1, 0.1, 50) }; }
+  if (TH.size !== size) TH.r.setSize((TH.size = size), size, false);
   TH.s.add(obj); TH.cam.position.set(0, look + dist * 0.1, dist); TH.cam.lookAt(0, look, 0); TH.r.render(TH.s, TH.cam); TH.s.remove(obj); return TH.c.toDataURL('image/png');
 }

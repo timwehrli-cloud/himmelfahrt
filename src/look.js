@@ -8,6 +8,8 @@ export const BODIES = {
   zahn: { name: 'Zahn', c: '#f6f1e2' }, ratte: { name: 'Ratte', c: '#7a7078' }, disko: { name: 'Diskokugel', c: '#b9c4d6' }, kuh: { name: 'Kuh', c: '#f4efe6' }, teufel: { name: 'Teufel', c: '#b8202a' }, engel: { name: 'Engel', c: '#f7f3ea' },
   doener: { name: 'Dönerspiess', c: '#a85a2c' }, banane: { name: 'Banane', c: '#f6d02a' }, pizza: { name: 'Pizzastück', c: '#f6b83a' }, haufen: { name: 'Häufchen', c: '#6b4424' }, handy: { name: 'Handy', c: '#3a3a46' },
   leber: { name: 'Leber', c: '#8a2a30' }, kugelfisch: { name: 'Kugelfisch', c: '#d9a83a' }, socke: { name: 'Socke', c: '#d8d2c4' }, gummi: { name: 'Gummi', c: '#4a7ac8' }, sack: { name: 'Kehrichtsack', c: '#2f3a34' },
+  sarg: { name: 'Sarg', c: '#7a4a28' }, hai: { name: 'Hai', c: '#6f8596' }, ei: { name: 'Ei', c: '#f2e2c8' }, nase: { name: 'Nase', c: '#e6ad8c' }, bombe: { name: 'Bombe', c: '#2c2d38' },
+  voodoo: { name: 'Voodoo-Puppe', c: '#c8a468' }, fliege: { name: 'Fliege', c: '#39514a' }, pumpe: { name: 'Herz', c: '#b5202e' }, lama: { name: 'Lama', c: '#e9dcc4' }, mixer: { name: 'Mixer', c: '#d8475a' },
 };
 export const COLORS = ['', '#f3a0b0', '#d9322f', '#f08a2c', '#f6c42a', '#7dbb42', '#2f8f5b', '#3fb8b0', '#3f6fc4', '#7d53c0', '#d553a0', '#8a5a3a', '#f2ebe0', '#8b8f9a', '#2f2b38', '#b9e34a'];
 export const PARTS = {
@@ -62,6 +64,16 @@ export const PRESETS = [
   ['Single-Socke Sigi', 'Sein Partner blieb in der Maschine. Er riecht nach Trauer.', L('socke', 'muede', 'naht', 'ohne', 'ohne', 'ohne', 'urne', 0)],
   ['Gummi-Günther', 'Kam zu spät zum Einsatz. Deshalb gibt es dich.', L('gummi', 'gross', 'laecheln', 'ohne', 'ohne', 'ohne', 'dildo', 0)],
   ['Kehricht-Käthi', 'Steht am falschen Tag vor deiner Tür. Sie bleibt.', L('sack', 'boese', 'zahn', 'ohne', 'ohne', 'ohne', 'fisch', 1)],
+  ['Sarg-Sergio', 'Probeliegen gratis. Aufstehen kostet.', L('sarg', 'muede', 'grinsen', 'ohne', 'ohne', 'ohne', 'ohne', 0)],
+  ['Hai-Heidi', 'Vegetarierin, seit sie einen Veganer hatte.', L('hai', 'normal', 'ohne', 'ohne', 'ohne', 'ring', 'fuss', 1)],
+  ['Ei-Leen', 'Innen roh, aussen am Ende.', L('ei', 'gross', 'schrei', 'ohne', 'ohne', 'ohne', 'ohne', 0)],
+  ['Nasen-Nadja', 'Läuft. Und läuft. Und läuft.', L('nase', 'muede', 'ohne', 'ohne', 'ohne', 'schal', 'klopapier', 0)],
+  ['Bomben-Bruno', 'Kurze Lunte, kurzer Freundeskreis.', L('bombe', 'boese', 'grinsen', 'ohne', 'ohne', 'ohne', 'ohne', 0)],
+  ['Voodoo-Vreni', 'Wenn es dich irgendwo zwickt, war sie es.', L('voodoo', 'knopf', 'naht', 'ohne', 'ohne', 'ohne', 'ohne', 1)],
+  ['Fliegen-Flurin', 'Lebt nur einen Tag. Davon 20 Stunden auf deinem Kuchen.', L('fliege', 'schiel', 'ohne', 'ohne', 'ohne', 'krawatte', 'gabel', 0)],
+  ['Herz-Hampi', 'Gebrochen, geflickt, verpfändet.', L('pumpe', 'gross', 'laecheln', 'ohne', 'ohne', 'ohne', 'ohne', 1)],
+  ['Lama-Lotti', 'Therapietier. Bräuchte selbst eine.', L('lama', 'muede', 'ohne', 'ohne', 'ohne', 'ohne', 'ohne', 0)],
+  ['Mixer-Monika', 'Smoothies nach Omas Rezept. Mit Oma.', L('mixer', 'irre', 'grinsen', 'ohne', 'ohne', 'schuerze', 'ohne', 1)],
 ];
 const isCol = (c) => c === '' || /^#[0-9a-f]{6}$/i.test(c);
 export function cleanLook(l = {}) {

@@ -3,7 +3,7 @@ import { HATS2, outfit2, face2, tool2 } from './garderobe.js';
 import * as THREE from 'three';
 import { Build, sph, cyl, cone, cap, tor, rbox, dome, flat, starGeo, sawGeo } from './build.js';
 import { BODIES } from '../look.js';
-import more from './bodies2.js'; import more3 from './bodies3.js';
+import more from './bodies2.js'; import more3 from './bodies3.js'; import more4 from './bodies4.js';
 import { poseEmote } from './emo.js';
 const RED = '#8f0317', BONE = '#ece0c4', STEEL = '#cfd6e0', INK = '#1a1220', WOOD = '#6b3f22', PI = Math.PI;
 const mix = (a, b, k) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), k).getHexString();
@@ -84,7 +84,7 @@ const BODY = {
     return { eye: [0.13, 0.33, 0.265, 0.085], mouth: [0.075, 0.355, 0.13], top: [0.42, -0.01, 0.31], nose: [0.2, 0.43, 0.1], neck: [1.04, 0.02, 0.3], belly: [0.72, 0.42, 0.45, 0.42], zipf: true };
   },
 };
-Object.assign(BODY, more({ legs, arms, dark, light }), more3({ legs, arms, dark, light }));
+Object.assign(BODY, more({ legs, arms, dark, light }), more3({ legs, arms, dark, light }), more4({ legs, arms, dark, light }));
 // ---------- Teile ----------
 function eyes(add, A, kind) {
   const [x, y, z, r0] = A.eye; const one = (px, r, o = {}) => { const { look = [0, 0], iris = '#4a8fb8', p = 0.5, lid = 0, w = '#fbf8f2' } = o; add(sph(1), w, [px, y, z], [0, 0, 0], [r, r * 1.08, r * 0.72], 'gloss'); const fz = z + r * 0.6, lx = look[0] * r, ly = look[1] * r; add(sph(1), dark(iris, 0.4), [px + lx, y + ly, fz], [0, 0, 0], [r * 0.56, r * 0.58, r * 0.17], 'gloss'); add(sph(1), iris, [px + lx, y + ly, fz + r * 0.03], [0, 0, 0], [r * 0.48, r * 0.5, r * 0.17], 'gloss'); add(sph(1), '#08060a', [px + lx, y + ly, fz + r * 0.1], [0, 0, 0], [r * p * 0.56, r * p * 0.6, r * 0.13], 'gloss'); add(sph(1), '#ffffff', [px + lx + r * 0.18, y + ly + r * 0.22, fz + r * 0.17], [0, 0, 0], [r * 0.11, r * 0.12, r * 0.06], 'glow', 1.3); if (lid) { add(dome(1, PI * lid, PI * 2), A.lid || '#8a5560', [px, y, z], [0.55, 0, 0], [r * 1.09, r * 1.16, r * 0.95], 'skin'); } };
