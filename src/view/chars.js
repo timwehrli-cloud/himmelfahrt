@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 import { Build, sph, cyl, cone, cap, tor, rbox, dome, flat, starGeo, sawGeo } from './build.js';
 import { BODIES } from '../look.js';
+import more from './bodies2.js';
+import { poseEmote } from './emo.js';
 const RED = '#8f0317', BONE = '#ece0c4', STEEL = '#cfd6e0', INK = '#1a1220', WOOD = '#6b3f22', PI = Math.PI;
 const mix = (a, b, k) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), k).getHexString();
 const dark = (c, k = 0.25) => mix(c, '#2a0f1c', k), light = (c, k = 0.35) => mix(c, '#fff6ea', k);
@@ -81,6 +83,7 @@ const BODY = {
     return { eye: [0.13, 0.33, 0.265, 0.085], mouth: [0.075, 0.355, 0.13], top: [0.42, -0.01, 0.31], nose: [0.2, 0.43, 0.1], neck: [1.04, 0.02, 0.3], belly: [0.72, 0.42, 0.45, 0.42], zipf: true };
   },
 };
+Object.assign(BODY, more({ legs, arms, dark, light }));
 // ---------- Teile ----------
 function eyes(add, A, kind) {
   const [x, y, z, r0] = A.eye; const one = (px, r, o = {}) => { const { look = [0, 0], iris = '#4a8fb8', p = 0.5, lid = 0, w = '#fbf8f2' } = o; add(sph(1), w, [px, y, z], [0, 0, 0], [r, r * 1.08, r * 0.72], 'gloss'); const fz = z + r * 0.6, lx = look[0] * r, ly = look[1] * r; add(sph(1), dark(iris, 0.4), [px + lx, y + ly, fz], [0, 0, 0], [r * 0.56, r * 0.58, r * 0.17], 'gloss'); add(sph(1), iris, [px + lx, y + ly, fz + r * 0.03], [0, 0, 0], [r * 0.48, r * 0.5, r * 0.17], 'gloss'); add(sph(1), '#08060a', [px + lx, y + ly, fz + r * 0.1], [0, 0, 0], [r * p * 0.56, r * p * 0.6, r * 0.13], 'gloss'); add(sph(1), '#ffffff', [px + lx + r * 0.18, y + ly + r * 0.22, fz + r * 0.17], [0, 0, 0], [r * 0.11, r * 0.12, r * 0.06], 'glow', 1.3); if (lid) { add(dome(1, PI * lid, PI * 2), A.lid || '#8a5560', [px, y, z], [0.55, 0, 0], [r * 1.09, r * 1.16, r * 0.95], 'skin'); } };
@@ -107,7 +110,10 @@ function mouth(add, A, kind) {
 }
 function hat(add, A, kind) {
   const [y, z, r] = A.top, at = (dx, dy, dz) => [dx * r, y + dy * r, z + dz * r];
-  if (kind === 'ohne') { if (A.zipf) { add(cone(r * 1.1, 0.75, 28), '#b8242e', at(0, 1.0, -0.12), [-0.18, 0, 0], 1, 'cloth'); add(tor(r * 1.05, 0.05, PI * 2, 32), '#b8242e', at(0, 0.02, 0), [PI / 2 - 0.12, 0, 0], 1, 'cloth'); } return; }
+  if (kind === 'ohne') {
+    if (A.helm) { add(dome(r * 1.12, PI / 2), A.helm, at(0, -0.08, 0), [0, 0, 0], [1, 0.95, 1.08], 'gloss'); add(sph(1), A.helm, at(0, -0.08, 0.55), [0.1, 0, 0], [r * 1.0, 0.025, r * 0.95], 'gloss'); add(cap(0.03, r * 1.3), A.helm, at(0, 0.9, 0), [PI / 2, 0, 0], [1.6, 1, 1], 'gloss'); }
+    if (A.halo) add(tor(r * 0.85, 0.032, PI * 2, 40), '#ffd76a', at(0, 0.85, 0), [PI / 2 - 0.18, 0.1, 0], 1, 'glow', 1.9);
+    if (A.zipf) { add(cone(r * 1.1, 0.75, 28), '#b8242e', at(0, 1.0, -0.12), [-0.18, 0, 0], 1, 'cloth'); add(tor(r * 1.05, 0.05, PI * 2, 32), '#b8242e', at(0, 0.02, 0), [PI / 2 - 0.12, 0, 0], 1, 'cloth'); } return; }
   if (kind === 'koch') { add(cyl(r * 0.78, r * 0.72, r * 0.6, 30), '#f7f4ec', at(0, 0.18, 0), [0, 0, 0], 1, 'cloth'); for (let i = 0; i < 7; i++) add(sph(1), '#f7f4ec', at(Math.sin(i * 0.9) * 0.55, 0.75 + (i % 2) * 0.1, Math.cos(i * 0.9) * 0.55), [0, 0, 0], [r * 0.52, r * 0.45, r * 0.52], 'cloth'); add(sph(1), '#f7f4ec', at(0, 1.0, 0), [0, 0, 0], [r * 0.7, r * 0.42, r * 0.7], 'cloth'); }
   if (kind === 'zylinder') { add(cyl(r * 1.35, r * 1.35, 0.035, 40), '#201a28', at(0, -0.05, 0), [0.05, 0, 0.1], 1, 'cloth'); add(cyl(r * 0.92, r * 0.84, r * 1.35, 36), '#201a28', at(-0.05, 0.62, 0), [0.05, 0, 0.1], 1, 'cloth'); add(cyl(r * 0.87, r * 0.87, r * 0.24, 36), '#8f1428', at(0, 0.1, 0), [0.05, 0, 0.1], 1, 'cloth'); }
   if (kind === 'beil') { add(cyl(0.026, 0.032, 0.62, 12), WOOD, at(0.75, 0.75, 0.05), [0, 0, -0.95], 1, 'wood'); add(flat([[-0.06, -0.1], [0.05, -0.1], [0.12, -0.28], [0.12, 0.2], [0.05, 0.08], [-0.06, 0.08]], 0.04, 0.012), STEEL, at(0.02, 0.12, 0.05), [0, 0, -2.4], 1.15, 'metal'); add(sph(1), RED, at(0, -0.12, 0.05), [0, 0, 0], [r * 0.5, r * 0.18, r * 0.42], 'wet'); for (const [a, l] of [[0.2, 0.16], [-0.35, 0.1], [0.55, 0.07]]) add(cap(0.022, l, 8), RED, [a * r, y - 0.05 - l / 2, z + r * 1.02], [0.35, 0, 0], 1, 'wet'); }
@@ -171,22 +177,22 @@ function getProto(l) {
   const J = Object.fromEntries(KEYS.map((k) => [k, new Build()])), c = l.c || BODIES[l.b].c, A = BODY[l.b](J, c); if (!J.head.at) J.head.at = [0, 1.12, 0]; A.lid = l.b === 'oma' ? '#b9ad94' : dark(c, 0.2);
   const T = A.on ? J[A.on] : J.head, o = A.off || [0, 0, 0], add = (g, col, p = [0, 0, 0], ...r) => T.add(g, col, [p[0] + o[0], p[1] + o[1], p[2] + o[2]], ...r);
   eyes(add, A, l.e); mouth(add, A, l.m); hat(add, A, l.h); face(add, A, l.x); outfit(J.body, A, l.o); tool(J.armR, l.w); gore(J, A, l.g);
-  const p = Object.fromEntries(KEYS.map((k) => [k, { g: J[k].mesh(), at: J[k].at || [0, 0, 0], rest: J[k].rest || 0 }])); p.flat = A.flat || l.b === 'kaktus' || l.b === 'wurst' || l.b === 'auge'; cache.set(key, p); if (cache.size > 90) { const [k, v] = cache.entries().next().value; cache.delete(k); if (!v.used) KEYS.forEach((q) => v[q].g.traverse((m) => m.geometry?.dispose())); } return p;
+  const p = Object.fromEntries(KEYS.map((k) => [k, { g: J[k].mesh(), at: J[k].at || [0, 0, 0], rest: J[k].rest || 0 }])); p.A = A; p.flat = A.flat || l.b === 'kaktus' || l.b === 'wurst' || l.b === 'auge'; cache.set(key, p); if (cache.size > 90) { const [k, v] = cache.entries().next().value; cache.delete(k); if (!v.used) KEYS.forEach((q) => v[q].g.traverse((m) => m.geometry?.dispose())); } return p;
 }
 /** Spielfigur mit Bewegungsanimation */
 export class Actor extends THREE.Group {
   constructor(look) {
-    super(); this.look = look; this.cid = look.b; this.J = {}; this.rig = new THREE.Group(); this.add(this.rig); const p = getProto(look); p.used = true;
+    super(); this.look = look; this.cid = look.b; this.J = {}; this.emo = null; this.rig = new THREE.Group(); this.add(this.rig); const p = getProto(look); p.used = true;
     for (const k of KEYS) { const g = p[k].g.clone(); g.position.set(...p[k].at); this.J[k] = g; this.rig.add(g); }
     const s = look.s || 1, w = look.k || 1, h = look.H || 1; this.base = [s * w, s, s * (1 + (w - 1) * 0.75)]; if (!p.flat) this.J.head.scale.set(h / w, h, h / (1 + (w - 1) * 0.75)); else this.J.head.scale.setScalar(1 + (h - 1) * 0.35);
-    this.rig.scale.set(...this.base); this.rest = { L: p.armL.rest, R: p.armR.rest }; this.phase = Math.random() * 9; this.sp = 0; this.mode = 'idle'; this.t = 0; this.squash = 0; this.hitT = 0; this.actT = 0; this.flatK = 1;
+    this.hs = this.J.head.scale.clone(); this.hp = this.J.head.position.clone(); this.rig.scale.set(...this.base); this.rest = { L: p.armL.rest, R: p.armR.rest }; this.phase = Math.random() * 9; this.sp = 0; this.mode = 'idle'; this.t = 0; this.squash = 0; this.hitT = 0; this.actT = 0; this.flatK = 1;
   }
   parts() { return KEYS.map((k) => this.J[k]); }
   anim(dt) {
     this.t += dt; const J = this.J, t = this.t + this.phase, run = Math.min(1, this.sp / 4); this.phase += dt * this.sp * 1.6;
     const w = Math.sin(this.phase * 1.55), R = this.rig, B = this.base; this.hitT = Math.max(0, this.hitT - dt); this.actT = Math.max(0, this.actT - dt);
     J.legL.rotation.x = w * run; J.legR.rotation.x = -w * run;
-    J.armL.rotation.set(-w * 0.9 * run, 0, this.rest.L * (1 + 0.15 * Math.sin(t * 2.2))); J.armR.rotation.set(w * 0.9 * run, 0, this.rest.R * (1 + 0.15 * Math.sin(t * 2.2 + 1)));
+    J.legL.rotation.y = J.legR.rotation.y = 0; J.armL.rotation.set(-w * 0.9 * run, 0, this.rest.L * (1 + 0.15 * Math.sin(t * 2.2))); J.armR.rotation.set(w * 0.9 * run, 0, this.rest.R * (1 + 0.15 * Math.sin(t * 2.2 + 1)));
     R.position.y = Math.abs(Math.cos(this.phase * 1.55)) * 0.09 * run; R.rotation.set(run * 0.13, 0, w * 0.06 * run); const br = Math.sin(t * 2.4) * 0.012 * (1 - run); J.body.scale.set(1 + br, 1 - br, 1 + br);
     J.head.rotation.set(-run * 0.08 + Math.sin(t * 1.3) * 0.04, Math.sin(t * 0.7) * 0.18 * (1 - run), Math.sin(t * 1.9) * 0.05 + w * 0.07 * run);
     if (this.mode === 'air') { J.armL.rotation.z = 2.3; J.armR.rotation.z = -2.3; J.legL.rotation.x = 0.7; J.legR.rotation.x = -0.4; }
@@ -198,7 +204,9 @@ export class Actor extends THREE.Group {
     if (this.hitT > 0) R.rotation.x -= 0.5 * Math.sin(this.hitT * 8);
     if (this.mode === 'flat') { this.flatK = 0.16; this.squash = 0.4; } else this.flatK += (1 - this.flatK) * Math.min(1, dt * 14);
     this.squash *= Math.exp(-dt * 7); const s = this.mode === 'flat' ? 0 : this.squash * Math.cos(this.t * 22), f = this.flatK, wd = 1 + (1 - f) * 0.45; R.scale.set(B[0] * (1 + s * 0.6) * wd, B[1] * (1 - s) * f, B[2] * (1 + s * 0.6) * wd);
+    J.legL.rotation.z = J.legR.rotation.z = 0; if (this.emo) { if (this.mode === 'idle' || this.mode === 'cheer') poseEmote(this, dt); else this.stopEmote(); } else { R.position.x = R.position.z = 0; }
   }
+  stopEmote() { if (!this.emo) return; this.emo = null; this.J.head.scale.copy(this.hs); this.J.head.position.copy(this.hp); this.rig.position.x = this.rig.position.z = 0; }
 }
 /** Ein Team auf dem Spielfeld: bis zu vier Figuren, die sich wie eine bewegen */
 export class Squad extends THREE.Group {

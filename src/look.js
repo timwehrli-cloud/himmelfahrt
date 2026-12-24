@@ -3,6 +3,9 @@ export const BODIES = {
   schwein: { name: 'Schwein', c: '#f3a0b0' }, hase: { name: 'Hase', c: '#d8cdbd' }, kaktus: { name: 'Kaktus', c: '#4a9e52' }, huhn: { name: 'Huhn', c: '#f6ecdb' },
   toast: { name: 'Toast', c: '#d99a55' }, oma: { name: 'Gerippe', c: '#8d62c9' }, ente: { name: 'Ente', c: '#f6c42a' }, schnee: { name: 'Schneemann', c: '#eef6fb' },
   wurst: { name: 'Wurst', c: '#c4523c' }, klo: { name: 'WC', c: '#f4f6f8' }, auge: { name: 'Auge', c: '#f7efe8' }, zwerg: { name: 'Gartenzwerg', c: '#3f6fc4' },
+  bagger: { name: 'Baggerführerin', c: '#ee6a1c' }, mikro: { name: 'Mikrofon', c: '#2f3a5c' }, krake: { name: 'Krake', c: '#8a4f9e' }, wecker: { name: 'Wecker', c: '#c22a3a' }, wuerfel: { name: 'Würfel', c: '#f2ebe0' }, grabstein: { name: 'Grabstein', c: '#a09aa8' },
+  fondue: { name: 'Fondue', c: '#a3202c' }, taube: { name: 'Taube', c: '#8f97a6' }, avocado: { name: 'Avocado', c: '#4a6b2c' }, mumie: { name: 'Mumie', c: '#d8c8a4' }, schnecke: { name: 'Schnecke', c: '#c9b06a' }, hirn: { name: 'Hirn', c: '#dc8f98' },
+  zahn: { name: 'Zahn', c: '#f6f1e2' }, ratte: { name: 'Ratte', c: '#7a7078' }, disko: { name: 'Diskokugel', c: '#b9c4d6' }, kuh: { name: 'Kuh', c: '#f4efe6' }, teufel: { name: 'Teufel', c: '#b8202a' }, engel: { name: 'Engel', c: '#f7f3ea' },
 };
 export const COLORS = ['', '#f3a0b0', '#d9322f', '#f08a2c', '#f6c42a', '#7dbb42', '#2f8f5b', '#3fb8b0', '#3f6fc4', '#7d53c0', '#d553a0', '#8a5a3a', '#f2ebe0', '#8b8f9a', '#2f2b38', '#b9e34a'];
 export const PARTS = {
@@ -29,6 +32,24 @@ export const PRESETS = [
   ['Spülkasten-Sepp', 'War mal Klempner. Dann kam der Fluch.', L('klo', 'normal', 'zunge', 'propeller', 'ohne', 'krawatte', 'poempel', 0)],
   ['Iris', 'Sieht alles. Bereut das meiste.', L('auge', 'zyklop', 'vampir', 'wikinger', 'ohne', 'tutu', 'ballon', 1)],
   ['Zipfel-Zeno', 'Bewacht den Garten. Und was darunter liegt.', L('zwerg', 'boese', 'grinsen', 'beil', 'ohne', 'ohne', 'knochen', 2)],
+  ['Bagger-Vreni', 'Gräbt alles aus. Und gewisse Leute ein.', L('bagger', 'boese', 'grinsen', 'ohne', 'ohne', 'ohne', 'cervelat', 0)],
+  ['Mario Mikrofon', 'Stellt Fragen, die niemand gestellt hat.', L('mikro', 'schiel', 'schrei', 'ohne', 'schnauz', 'fliege', 'ohne', 0)],
+  ['Callcenter-Kevin', 'Hat acht Arme und trotzdem keine Zeit für dich.', L('krake', 'muede', 'grinsen', 'ohne', 'ohne', 'krawatte', 'ohne', 0)],
+  ['Wecker-Walti', 'Klingelt um 4.30 Uhr. Auch am Sonntag. Vor allem am Sonntag.', L('wecker', 'irre', 'schrei', 'ohne', 'ohne', 'ohne', 'poempel', 0)],
+  ['Würfel-Urs', 'Ist gezinkt. Wie seine Steuererklärung.', L('wuerfel', 'boese', 'laecheln', 'ohne', 'monokel', 'ohne', 'ohne', 0)],
+  ['Grabstein-Gerda', 'Liegt nie falsch. Steht nur im Weg.', L('grabstein', 'muede', 'zahn', 'kerze', 'ohne', 'ohne', 'ohne', 0)],
+  ['Fondue-Franz', 'Wer sein Brot verliert, verliert mehr.', L('fondue', 'gross', 'zunge', 'ohne', 'ohne', 'ohne', 'gabel', 0)],
+  ['Tauben-Toni', 'Raucht seit dem Schlüpfen. Lebt vom Bahnhof.', L('taube', 'muede', 'ohne', 'ohne', 'ohne', 'kette', 'ohne', 0)],
+  ['Avo-Karin', 'Seit fünf Minuten reif, in zwei Minuten braun.', L('avocado', 'gross', 'laecheln', 'ohne', 'brille', 'ohne', 'ohne', 0)],
+  ['Mumien-Mami', 'Dreilagig und extra weich.', L('mumie', 'irre', 'naht', 'ohne', 'ohne', 'ohne', 'buerste', 1)],
+  ['Raser-Reto', 'Drei Bussen wegen zu schnellem Kriechen.', L('schnecke', 'boese', 'grinsen', 'ohne', 'ohne', 'schal', 'ohne', 0)],
+  ['Hans-Hirn', 'Denkt viel. Vor allem Falsches.', L('hirn', 'gross', 'laecheln', 'ohne', 'brille', 'ohne', 'ohne', 1)],
+  ['Weisheits-Zita', 'Der letzte Zahn, der noch spricht.', L('zahn', 'normal', 'schrei', 'krone', 'ohne', 'umhang', 'ohne', 1)],
+  ['Ratten-Renate', 'Führt vier Sterne auf Kehricht.', L('ratte', 'gross', 'ohne', 'koch', 'ohne', 'schuerze', 'fisch', 1)],
+  ['Disko-Doris', 'Hängt seit 1978 durch.', L('disko', 'gross', 'grinsen', 'ohne', 'ohne', 'ohne', 'ohne', 0)],
+  ['Kuh-Vadis', 'Gibt Milch, Gas und schlechten Rat.', L('kuh', 'schiel', 'zunge', 'ohne', 'ohne', 'ohne', 'ohne', 0)],
+  ['Luzi', 'Praktikant in der Hölle. Unbezahlt.', L('teufel', 'boese', 'vampir', 'ohne', 'ohne', 'krawatte', 'gabel', 0)],
+  ['Engel-Bert', 'Wurde befördert. Nach unten.', L('engel', 'muede', 'grinsen', 'ohne', 'ohne', 'ohne', 'ohne', 0)],
 ];
 const isCol = (c) => c === '' || /^#[0-9a-f]{6}$/i.test(c);
 export function cleanLook(l = {}) {

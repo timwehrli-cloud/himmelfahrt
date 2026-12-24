@@ -1,6 +1,7 @@
 // Spielleitung: läuft nur auf dem Gerät, das den Raum eröffnet hat, und entscheidet alles.
 import { RULES as Q, ITEMS, ITEM_POOL, FATES, MINIS, line, obituary, BOTNAMES, PCOL, TEAMS } from './data.js';
 import { cleanLook, randomLook } from './look.js';
+import { ALL } from './emotes.js';
 import { NODES, START, STAR_SPOTS, CANNONS, PREV, dist } from './board.js';
 import { SIMS } from './sim.js';
 
@@ -44,6 +45,10 @@ export class Host {
   }
   unit(pid) { return this.G.players.find((u) => u.members.includes(pid)); }
   setLook(id, l) { const p = this.H(id); if (p && this.G.phase === 'lobby') { p.look = cleanLook(l); this.sync(); } }
+  /** Emotes gehen in der Lobby, auf dem Brett und am Schluss, aber nicht im Minispiel */
+  emote(id, e) { const p = this.H(id), n = Date.now(); if (!p || !ALL.includes(e) || this.G.phase === 'mini' || n - ((this.eT ||= {})[id] || 0) < 900) return; this.eT[id] = n; const m = { t: 'emo', p: id, e }; this.io.cast(m); this.io.emo?.(m); }
+  /** Bots kommentieren das Geschehen */
+  react(list, skip, chance = 0.7) { if (!this.io.emo || Math.random() > chance) return; const b = this.G.people.filter((p) => p.npc && !skip.includes(p.id)); if (b.length) setTimeout(() => this.emote(pick(b).id, pick(list)), 500 + Math.random() * 900); }
   setTeam(id, t) { const p = this.H(id), G = this.G; if (p && G.phase === 'lobby' && t >= 0 && t < G.nT && G.people.filter((q) => q.team === t).length < 4) { p.team = t; this.sync(); } }
   setName(id, n) { const p = this.H(id); if (p) { p.name = (String(n || '').trim() || 'Namenlos').slice(0, 12); this.sync(); } }
   /** Wer im Team gerade entscheidet: jede Runde jemand anderes, Menschen vor Bots */
@@ -153,7 +158,7 @@ export class Host {
     if (by && by !== p) by.kills++;
     if (lost - heir > 0) G.loot.push({ n: node, c: lost - heir });
     G.graves.push({ n: node, name: p.name }); if (G.graves.length > 12) G.graves.shift();
-    p.hp = Q.maxHp; p.pos = START;
+    p.hp = Q.maxHp; p.pos = START; this.react(['lachen', 'klatschen', 'runter', 'eigen', 'po', 'geld'], p.members);
     await this.emit({ t: 'die', why, p: p.id, by: by && by !== p ? by.id : null, node, lost, heir, ad: obituary(why, p.name) });
   }
   rank() { return [...this.G.players].sort((a, b) => b.stars - a.stars || b.coins - a.coins || b.hp - a.hp); }
@@ -162,7 +167,7 @@ export class Host {
     if (p.coins < Q.starPrice) return this.emit({ t: 'say', text: line('noStar', p.name), at: G.star });
     const a = await this.ask([p], 'star', `Ein Stern für ${Q.starPrice} Münzen?`, [{ id: 'y', label: 'Kaufen', icon: 'star' }, { id: 'n', label: 'Weitergehen', icon: 'arrow' }]);
     if (a !== 'y') return;
-    p.coins -= Q.starPrice; p.stars++;
+    p.coins -= Q.starPrice; p.stars++; this.react(['wut', 'weinen', 'klatschen', 'drohen', 'facepalm'], p.members, 0.6);
     await this.emit({ t: 'star', p: p.id, text: line('star', p.name) }); await this.moveStar();
   }
   async moveStar() { const G = this.G; G.star = pick(STAR_SPOTS.filter((n) => NODES[n].isle !== NODES[G.star].isle)); await this.emit({ t: 'starMove' }); }

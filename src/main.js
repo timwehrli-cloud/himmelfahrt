@@ -3,7 +3,7 @@ import '@fontsource/alegreya-sans/500.css'; import '@fontsource/alegreya-sans/50
 import './style.css';
 import * as THREE from 'three';
 import { Engine, U, thumb, setDoom } from './view/engine.js'; import { BoardView } from './view/boardview.js'; import { ArenaView } from './view/arena.js'; import { Actor } from './view/chars.js'; import { MODELS, model } from './view/items.js'; import { reaper } from './view/props.js';
-import { UI } from './ui.js'; import { Host } from './host.js'; import { HostNet, ClientNet } from './net.js'; import { snd, audio, unlock } from './audio.js'; import { PRESETS, cleanLook } from './look.js';
+import { UI } from './ui.js'; import { Host } from './host.js'; import { HostNet, ClientNet } from './net.js'; import { snd, audio, unlock } from './audio.js'; import { PRESETS, cleanLook } from './look.js'; import { cleanWheel } from './emotes.js'; import { startEmote, freeze } from './view/emo.js'; import { flames } from './flames.js';
 
 const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* egal */ } } };
 const inp = { n: 0, jx: 0, jy: 0, ja: 0 }, keys = {}; let eng, ui, board, arena, scene = 'board', role = null, host = null, net = null, G = null, me = null, code = '', netErr = '', inMini = false, miniIds = null, lastSent = '', sentT = 0;
@@ -13,6 +13,14 @@ try { Object.assign(audio, JSON.parse(store.get('hf-audio') || '{}')); } catch {
 const faces = new Map(); let myLook = null; try { myLook = JSON.parse(store.get('hf-look')); } catch { /* egal */ } myLook = cleanLook(myLook || PRESETS[Math.floor(Math.random() * PRESETS.length)][2]);
 /** Porträt einer Figur, einmal gerechnet und dann gemerkt */
 function face(look, wide) { const k = JSON.stringify(look) + (wide ? 1 : 0); if (!faces.has(k)) { if (faces.size > 400) faces.clear(); const a = new Actor(look); a.phase = 0; a.anim(0.4); a.rotation.y = -0.32; const s = look.s; faces.set(k, look.b === 'huhn' ? thumb(a, 0.9 * s, 4) : wide ? thumb(a, 0.98 * s, 4.7 * Math.max(1, look.k * 0.85)) : thumb(a, 1.2 * s, 3.7)); } return faces.get(k); }
+let wheel = null; try { wheel = JSON.parse(store.get('hf-wheel')); } catch { /* egal */ } wheel = cleanWheel(wheel);
+/** Kleines Bild einer Figur mitten im Emote */
+function emoFace(look, id) { const k = JSON.stringify([look.b, look.c, look.h, look.o, look.w, look.e, look.x, look.m]) + id; if (!faces.has(k)) { if (faces.size > 500) faces.clear(); const a = new Actor({ ...look, s: 1, k: 1, H: 1 }); a.rotation.y = -0.3; freeze(a, id); const y = a.rig.position.y; faces.set(k, thumb(a, 0.95 + y * 0.85, 5.2)); } return faces.get(k); }
+/** Ein Emote auf der Figur abspielen. Der Anruf der Krake erreicht alle Geräte */
+function playEmote(m, preview) {
+  const p = G?.people.find((q) => q.id === m.p); if (!p) return; const call = () => { if (preview || m.p !== me) ui.call(p); }; if (isCtl() && G.phase !== 'lobby') { if (m.e === 'eigen' && p.look.b === 'krake') call(); return; }
+  if (scene !== 'board' || inMini || document.hidden) return; const a = board.actorOf(m.p); if (!a || !a.visible) return; startEmote(a, m.e, { X: board.fx, snd, call, say: (t) => ui.bubble(() => a.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 2.05 * a.base[1] * (a.scale.y || 1) + Math.min(2.4, a.rig.position.y), 0)), t) });
+}
 const isCtl = () => role === 'client' && G?.mode === 'stage';
 const stopped = Symbol('stop'); let session = 0;
 // ---------- Ereignisse abspielen ----------
@@ -49,6 +57,7 @@ function showLobby() { if (scene !== 'board' || (!['lobby', 'edit'].includes(boa
 const clientH = {
   msg(m) {
     if (m.t === 'sn') { if (inMini && !isCtl()) arena.snap(m.d); return; } if (m.t === 'fx') { if (scene === 'arena' && !isCtl()) arena.events(m.e); if (isCtl() && inMini) m.e.forEach((e) => { if (e.k === 'die' && miniMe(e.p)) navigator.vibrate?.([200, 60, 300]); }); return; }
+    if (m.t === 'emo') return playEmote(m);
     if (m.t === 'no') { net.quit = true; ui.title({ name: store.get('hf-name'), err: m.why }); role = null; return; }
     if (m.t === 'state') { G = m.s; if (G.phase === 'lobby') { if (!ui.lob?.isConnected) reset(); showLobby(); } else ui.S = G; return; }
     if (m.t === 'resume') return resume(m);
@@ -65,14 +74,15 @@ function resume(m) { ui.toast(''); reset(); G = m.s; board.fx.level = arena.fx.l
 function sendState(id) { const c = host.cur, open = c && c.who.includes(id) && !(id in (host.asks.get(c.id)?.got || {})); net.to(id, { t: 'resume', s: host.G, ask: open ? { ...c, s: undefined } : null, ids: host.G.phase === 'mini' ? miniIds : null, run: !!host.sim }); }
 function makeHost(name) {
   role = 'host'; me = ui.me = 'host'; session++;
-  host = new Host({ cast: (m) => { net.cast(m); if (m.t === 'state') { G = m.s; if (G.phase === 'lobby') showLobby(); else ui.S = G; } }, fast: (m) => net.fast(m), play: (e) => (e.t === 'ask' && e.s.phase === 'lobby' ? null : play(e)), wait: (ms) => new Promise((r) => setTimeout(r, ms)), simSnap: (d) => arena.snap(d), simFx: (m) => arena.events(m.e) });
+  host = new Host({ cast: (m) => { net.cast(m); if (m.t === 'state') { G = m.s; if (G.phase === 'lobby') showLobby(); else ui.S = G; } }, fast: (m) => net.fast(m), play: (e) => (e.t === 'ask' && e.s.phase === 'lobby' ? null : play(e)), wait: (ms) => new Promise((r) => setTimeout(r, ms)), emo: playEmote, simSnap: (d) => arena.snap(d), simFx: (m) => arena.events(m.e) });
   net = new HostNet({
     join: (id, n, l) => { const p = host.join(id, n, false, l || null); if (!p) { net.to(id, { t: 'no', why: host.G.phase === 'lobby' ? 'Der Raum ist voll.' : 'Das Spiel läuft schon. Warte auf die nächste Partie.' }); return; } sendState(id); },
     leave: (id) => host.leave(id),
-    msg: (id, m) => { if (m.t === 'sync') sendState(id); if (m.t === 'in') host.input(id, m); if (m.t === 'ans') host.answer(id, m.id, m.v); if (m.t === 'look') host.setLook(id, m.l); if (m.t === 'team') host.setTeam(id, m.v); if (m.t === 'bye') host.leave(id); },
+    msg: (id, m) => { if (m.t === 'sync') sendState(id); if (m.t === 'in') host.input(id, m); if (m.t === 'ans') host.answer(id, m.id, m.v); if (m.t === 'emo') host.emote(id, m.e); if (m.t === 'look') host.setLook(id, m.l); if (m.t === 'team') host.setTeam(id, m.v); if (m.t === 'bye') host.leave(id); },
   });
   host.hostName = name; host.join('host', name, false, myLook); netErr = ''; code = '';
   net.open().then((c) => { code = c; if (G.phase === 'lobby') showLobby(); }, () => { netErr = 'Der Verbindungsdienst ist gerade nicht erreichbar. Du kannst trotzdem mit Bots spielen.'; if (G.phase === 'lobby') showLobby(); });
+  setInterval(() => { if (role === 'host' && host.G.phase === 'lobby' && !ui.ed) host.react(['winken', 'roboter', 'po', 'gitarre', 'muskeln', 'eigen', 'eigen', 'schlaf', 'herz', 'breakdance', 'furz'], [], 0.8); }, 6500);
   try { navigator.wakeLock?.request('screen').catch(() => {}); } catch { /* egal */ }
 }
 const cb = {
@@ -80,14 +90,15 @@ const cb = {
   create(n) { store.set('hf-name', n); unlock(); makeHost(n); },
   async join(c, n) { store.set('hf-name', n); unlock(); const x = new ClientNet(clientH); try { await x.join(c, n, token, myLook); } catch (e) { try { x.quit = true; x.peer.destroy(); } catch { /* egal */ } return e.type === 'peer-unavailable' ? 'Diesen Raum gibt es nicht. Stimmt der Code?' : 'Keine Verbindung. Prüft beide das Internet und versucht es nochmals.'; } net = x; role = 'client'; me = ui.me = token.slice(0, 24); code = c; try { navigator.wakeLock?.request('screen').catch(() => {}); } catch { /* egal */ } return ''; },
   opt(k, v) { const g = host.G; if (k === 'mode') { g.mode = v; if (v === 'online' && !host.H('host')) host.join('host', host.hostName, false, myLook); if (v === 'stage' && host.H('host')) host.leave('host'); } else if (k === 'hostPlays') { v ? host.join('host', host.hostName, false, myLook) : host.leave('host'); } else g.opts[k] = v; host.sync(); },
-  face, look(l) { myLook = l; store.set('hf-look', JSON.stringify(l)); role === 'host' ? host.setLook('host', l) : net.send({ t: 'look', l }); }, team(t) { role === 'host' ? host.setTeam('host', t) : net.send({ t: 'team', v: t }); },
+  face, emoFace, get wheel() { return wheel; }, setWheel(w) { wheel = cleanWheel(w); store.set('hf-wheel', JSON.stringify(wheel)); }, emote(e) { role === 'host' ? host.emote('host', e) : net.send({ t: 'emo', e }); }, preview(e) { board.editYaw = 0; playEmote({ p: me, e }, true); }, off(x, y) { board.editOff = [x, y]; },
+  look(l) { myLook = l; store.set('hf-look', JSON.stringify(l)); role === 'host' ? host.setLook('host', l) : net.send({ t: 'look', l }); }, team(t) { role === 'host' ? host.setTeam('host', t) : net.send({ t: 'team', v: t }); },
   edit(on) { board.editId = me; board.editYaw = 0; board.camMode = on ? 'edit' : 'lobby'; if (!on) { board.lobby(G); board.tags(true); } }, kick(id) { const b = host.H(id)?.npc; if (!b) net.to(id, { t: 'no', why: 'Der Host hat dich aus dem Raum geworfen.' }); host.leave(id); },
   bot() { host.addBot(); }, async start() { unlock(); snd('gong'); ui.lob = null; reset(); await host.start(); }, lobby() { reset(); host.toLobby(); },
   ans(id, v) { role === 'host' ? host.answer('host', id, v) : net.send({ t: 'ans', id, v }); },
 };
 // ---------- Eingabe ----------
 let dragX = null; addEventListener('pointerdown', (e) => { if (board?.camMode === 'edit' && e.target.id === 'c') { dragX = e.clientX; board.editDrag = true; } }); addEventListener('pointermove', (e) => { if (dragX === null) return; board.editYaw += (e.clientX - dragX) * 0.012; dragX = e.clientX; }); addEventListener('pointerup', () => { dragX = null; if (board) board.editDrag = false; });
-addEventListener('keydown', (e) => { if (e.target.tagName === 'INPUT') return; if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key) && inMini) e.preventDefault(); if (e.repeat) return; keys[e.code] = 1; if (inMini && (e.code === 'Space' || e.code === 'Enter')) inp.n++; else if (!inMini) ui?.key(e.key); });
+addEventListener('keydown', (e) => { if (e.target.tagName === 'INPUT') return; if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key) && inMini) e.preventDefault(); if (e.repeat) return; keys[e.code] = 1; if (inMini && (e.code === 'Space' || e.code === 'Enter')) inp.n++; else if (!inMini) ui?.key(e.key); if (!inMini && e.code === 'KeyE') ui?.wheelToggle(); if (e.key === 'Escape') ui?.wheelClose(); });
 addEventListener('keyup', (e) => { keys[e.code] = 0; }); addEventListener('blur', () => { for (const k in keys) keys[k] = 0; }); addEventListener('pointerdown', () => unlock(), { passive: true }); document.addEventListener('gesturestart', (e) => e.preventDefault()); let padA = false;
 function readInput() { const k = (a, b) => (keys[a] || keys[b] ? 1 : 0); let x = k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft') + inp.jx, y = k('KeyS', 'ArrowDown') - k('KeyW', 'ArrowUp') + inp.jy, a = keys.Space || keys.Enter || inp.ja ? 1 : 0; const g = navigator.getGamepads?.().find((q) => q?.connected); if (g) { if (Math.hypot(g.axes[0], g.axes[1]) > 0.2) { x += g.axes[0]; y += g.axes[1]; } const p = g.buttons[0]?.pressed; if (p && !padA) inp.n++; padA = p; if (p) a = 1; } return { t: 'in', x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100, a, n: inp.n }; }
 function sendInput(now) { if (!inMini) return; const i = readInput(); if (role === 'host') { host.input('host', i); return; } const s = JSON.stringify(i); if (s === lastSent ? now - sentT > 100 : now - sentT > 28) { lastSent = s; sentT = now; net.fast(i); } }
@@ -97,7 +108,7 @@ export function frame(now, force) { const dt = Math.min(0.1, (now - last) / 1000
 async function boot() {
   await Promise.all([document.fonts.load('900 40px "Grenze Gotisch Variable"'), document.fonts.load('500 20px "Alegreya Sans"'), document.fonts.load('800 20px "Alegreya Sans"')]).catch(() => {});
   try { eng = new Engine(document.getElementById('c')); } catch { document.querySelector('#load span').textContent = 'Dieser Browser kann keine 3D-Grafik anzeigen. Aktiviere WebGL oder nimm einen anderen Browser.'; return; }
-  ui = new UI(document.getElementById('ui'), eng, cb); for (const k of Object.keys(MODELS)) { const m = model(k); if (k === 'star' || k === 'heart' || k === 'coin') m.rotation.y = -0.35; ui.ic[k] = thumb(m, 0, 4.2); } const r = reaper(); r.tick(0.1); ui.ic.reaper = thumb(r, 2.2, 2.8);
+  ui = new UI(document.getElementById('ui'), eng, cb); ui.fire = flames(ui.fireEl); for (const k of Object.keys(MODELS)) { const m = model(k); if (k === 'star' || k === 'heart' || k === 'coin') m.rotation.y = -0.35; ui.ic[k] = thumb(m, 0, 4.2); } const r = reaper(); r.tick(0.1); ui.ic.reaper = thumb(r, 2.2, 2.8);
   board = new BoardView(eng, ui, snd); arena = new ArenaView(eng, ui, snd); eng.snapCam(); audio.mood = 'title'; board.putStar(12);
   const c = location.hash.slice(1).toUpperCase(); ui.title({ name: store.get('hf-name') || '', code: /^[A-Z]{4}$/.test(c) ? c : '' });
   if (new URLSearchParams(location.search).has('test')) Object.assign(window, { hf: { eng, ui, board, arena, cb, inp, keys, frame, get host() { return host; }, get G() { return G; }, get scene() { return scene; }, THREE } });

@@ -24,6 +24,10 @@ Das Gerät, das den Raum eröffnet hat, rechnet das Spiel. Der Tab muss offen un
 - In den letzten zwei Runden zählen Münz- und Verlustfelder doppelt.
 - Ab 9 Personen wird in 4er-Teams gespielt. Ein Team läuft gemeinsam und teilt Münzen, Sterne, Leben und Items. Lücken füllen Bots.
 
+## Figuren und Emotes
+
+Es gibt 30 Charaktere. In der Lobby öffnet «Figur und Emotes» den Editor für Farbe, Gesicht, Garderobe und das Emote-Rad. Von 30 gemeinsamen Emotes und dem eigenen Emote deines Charakters legst du neun ins Rad. Sie funktionieren in der Lobby und auf dem Brett, aber nicht im Minispiel.
+
 ## Steuerung
 
 | | Computer | Handy |
@@ -31,6 +35,7 @@ Das Gerät, das den Raum eröffnet hat, rechnet das Spiel. Der Tab muss offen un
 | Bewegen | WASD oder Pfeiltasten | Joystick links |
 | Aktion | Leertaste | Knopf rechts |
 | Auswahl | Klick oder Zifferntaste | Antippen |
+| Emote-Rad | Taste E, dann 1 bis 9 oder Klick | Smiley-Knopf |
 
 Ein Gamepad funktioniert in den Minispielen auch.
 
@@ -39,7 +44,10 @@ Ein Gamepad funktioniert in den Minispielen auch.
 | Was | Wo |
 |---|---|
 | Texte, Witze, Preise, Leben, Schaden der Felder | `src/data.js` |
-| Körper, Hüte und andere Teile für den Editor | `src/look.js` (Liste) und `src/view/chars.js` (3D) |
+| Körper, Hüte und andere Teile für den Editor | `src/look.js` (Liste), `src/view/chars.js` und `src/view/bodies2.js` (3D) |
+| Sprüche, Namen und Dauer der Emotes | `src/emotes.js` |
+| Bewegungen und Effekte der Emotes | `src/view/emo.js` |
+| Farben und Aussehen der Oberfläche | `src/style.css` |
 | Spielfeld | `src/board.js` |
 | Spielregeln, Items, Bots | `src/host.js` |
 | Regeln der Minispiele | `src/sim.js` |

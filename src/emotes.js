@@ -1,0 +1,21 @@
+// 30 Emotes für alle, dazu ein eigenes pro Charakter ('eigen'). Die Bewegungen stehen in view/emo.js
+export const EMOTES = {
+  winken: ['Winken', 2.2, 'Tschüss! Für immer!'], lachen: ['Auslachen', 2.8, 'Hahaha! Nein.'], weinen: ['Heulen', 3, 'Ich will nach Hause!'], roboter: ['Roboter', 3.2], po: ['Hinterteil', 2.8, 'Guck mal!'],
+  headbang: ['Headbangen', 3], klatschen: ['Langsam klatschen', 3, 'Bravo. Ganz toll.'], facepalm: ['Hand ins Gesicht', 2.4, 'Ernsthaft?'], hoch: ['Daumen hoch', 2, 'Stark!'], runter: ['Daumen runter', 2, 'Buuuh!'],
+  herz: ['Herzchen', 2.4, 'Ich mag dich. Noch.'], kuss: ['Todeskuss', 2.2, 'Mwah!'], salto: ['Salto', 1.7], push: ['Liegestütze', 3.2, '… 98, 99 …'], schlaf: ['Schlafen', 3.6, 'Weckt mich, wenn ich dran bin.'],
+  tot: ['Tot stellen', 3.4, 'Bin schon weg.'], kotz: ['Regenbogen', 2.8, 'Das Buffet …'], furz: ['Fürzchen', 2, 'Das war der Stuhl.'], ruelps: ['Rülpser', 1.8, 'Hoppla. Nein, Absicht.'], bumm: ['Hirn explodiert', 2.8, 'Mein Kopf!'],
+  kopfab: ['Kopf ab', 3, 'Halt mal kurz.'], gitarre: ['Luftgitarre', 3.2], wut: ['Wutanfall', 2.8, 'AAAAAH!'], angst: ['Angst', 2.6, 'Mama?'], beugen: ['Verbeugen', 2.4, 'Zu gütig.'],
+  muskeln: ['Muskeln', 2.8, 'Alles natürlich.'], drohen: ['Du bist der Nächste', 2.6, 'Du. Bald.'], geld: ['Geldregen', 2.8, 'Kauft euch was Schönes.'], schweben: ['Erleuchtung', 3.4, 'Ooommm.'], breakdance: ['Breakdance', 3.2],
+};
+export const OWN = {
+  schwein: ['Hackt frisches Hack', 3, 'Frisch vom Nachbarn!'], hase: ['Operiert sich selbst', 3.2, 'Der hier? Nein, der andere.'], kaktus: ['Gratis umarmen', 3, 'Komm kuscheln!'], huhn: ['Jongliert den Kopf', 3.2, 'Ich verliere den Überblick!'],
+  toast: ['Springt aus dem Toaster', 2.6, 'Pling!'], oma: ['Gebiss-Weitwurf', 3, 'Früher war alles lebendiger!'], ente: ['Messertanz', 3.2, 'Quak.'], schnee: ['Föhnt sich weg', 3.8, 'Ahhh … schön warm …'], wurst: ['Senfspritzer', 3, 'Mit scharf?'],
+  klo: ['Spült sich runter', 3.2, 'Platz da, ich komme!'], auge: ['Laserblick', 3, 'Ich sehe schwarz. Für dich.'], zwerg: ['Gräbt sich ein', 3.4, 'Sechs Fuss, wie bestellt.'],
+  bagger: ['Hebt ein Grab aus', 4, 'Grösse M oder L?'], mikro: ['Investigative Frage', 3.6, 'Warum bist du tot?'], krake: ['Ruft alle an', 4, 'Haben Sie kurz sechs Stunden Zeit?'], wecker: ['Weckt alle auf', 3.2, 'AUFSTEHEN!!!'], wuerfel: ['Würfelt sich selbst', 3, ''], grabstein: ['Auferstehung', 3.8, 'So leicht werdet ihr mich nicht los!'],
+  fondue: ['Käse-Geysir', 3.2, 'Rühren! Immer rühren!'], taube: ['Lässt etwas fallen', 3.6, 'Bringt Glück.'], avocado: ['Kernschuss', 3, 'Achtung, Kern!'], mumie: ['Wickelt sich ab', 3.2, 'Nicht hinschauen!'], schnecke: ['Turbo', 3.2, 'Tatüü tataa!'], hirn: ['Geistesblitz', 3, 'Ich hab’s! … Weg.'],
+  zahn: ['Bohrer', 3, 'Das spüren Sie jetzt nicht!'], ratte: ['Drei-Gänge-Menü', 3.2, 'Köstlich, von letzter Woche.'], disko: ['Diskofieber', 4, 'Lichter an!'], kuh: ['Methan-Rakete', 3.4, 'Muuuuh-uups.'], teufel: ['Höllenfeuer', 3.2, 'Willkommen im Team!'], engel: ['Engelsflug', 3.8, 'Halleluj… AU.'],
+};
+export const DEFAULT_WHEEL = ['eigen', 'winken', 'lachen', 'po', 'tot', 'kopfab', 'herz', 'drohen', 'geld'];
+export const ALL = ['eigen', ...Object.keys(EMOTES)];
+export const emote = (id, body) => (id === 'eigen' ? OWN[body] : EMOTES[id]);
+export const cleanWheel = (w) => { const o = Array.isArray(w) ? w.slice(0, 9).map((e) => (ALL.includes(e) ? e : null)) : []; return DEFAULT_WHEEL.map((d, i) => o[i] || d); };
