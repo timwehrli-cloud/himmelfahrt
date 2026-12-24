@@ -39,7 +39,8 @@ Die Moral geht von −10 bis +10. Jeder Angriff kostet 2, ein Mord nochmals 2. D
 
 ### Minispiele
 
-Vor jedem Minispiel zieht der Schicksalsautomat das Spiel, den Modus und die Teams. Es gibt 25 Spiele und vier Modi:
+Vor jedem Minispiel zieht der Schicksalsautomat das Spiel, den Modus und die Teams. Es gibt 50 Spiele und vier Modi, darunter Quiz, Schätzfragen, Wahr oder falsch, Länder am Umriss erkennen, Flaggen, Wörterraten und eine Operation mit der Pinzette. Die eigene Figur hat einen leuchtenden Rand, einen Ring und einen gelben Pfeil.
+
 
 - **Jeder gegen jeden**
 - **Zweierteams:** ab 4 Personen, ausgelost
@@ -47,6 +48,14 @@ Vor jedem Minispiel zieht der Schicksalsautomat das Spiel, den Modus und die Tea
 - **Einer gegen alle:** ab 3 Personen. Eine Person ist der Boss mit eigener Aufgabe, etwa als Teufelsfaust, Kegelkugel, Minotaurus oder Drache. Boss wird zuerst, wer es am seltensten war.
 
 In 4er-Teams bleiben die Teams zusammen. Ist jemand der Boss, schaut das eigene Team zu. Bei Gleichstand teilen sich alle den Schnitt der Belohnungen.
+
+### Bauland
+
+18 Felder kannst du für 10 Münzen kaufen, sobald du genau darauf landest. Dann steht dort dein Haus mit deiner Farbe. Wer danach dort landet, zahlt dir 10 Münzen und verliert 1 Leben. Wer weniger hat, zahlt alles, was da ist. Landest du selbst dort, bekommst du 1 Leben. Dein Land behältst du auch, wenn du stirbst.
+
+### Das Jüngste Gericht
+
+Am Schluss verleiht der Tod bis zu 11 Bonussterne, gezogen aus 32 Preisen vom Organspender des Jahres bis zur Couchkartoffel. Vier davon sind immer dabei, wenn jemand sie verdient hat: meiste Tode, meiste Opfer, meiste Minispielsiege, höchste Moral. Erst danach steht fest, wer gewinnt. In der Lobby lassen sich Bonussterne ausschalten.
 
 ### Items
 
@@ -79,7 +88,7 @@ Ein Gamepad funktioniert in den Minispielen auch.
 | Was | Wo |
 |---|---|
 | Texte, Witze, Preise, Leben, Schaden der Felder | `src/data.js` |
-| Körper, Hüte und andere Teile für den Editor | `src/look.js` (Liste), `src/view/chars.js`, `src/view/bodies2.js` und `src/view/bodies3.js` (3D) |
+| Körper, Hüte und andere Teile für den Editor | `src/look.js` (Liste), `src/view/chars.js`, `garderobe.js`, `bodies2.js` und `bodies3.js` (3D) |
 | Sprüche, Namen und Dauer der Emotes | `src/emotes.js` |
 | Bewegungen und Effekte der Emotes | `src/view/emo.js` |
 | Farben und Aussehen der Oberfläche | `src/style.css` |
@@ -87,9 +96,14 @@ Ein Gamepad funktioniert in den Minispielen auch.
 | Aussehen von Himmel und Hölle | `src/view/world.js` |
 | Animationen der Felder und Fallen | `src/view/fields.js` |
 | Animationen der Items | `src/view/use.js` |
-| Modelle der Items und Symbole | `src/view/items.js`, `items2.js` und `items3.js` |
-| Regeln der Minispiele | `src/sim.js` und `src/sim2.js`, Auslosung in `src/sims.js` |
-| Aussehen der Minispiele | `src/view/arena.js`, `arena2.js` und `kit.js` |
+| Modelle der Items und Symbole | `src/view/items.js`, `items2.js`, `items3.js` und `items4.js` |
+| Regeln der Minispiele | `src/sim.js`, `src/sim2.js` und `src/sim3.js`, Auslosung in `src/sims.js` |
+| Aussehen der Minispiele | `src/view/arena.js`, `arena2.js`, `arena3.js` und `kit.js` |
+| Quizfragen, Schätzfragen, Wörter | `src/fragen.js` |
+| Tafeln für Quiz, Wörter, Operation | `src/panel.js` |
+| Sprüche des Todes, Todesanzeigen, Bonussterne | `src/sprueche.js` |
+| Todesanimationen | `src/view/tod.js` |
+| Siegerehrung | `src/finale.js` |
 | Schicksalsautomat | `src/draw.js` |
 | Musikstücke | `src/songs.js`, gespielt von `src/music.js` |
 | Karte und Inventar | `src/view/map.js` und `src/bag.js` |
@@ -103,4 +117,4 @@ npm test         # 60 ganze Partien mit Bots durchspielen
 
 Ist das Spiel auf einem Computer zu langsam, senkt es die Grafik selbst. Mit `?grafik=niedrig` am Ende der Adresse startet es direkt in der einfachen Grafik.
 
-Technik: [three.js](https://threejs.org) für 3D, [PeerJS](https://peerjs.com) für die Verbindung zwischen den Geräten. Es gibt keinen eigenen Server und keine gespeicherten Daten.
+Technik: [three.js](https://threejs.org) für 3D, [PeerJS](https://peerjs.com) für die Verbindung zwischen den Geräten. Es gibt keinen eigenen Server und keine gespeicherten Daten. Flaggen aus [flag-icons](https://github.com/lipis/flag-icons) (MIT-Lizenz), Länderumrisse aus [Natural Earth](https://www.naturalearthdata.com) (gemeinfrei).
