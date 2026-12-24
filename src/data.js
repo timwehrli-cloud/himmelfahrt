@@ -1,7 +1,7 @@
 // Alle Texte, Figuren, Items und Zahlen des Spiels. Hier lässt sich am einfachsten schrauben.
 export const RULES = {
   maxHp: 8, startCoins: 10, starPrice: 20, coin: 3, loss: 3, heart: 3, trap: 4, bump: 4,
-  deathShare: 0.4, maxItems: 3, die: 10, minPlayers: 2, maxPlayers: 16, soloMax: 8,
+  deathShare: 0.4, maxItems: 5, itemsPerTurn: 2, drops: 6, moralMax: 10, die: 10, minPlayers: 2, maxPlayers: 16, soloMax: 8,
   rewards: [10, 7, 5, 4, 3, 2, 1, 1],
 };
 
@@ -9,32 +9,72 @@ export const BOTNAMES = ['Horst', 'Gudrun', 'Detlef', 'Chantal', 'Uschi', 'Ronny
 export const TEAMS = [{ name: 'Die Innereien', col: '#ff4d5e' }, { name: 'Leichenstarre', col: '#35a7ff' }, { name: 'Kaltes Buffet', col: '#ffc02e' }, { name: 'Restposten', col: '#4fd06b' }];
 export const PCOL = ['#ff4d5e', '#35a7ff', '#ffc02e', '#4fd06b', '#b36bff', '#ff8a2b', '#2fd6c8', '#ff7ac8'];
 
+// target: man wählt ein Opfer. dice: ersetzt den normalen Wurf und würfelt sofort. gut/boese: Wirkung auf die Moral (Schaden zählt zusätzlich)
 export const ITEMS = {
-  doppel:   { name: 'Doppelwürfel', txt: 'Du wirfst zwei Würfel.', cost: 5 },
-  zinken:   { name: 'Gezinkter Würfel', txt: 'Du bestimmst die Zahl selbst.', cost: 7 },
-  rakete:   { name: 'Rakete', txt: '6 Schaden für ein Ziel, 2 für alle auf demselben Feld.', cost: 10, target: true },
-  falle:    { name: 'Bärenfalle', txt: 'Liegt auf deinem Feld. Wer drüberläuft, bleibt hängen: 5 Schaden.', cost: 5 },
-  koffer:   { name: 'Notfallkoffer', txt: 'Heilt 6 Leben. Haltbar bis 1994.', cost: 5 },
-  niere:    { name: 'Organhandel', txt: 'Klau jemandem eine Niere: 3 Schaden, 8 Münzen für dich.', cost: 8, target: true },
-  ruestung: { name: 'Ritterrüstung', txt: 'Schluckt den nächsten Treffer.', cost: 6 },
-  sarg:     { name: 'Sargtaxi', txt: 'Tausche den Platz mit jemandem.', cost: 7, target: true },
-  saege:    { name: 'Kettensäge', txt: 'Wen du in diesem Zug überholst, der verliert 5 Leben.', cost: 8 },
-  klavier:  { name: 'Karma-Klavier', txt: 'Fällt auf die Person auf Platz 1: 6 Schaden.', cost: 9 },
-  express:  { name: 'Sensen-Express', txt: 'Bringt dich direkt vor den Stern.', cost: 18 },
+  doppel:    { name: 'Doppelwürfel', txt: 'Wirf sofort zwei Würfel.', cost: 5, dice: true },
+  dreifach:  { name: 'Dreifachwürfel', txt: 'Wirf sofort drei Würfel. Plane eine Route.', cost: 9, dice: true },
+  zinken:    { name: 'Gezinkter Würfel', txt: 'Du bestimmst die Zahl selbst und läufst sofort los.', cost: 7, dice: true },
+  rakete:    { name: 'Rakete', txt: '6 Schaden für ein Ziel, 2 für alle auf demselben Feld.', cost: 10, target: true },
+  falle:     { name: 'Bärenfalle', txt: 'Liegt auf deinem Feld. Wer drüberläuft, bleibt hängen: 5 Schaden.', cost: 5 },
+  koffer:    { name: 'Notfallkoffer', txt: 'Heilt 6 Leben. Haltbar bis 1994.', cost: 5 },
+  niere:     { name: 'Organhandel', txt: 'Klau jemandem eine Niere: 3 Schaden, 8 Münzen für dich.', cost: 8, target: true },
+  ruestung:  { name: 'Ritterrüstung', txt: 'Schluckt den nächsten Treffer.', cost: 6 },
+  sarg:      { name: 'Sargtaxi', txt: 'Tausche den Platz mit jemandem, auch zwischen Himmel und Hölle.', cost: 7, target: true },
+  saege:     { name: 'Kettensäge', txt: 'Wen du in diesem Zug überholst, der verliert 5 Leben.', cost: 8 },
+  klavier:   { name: 'Karma-Klavier', txt: 'Fällt auf die Person auf Platz 1: 6 Schaden.', cost: 9 },
+  express:   { name: 'Sensen-Express', txt: 'Bringt dich direkt vor den Stern.', cost: 18 },
+  fluegel:   { name: 'Himmelsflügel', txt: 'Flieg sofort in den Himmel. Made by Ikarus.', cost: 9 },
+  falltuer:  { name: 'Falltür', txt: 'Schick jemanden direkt in die Hölle: 2 Schaden beim Aufprall.', cost: 10, target: true },
+  magnet:    { name: 'Münzmagnet', txt: 'Zieht allen auf deiner Ebene 4 Münzen aus der Tasche.', cost: 8, boese: 1 },
+  dynamit:   { name: 'Dynamit', txt: '4 Schaden für alle anderen im Umkreis von 3 Feldern.', cost: 9 },
+  blitz:     { name: 'Göttlicher Blitz', txt: '7 Schaden für eine zufällige Person. Vielleicht für dich.', cost: 6 },
+  gift:      { name: 'Giftpilz', txt: 'Jemand verliert drei Züge lang je 2 Leben.', cost: 8, target: true, boese: 1 },
+  voodoo:    { name: 'Voodoo-Puppe', txt: 'Den nächsten Schaden, der dich trifft, spürt jemand anderes.', cost: 8, target: true },
+  zement:    { name: 'Zementschuhe', txt: 'Jemand kommt im nächsten Zug höchstens 3 Felder weit.', cost: 6, target: true, boese: 1 },
+  engel:     { name: 'Schutzengel', txt: 'Fängt deinen nächsten Tod ab. Du überlebst mit 3 Leben.', cost: 10 },
+  kuchen:    { name: 'Beerdigungskuchen', txt: 'Alle bekommen ein Stück und 3 Leben.', cost: 5, gut: 2 },
+  ablass:    { name: 'Ablassbrief', txt: 'Kauft dich frei: 4 Moral. Wie im Mittelalter.', cost: 6, gut: 4 },
+  bankraub:  { name: 'Bankraub', txt: 'Nimm der reichsten Person ein Drittel ihrer Münzen ab, höchstens 15.', cost: 10, boese: 2 },
+  umzug:     { name: 'Umzugswagen', txt: 'Der Stern zieht sofort um.', cost: 7 },
+  los:       { name: 'Rubbellos', txt: '0 bis 25 Münzen. Meistens 0.', cost: 4 },
+  dreizack:  { name: 'Dreizack', txt: '3 Schaden für alle anderen auf deiner Ebene.', cost: 11 },
+  dieb:      { name: 'Seelenfänger', txt: 'Stiehl jemandem einen Stern.', cost: 28, target: true, boese: 4 },
 };
-export const ITEM_POOL = ['doppel', 'doppel', 'zinken', 'zinken', 'rakete', 'rakete', 'falle', 'falle', 'koffer', 'koffer', 'niere', 'niere', 'ruestung', 'ruestung', 'sarg', 'saege', 'saege', 'klavier', 'express'];
+export const ITEM_POOL = ['doppel', 'doppel', 'doppel', 'dreifach', 'zinken', 'zinken', 'rakete', 'rakete', 'falle', 'falle', 'koffer', 'koffer', 'koffer', 'niere', 'niere', 'ruestung', 'ruestung', 'sarg', 'saege', 'saege', 'klavier', 'express', 'fluegel', 'falltuer', 'magnet', 'magnet', 'dynamit', 'dynamit', 'blitz', 'blitz', 'gift', 'gift', 'voodoo', 'zement', 'zement', 'engel', 'kuchen', 'kuchen', 'ablass', 'bankraub', 'umzug', 'los', 'los', 'dreizack'];
+/** Läden je Ebene. f ist der Preisfaktor */
+export const SHOPS = {
+  1: { name: 'Himmlische Boutique', f: 1, goods: ['zinken', 'doppel', 'dreifach', 'koffer', 'ruestung', 'engel', 'kuchen', 'ablass', 'fluegel', 'umzug', 'express', 'los', 'blitz'] },
+  0: { name: 'Laden «Zum letzten Hemd»', f: 1, goods: ['doppel', 'dreifach', 'zinken', 'rakete', 'falle', 'koffer', 'niere', 'ruestung', 'sarg', 'saege', 'klavier', 'express', 'fluegel', 'falltuer', 'magnet', 'dynamit', 'gift', 'zement', 'kuchen', 'engel', 'umzug', 'los', 'voodoo'] },
+  '-1': { name: 'Schwarzmarkt', f: 0.75, goods: ['rakete', 'saege', 'dreizack', 'gift', 'voodoo', 'falltuer', 'dynamit', 'niere', 'klavier', 'bankraub', 'dieb', 'dieb', 'fluegel', 'magnet', 'falle'] },
+};
 
 export const SPACES = {
-  start:  { name: 'Empfang', col: '#f7efe0' },
-  coin:   { name: 'Münzen', col: '#2f8df0' },
-  loss:   { name: 'Verlust', col: '#e0304a' },
-  heart:  { name: 'Leben', col: '#ff6fa3' },
-  trap:   { name: 'Stacheln', col: '#55505f' },
-  item:   { name: 'Item', col: '#35b86b' },
-  event:  { name: 'Schicksal', col: '#8a4fd8' },
-  shop:   { name: 'Laden', col: '#f39a1f' },
-  cannon: { name: 'Kanone', col: '#23607a' },
+  start:  { name: 'Empfang', col: '#f7efe0', txt: 'Beim Vorbeilaufen 5 Münzen und 3 Leben.' },
+  coin:   { name: 'Münzen', col: '#2f8df0', txt: '3 Münzen.' },
+  loss:   { name: 'Verlust', col: '#e0304a', txt: 'Du verlierst 3 Münzen.' },
+  heart:  { name: 'Leben', col: '#ff6fa3', txt: '3 Leben.' },
+  trap:   { name: 'Falle', col: '#55505f', txt: '4 Schaden. Jede Insel tötet anders.' },
+  item:   { name: 'Item', col: '#35b86b', txt: 'Ein zufälliges Item.' },
+  event:  { name: 'Schicksal', col: '#8a4fd8', txt: 'Eine Schicksalskarte. Gut, schlecht oder peinlich.' },
+  shop:   { name: 'Laden', col: '#f39a1f', txt: 'Beim Vorbeilaufen einkaufen.' },
+  cannon: { name: 'Kanone', col: '#23607a', txt: 'Schiesst dich zu einer anderen Kanone. 1 Schaden.' },
+  lift:   { name: 'Himmelslift', col: '#ffe9a8', txt: 'Bringt dich sofort eine Ebene hinauf.' },
+  loch:   { name: 'Höllenloch', col: '#2a0d10', txt: 'Der Boden geht auf. Du fällst in die Hölle: 2 Schaden.' },
+  gold:   { name: 'Goldregen', col: '#ffc53a', txt: '6 Münzen.' },
+  segen:  { name: 'Segen', col: '#ffd6e4', txt: 'Volle Leben und 1 Moral.' },
+  wunder: { name: 'Wunder', col: '#b9a4ff', txt: 'Etwas Gutes passiert. Garantiert.' },
+  spende: { name: 'Opferstock', col: '#9fd8c4', txt: 'Spende 5 Münzen an die ärmste Person: 2 Moral.' },
+  riss:   { name: 'Dünne Wolke', col: '#dfeefa', txt: 'Die Wolke reisst. Du fällst auf die Erde: 2 Schaden.' },
+  lava:   { name: 'Lava', col: '#ff5a14', txt: '5 Schaden.' },
+  schatz: { name: 'Glutschatz', col: '#a8560f', txt: '10 Münzen, aber heiss: 3 Schaden.' },
+  rad:    { name: 'Glücksrad des Grauens', col: '#c2185b', txt: 'Dreh das Rad: Reichtum oder Schmerz.' },
+  pakt:   { name: 'Teufelspakt', col: '#6d0f1c', txt: 'Der Teufel macht dir ein Angebot. Auch einen Stern.' },
+  wette:  { name: 'Teufelswette', col: '#1f1a2b', txt: 'Setz Münzen. Doppelt oder nichts.' },
+  steuer: { name: 'Seelensteuer', col: '#5c6470', txt: 'Du verlierst 30 % deiner Münzen.' },
+  beil:   { name: 'Fallbeil', col: '#8d99a8', txt: 'Fifty-fifty: 7 Schaden oder 8 Münzen.' },
 };
+/** Felder auf dem Glücksrad */
+export const RAD = [{ t: '+15 Münzen', c: 15 }, { t: '−4 Leben', h: -4 }, { t: '2 Items', i: 2 }, { t: 'Halbe Münzen', half: 1 }, { t: '+8 Münzen', c: 8 }, { t: '−7 Leben', h: -7 }, { t: 'Himmelfahrt', up: 1 }, { t: '+6 Leben', h: 6 }];
 
 export const MINIS = {
   boden:    { name: 'Bröckelboden', goal: 'Der Boden bricht unter dir weg. Wer zuletzt steht, gewinnt.', act: 'Springen', joke: 'Der Statiker war günstig.' },
@@ -69,6 +109,10 @@ const ADS = {
   bump: ['{n} stand im Weg. Jetzt liegt {n} im Weg.', '{n} hat den Vortritt nicht beachtet.'],
   event: ['{n} ist dem Schicksal begegnet. Das Schicksal hat gewonnen.', '{n} hat bis zuletzt gesagt: «Was soll schon passieren?»'],
   cannon: ['{n} ist gut geflogen und schlecht gelandet.'],
+  hammer: ['{n} wurde flach und mürbe geklopft. Vier Minuten pro Seite.'], feuer: ['{n} ist durch. Aussen knusprig, innen auch.'], auto: ['{n} hatte im Kreisel keinen Vortritt.'], hand: ['{n} wurde von der Nachbarschaft nach unten gebeten.'],
+  loch: ['{n} hat den Boden unter den Füssen verloren. Danach den Rest.'], riss: ['{n} ist aus allen Wolken gefallen. Buchstäblich.'],
+  lava: ['{n} hat gefragt, ob die Lava warm ist. Ja.', '{n} wollte nur kurz die Füsse baden.'], beil: ['{n} hat den Kopf verloren. Er rollt noch.'], schatz: ['{n} hatte Geld wie Heu. Heu brennt gut.'], rad: ['{n} hat am Rad gedreht. Das Rad hat zurückgedreht.'], pakt: ['{n} hat das Kleingedruckte mit dem eigenen Blut unterschrieben. Mit allem davon.'],
+  dynamit: ['{n} war im Umkreis. Jetzt ist {n} der Umkreis.'], blitz: ['{n} hatte einen Geistesblitz. Den letzten.'], gift: ['{n} hat das Pilzbuch falsch herum gehalten.'], voodoo: ['Jemand hat {n} gestochen. Mit einer Nadel. In eine Puppe.'], dreizack: ['{n} wurde aufgegabelt.'],
 };
 const TAILS = ['Statt Blumen bitte Münzen.', 'Die Trauer hält sich in Grenzen.', 'Beerdigung nur bei schönem Wetter.', 'Das Buffet ist eröffnet.', 'Wer die Schuhe will: Grösse 42.', 'In stiller Schadenfreude, die Mitspieler.', 'Von Beileid am Tisch bitten wir abzusehen.'];
 export const obituary = (why, n, r = Math.random) => ({ a: pick(ADS[why] || ADS.event, r).replaceAll('{n}', n), b: pick(TAILS, r) });
@@ -89,7 +133,19 @@ export const FATES = [
   { t: 'Paket ohne Absender', d: 'Es tickt. Es war keine Uhr.', fx: { hp: -4 } },
   { t: 'Umzug', d: 'Der Stern zieht weg. Die Nachbarn waren ihm zu tot.', fx: { star: 1 } },
   { t: 'Verwechslung', d: 'Im Leichenschauhaus wurden zwei Zettel vertauscht. Du tauschst den Platz.', fx: { swap: 1 } },
+  { t: 'Kündigung', d: 'Die Erde hat dich fristlos entlassen. Unten sind noch Stellen frei.', fx: { lv: -1 } },
+  { t: 'Beförderung', d: 'Eine Verwechslung im Büro. Du darfst nach oben, bis es jemand merkt.', fx: { lv: 1 } },
+  { t: 'Beichte', d: 'Der Pfarrer hat geweint, dann gelacht, dann gekündigt. Du fühlst dich besser.', fx: { moral: 3 } },
   { t: 'Testament', d: 'Wer am wenigsten Münzen hat, erbt 8. Mitleid ist die ehrlichste Form von Verachtung.', fx: { poor: 8 } },
+];
+// Im Himmel gibt es nur gute Karten
+export const WONDERS = [
+  { t: 'Manna', d: 'Brot fällt vom Himmel. Hart, aber gratis.', fx: { hp: 5 } },
+  { t: 'Klingelbeutel', d: 'Jemand hat ihn stehen lassen. Du trägst ihn heim.', fx: { coins: 10 } },
+  { t: 'Engelsgeduld', d: 'Du hast eine Stunde Harfe gehört, ohne zu weinen.', fx: { moral: 3 } },
+  { t: 'Fundbüro des Himmels', d: 'Lauter Dinge, die Verstorbene nicht mehr brauchen.', fx: { item: 2 } },
+  { t: 'Heiligsprechung', d: 'Aus Versehen. Alle zahlen dir 3 Münzen Eintritt.', fx: { collect: 3 } },
+  { t: 'Schutzweste', d: 'Petrus räumt den Keller auf. Rüstung, kaum gebraucht.', fx: { armor: 1, coins: 4 } },
 ];
 export const CHAT_MAX = 140;
 /** Eingehender Text wird immer gekürzt und von Steuerzeichen befreit */

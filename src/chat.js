@@ -21,7 +21,7 @@ export class Chat {
   usable() { const m = this.ui.root.dataset.m; return !['title', 'edit', 'ctlmini'].includes(m) && getComputedStyle(this.b).visibility !== 'hidden'; }
   team() { const s = this.ui.S; return !!(s?.teamsOn && this.ui.H(this.ui.me)); }
   toggle(on = !this.open) {
-    if (on && !this.usable()) return; if (on) this.ui.wheelClose(); this.p.hidden = !on; this.el.classList.toggle('open', on); this.b.setAttribute('aria-expanded', on);
+    if (on && !this.usable()) return; if (on) { this.ui.wheelClose(); this.ui.map?.toggle(false); this.ui.bag?.toggle(false); } this.p.hidden = !on; this.el.classList.toggle('open', on); this.b.setAttribute('aria-expanded', on);
     if (on) { this.un = 0; this.tick.replaceChildren(); this.sync(); this.end(); this.inp.focus(); } else { this.inp.blur(); if (this.el.contains(document.activeElement)) document.activeElement.blur(); } this.count();
   }
   count() { this.badge.hidden = !this.un; this.badge.textContent = this.un > 9 ? '9+' : this.un; }

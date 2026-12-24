@@ -17,12 +17,29 @@ Das Gerät, das den Raum eröffnet hat, rechnet das Spiel. Der Tab muss offen un
 
 ## Regeln
 
-- Pro Zug: ein Item einsetzen (wenn du willst), würfeln, laufen.
-- Ein Stern kostet 20 Münzen und zieht nach jedem Kauf um. Wer am Schluss am meisten Sterne hat, gewinnt.
+- Pro Zug: bis zu zwei Items einsetzen, würfeln, laufen. Items wirken sofort. Würfel-Items ersetzen den normalen Wurf.
+- Ein Stern kostet 20 Münzen und zieht nach jedem Kauf um. Er kann auch im Himmel oder in der Hölle stehen. Wer am Schluss am meisten Sterne hat, gewinnt.
+- Bist du am Zug, zeigt dir eine Glitzerspur den kürzesten Weg zum Stern.
 - Bei 0 Leben stirbst du und verlierst 40 % deiner Münzen. Hat dich jemand erledigt, erbt diese Person die Hälfte davon. Der Rest bleibt auf dem Feld liegen.
 - Nach jeder Runde kommt ein Minispiel. Die Rangliste bestimmt die Münzen und die Reihenfolge der nächsten Runde.
-- In den letzten zwei Runden zählen Münz- und Verlustfelder doppelt.
-- Ab 9 Personen wird in 4er-Teams gespielt. Ein Team läuft gemeinsam und teilt Münzen, Sterne, Leben und Items. Lücken füllen Bots.
+- In den letzten zwei Runden zählen Münzfelder doppelt.
+- Ab 9 Personen wird in 4er-Teams gespielt. Ein Team läuft gemeinsam und teilt Münzen, Sterne, Leben, Items und Moral. Lücken füllen Bots.
+
+### Drei Ebenen
+
+| Ebene | Was dich erwartet | Wie du hinkommst |
+|---|---|---|
+| Himmel | Goldregen, Segen, Wunder, Opferstock. Aber dünne Wolken reissen, und du fällst auf die Erde. | Treppe beim Kristallsee, Himmelslift, Himmelsflügel |
+| Erde | Von allem etwas. Jede Insel hat eine eigene Falle. | Regenbogen, Knochenleiter, Absturz |
+| Hölle | Lava, Glutschatz, Glücksrad, Teufelspakt, Wette, Fallbeil. Viel Gewinn, viel Schaden. | Leiter beim Empfang, Höllenloch, Falltür |
+
+### Moral
+
+Die Moral geht von −10 bis +10. Jeder Angriff kostet 2, ein Mord nochmals 2. Dazu gewinnst du sie durch Grüssen statt Schubsen, Spenden, eine Runde ohne Angriff (bis +3) und einige Items. Stirbst du mit 0 oder mehr, stehst du im Himmel wieder auf, sonst in der Hölle. Am Schluss gibt es für die höchste Moral einen Bonusstern.
+
+### Items
+
+Es gibt 28 Items. Du findest sie auf Item-Feldern, offen auf dem Brett und in den Läden. Jede Ebene hat einen Laden mit eigenem Angebot, der Schwarzmarkt in der Hölle ist 25 % günstiger. Fünf Items passen ins Inventar.
 
 ## Figuren und Emotes
 
@@ -39,6 +56,8 @@ Nachrichten gehen an alle oder, wenn in Teams gespielt wird, nur an das eigene T
 | Bewegen | WASD oder Pfeiltasten | Joystick links |
 | Aktion | Leertaste | Knopf rechts |
 | Auswahl | Klick oder Zifferntaste | Antippen |
+| Karte | Taste K, ziehen, Mausrad für den Zoom | Karten-Knopf, zwei Finger für den Zoom |
+| Inventar | Taste I | Rucksack-Knopf |
 | Chat | Taste T, Enter sendet, Escape schliesst | Sprechblasen-Knopf |
 | Emote-Rad | Taste E, dann 1 bis 9 oder Klick | Smiley-Knopf |
 
@@ -53,7 +72,12 @@ Ein Gamepad funktioniert in den Minispielen auch.
 | Sprüche, Namen und Dauer der Emotes | `src/emotes.js` |
 | Bewegungen und Effekte der Emotes | `src/view/emo.js` |
 | Farben und Aussehen der Oberfläche | `src/style.css` |
-| Spielfeld | `src/board.js` |
+| Felder und Wege der drei Ebenen | `src/board.js` |
+| Aussehen von Himmel und Hölle | `src/view/world.js` |
+| Animationen der Felder und Fallen | `src/view/fields.js` |
+| Animationen der Items | `src/view/use.js` |
+| Modelle der Items | `src/view/items.js` und `src/view/items2.js` |
+| Karte und Inventar | `src/view/map.js` und `src/bag.js` |
 | Spielregeln, Items, Bots | `src/host.js` |
 | Regeln der Minispiele | `src/sim.js` |
 | Aussehen der Minispiele | `src/view/arena.js` |
