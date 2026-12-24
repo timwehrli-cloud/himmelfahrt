@@ -47,10 +47,18 @@ export class Engine {
     if (scene.userData.sky) scene.userData.sky.position.copy(this.cam.position);
     if (this.comp && this.tier < 3) { this.ao.scene = scene; this.grade.uniforms.t.value = U.time.value % 10; this.grade.uniforms.tilt.value = this.tilt; this.comp.render(dt); } else this.r.render(scene, this.cam);
   }
-  /** Passt die Auflösung an, wenn das Gerät zu langsam ist */
+  /** Eine Grafikstufe einstellen: 0 ist die schönste */
+  stufe(t, pr) {
+    this.tier = t; this.pr = pr ?? (this.low ? Math.max(0.7, this.pr * 0.82) : Math.max(0.65, this.maxPr * [1, 0.72, 0.62, 0.62, 0.5][Math.min(4, t)]));
+    this.ao?.setQualityMode(t >= 2 ? 'Performance' : 'Medium'); MAT.shell.visible = t < 2; console.info('Grafikstufe', t); this.size();
+  }
+  /** Passt die Grafik an, wenn das Gerät zu langsam ist. Bringen zwei Stufen nichts, bremst der Browser und nicht die Grafikkarte
+      (Energiesparmodus, Fenster im Hintergrund): dann geht es zurück zur schöneren Stufe */
   adapt(dt) {
-    this.ft.push(dt); if (this.ft.length < 80) return; const a = this.ft.sort((x, y) => x - y)[40]; this.ft = []; if (document.hidden || a < 1 / 40) return;
-    this.tier++; if (this.low) this.pr = Math.max(0.7, this.pr * 0.82); else { this.pr = Math.max(0.65, this.maxPr * [1, 0.72, 0.62, 0.62, 0.5][Math.min(4, this.tier)]); if (this.tier >= 2) this.ao.configuration.screenSpaceRadius = false, this.ao.enabled = true, this.ao.setQualityMode('Performance'); if (this.tier >= 3) this.r.setPixelRatio(this.pr); } if (this.tier >= 2) MAT.shell.visible = false; console.info('Grafikstufe', this.tier); if (this.tier < 7) this.size();
+    this.ft.push(dt); if (this.ft.length < 80) return; const a = this.ft.sort((x, y) => x - y)[40]; this.ft = []; if (document.hidden) return; if (a < 1 / 40) { this.vor = null; this.ohne = 0; return; }
+    if (this.halt && a < this.halt * 1.4) return; this.halt = 0;
+    if (this.vor && a > this.vor.a * 0.9) { if (++this.ohne >= 2) { this.halt = a; this.ohne = 0; this.stufe(this.vor.t, this.vor.pr); this.vor = null; return; } } else { this.ohne = 0; this.vor = { a, t: this.tier, pr: this.pr }; }
+    if (this.tier < 6) this.stufe(this.tier + 1);
   }
 }
 export const SUN = new THREE.Vector3(-0.55, 0.62, 0.56).normalize();
