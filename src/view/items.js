@@ -1,7 +1,7 @@
 // 3D-Modelle der Items und Symbole. Dieselben Modelle liefern die Icons der Oberfläche.
 import * as THREE from 'three';
 import { Build, sph, cyl, cone, cap, tor, rbox, starGeo, sawGeo, flat, dome } from './build.js';
-import { MORE } from './items2.js'; import { MINI_MODELS } from './items3.js'; import { MINI4 } from './items4.js'; import { MINI6 } from './items6.js'; import { DERB } from './items5.js';
+import { MORE } from './items2.js'; import { MINI_MODELS } from './items3.js'; import { MINI4 } from './items4.js'; import { MINI6 } from './items6.js'; import { MINI7 } from './items7.js'; import { DERB } from './items5.js';
 const STEEL = '#cfd6e0', RED = '#c30d28';
 const pips = [[0, 0, 0.53], [0.25, 0.25, 0.53], [-0.25, -0.25, 0.53], [0.53, 0.22, 0.22], [0.53, -0.22, -0.22], [0.53, 0.22, -0.22], [0.53, -0.22, 0.22], [0, 0.53, 0], [0.26, 0.53, 0.26], [-0.26, 0.53, -0.26], [-0.26, 0.53, 0.26], [0.26, 0.53, -0.26]];
 const dice = (b, c, dot, p, r, s) => { const u = new Build(); u.add(rbox(1, 1, 1, 0.14), c, [0, 0, 0], [0, 0, 0], 1, 'gloss'); pips.forEach((q) => u.add(sph(0.095, 10, 8), dot, q)); for (const k in u.g) for (const g of u.g[k]) b.add(g, null, p, r, s, k); };
@@ -24,6 +24,6 @@ export const MODELS = {
   heart: (b) => { b.add(heartGeo(), '#ff2447', [0, 0, 0], [0, 0, 0], 1, 'gloss'); b.add(sph(1), '#ffd0da', [-0.42, 0.42, 0.33], [0, 0, 0.6], [0.09, 0.17, 0.04], 'glow'); },
   skull: (b) => { b.add(sph(1), '#f3ead2', [0, 0.15, 0], [0, 0, 0], [0.72, 0.64, 0.62]); b.add(rbox(0.66, 0.4, 0.5, 0.1), '#f3ead2', [0, -0.45, 0.12]); for (const s of [-1, 1]) b.add(sph(1), '#1d1420', [s * 0.27, 0.05, 0.48], [0, 0, 0], [0.2, 0.22, 0.16]); b.add(cone(0.1, 0.18, 3), '#1d1420', [0, -0.2, 0.6]); for (let i = 0; i < 5; i++) b.add(rbox(0.025, 0.22, 0.04, 0.008), '#5e5347', [(i - 2) * 0.12, -0.52, 0.39]); },
 };
-Object.assign(MODELS, MORE, MINI_MODELS, MINI4, MINI6, DERB);
+Object.assign(MODELS, MORE, MINI_MODELS, MINI4, MINI6, MINI7, DERB);
 const c = {};
 export const model = (id) => { if (!c[id]) { const b = new Build(); MODELS[id](b); c[id] = b.mesh(); } return c[id].clone(); };

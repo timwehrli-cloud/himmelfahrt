@@ -427,14 +427,14 @@ export class Host {
       this.acc -= 1 / 60;
       for (const p of this.G.people) if (p.bot && s.by(p.id)) this.inputs[p.id] = s.botInput(p.id, 1 / 60);
       s.step(1 / 60, this.inputs);
-      for (const k in this.inputs) { this.inputs[k].hit = 0; this.inputs[k].v = undefined; }
+      for (const k in this.inputs) { const o = this.inputs[k]; o.hit = 0; o.v = o.w?.shift(); }
     }
     if (s.ev.length) { const m = { t: 'fx', e: s.ev }; s.ev = []; this.io.cast(m); this.io.simFx?.(m); }
     const snap = s.snap(); this.io.simSnap?.(snap);
     this.snapT += dt; if (this.snapT > 1 / 24) { this.snapT = 0; this.io.fast({ t: 'sn', d: snap }); }
     if (s.over) { this.sim = null; this.simDone(); }
   }
-  input(id, i) { const o = this.inputs[id] || (this.inputs[id] = { x: 0, y: 0, a: 0, hit: 0 }); const l = Math.hypot(i.x, i.y); o.x = l > 1 ? i.x / l : +i.x || 0; o.y = l > 1 ? i.y / l : +i.y || 0; o.a = i.a ? 1 : 0; if (i.n !== undefined && i.n !== o.n) { if (o.n !== undefined) o.hit = 1; o.n = i.n; } if (i.q !== undefined && (o.q === undefined || i.q > o.q || i.q < o.q - 20)) { o.q = i.q; if (typeof i.v === 'number' || (typeof i.v === 'string' && i.v.length < 124)) o.v = i.v; } }
+  input(id, i) { const o = this.inputs[id] || (this.inputs[id] = { x: 0, y: 0, a: 0, hit: 0 }); const l = Math.hypot(i.x, i.y); o.x = l > 1 ? i.x / l : +i.x || 0; o.y = l > 1 ? i.y / l : +i.y || 0; o.a = i.a ? 1 : 0; if (i.n !== undefined && i.n !== o.n) { if (o.n !== undefined) o.hit = 1; o.n = i.n; } if (i.q !== undefined && (o.q === undefined || i.q > o.q || i.q < o.q - 20)) { o.q = i.q; if (typeof i.v === 'number' || (typeof i.v === 'string' && i.v.length < 124)) { if (o.v !== undefined && this.G.mini === 'maler') { if ((o.w ||= []).length < 60) o.w.push(i.v); } else o.v = i.v; } } }
   // ---------- Fragen an Spieler ----------
   async ask(ps, kind, title, opts, ttl = 40) {
     const r = this.run, per = ps.map((p) => (p.members ? this.who(p) : p)), who = per.map((p) => p.id), id = ++this.askN;

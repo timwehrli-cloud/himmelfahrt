@@ -1,5 +1,5 @@
 // Tafeln für die Denkspiele: Quiz, Schätzen, Wörter, Operation, Orgel, Disco. Läuft auf dem Bildschirm und auf dem Handy als Controller
-import { QUIZ, SCHAETZ, WAHR } from './fragen.js'; import { LAENDER } from './laender.js'; import { noten, hash } from './sim3.js'; import { snd } from './audio.js'; import { KART2, FRAG, tafel2 } from './panel2.js';
+import { QUIZ, SCHAETZ, WAHR } from './fragen.js'; import { LAENDER } from './laender.js'; import { noten, hash } from './sim3.js'; import { snd } from './audio.js'; import { KART2, FRAG, tafel2 } from './panel2.js'; import { KART3, tafel3 } from './panel3.js';
 const el = (h) => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstElementChild; }, esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export const zahl = (v) => (Math.abs(v) >= 10000 ? String(Math.round(v)).replace(/\B(?=(\d{3})+$)/g, '’') : String(Math.round(v * 10) / 10).replace('.', ',').replace('-', '−'));
 const COL = ['#e2330f', '#e9b949', '#3f8fd8', '#4fae5a'], AUA = ['Aua!', 'He!', 'Das war mein Nerv!', 'Haben Sie das studiert?', 'Ich will zu Mama!', 'Das kitzelt nicht!', 'Ist das steril?', 'Autsch!', 'Ich habe Zusatzversicherung!', 'Falsche Seite!'];
@@ -18,7 +18,7 @@ const ORG = [
 ];
 /** Schnittkanal der n-ten Operation. Alle bekommen denselben */
 export const kanal = (n) => { const m = 4 + Math.min(3, n >> 1), P = [[80, 190 + (hash(n * 9 + 1) - 0.5) * 150]]; for (let i = 1; i < m; i++) P.push([80 + i * 440 / m, 190 + (hash(n * 9 + i * 3) - 0.5) * 2 * Math.min(125, 70 + n * 12) * (i % 2 ? 1 : -1) * 0.5 + (i % 2 ? 45 : -45)]); P.push([530, 190]); const L = []; const Q = (i) => P[Math.max(0, Math.min(P.length - 1, i))]; for (let i = 0; i < P.length - 1; i++) for (let k = 0; k < 16; k++) { const t = k / 16, a = Q(i - 1), b = Q(i), c = Q(i + 1), d = Q(i + 2), f = (j) => 0.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t * t * t); L.push([f(0), f(1)]); } L.push(P.at(-1)); return { L, w: Math.max(50, 76 - n * 3) }; };
-const KART = { quiz: 'wahl', umriss: 'wahl', flagge: 'wahl', schaetz: 'regler', zaehlen: 'regler', wort: 'wort', op: 'op', schere: 'wahl', stopp: 'uhr', orgel: 'orgel', takt: 'takt', wahr: 'satz', ...KART2 };
+const KART = { quiz: 'wahl', umriss: 'wahl', flagge: 'wahl', schaetz: 'regler', zaehlen: 'regler', wort: 'wort', op: 'op', schere: 'wahl', stopp: 'uhr', orgel: 'orgel', takt: 'takt', wahr: 'satz', ...KART2, ...KART3 };
 export const hatTafel = (id) => id in KART;
 
 export class Tafel {
@@ -106,7 +106,7 @@ export class Tafel {
   // ---------- Himmel oder Hölle ----------
   up_satz(x) { const k = x.n + '|' + x.s, w = WAHR[x.q]; if (k !== this.key0) { this.key0 = k; this.body.innerHTML = this.kopf(x, esc(w[0])) + (x.s === 1 ? `<p class="lo ${w[1] ? 'ja' : 'nein'}"><b>${w[1] ? 'Stimmt.' : 'Falsch.'}</b> ${esc(w[2])}</p>` : `<p class="lr"><span>← Stimmt <i>${x.w[0]}</i></span><span><i>${x.w[1]}</i> Falsch →</span></p>`); } if (x.s === 0) { const I = this.body.querySelectorAll('.lr i'); I.forEach((e, i) => { if (e.textContent !== String(x.w[i])) e.textContent = x.w[i]; }); } }
   /** Ereignisse aus dem Spiel. Meine eigenen Töne kommen schon beim Drücken */
-  ev(e) { this.ev4(e); if (e.k === 'ton') { this.blink(e.i); if (!this.ui.ctl) snd('ton' + e.i); } if (e.k === 'taste' && e.p !== this.me && this.me < 0) this.blink(e.i); if (this.k === 'wort') { if (e.k === 'wort') this.ev_wort(e); if (e.k === 'geloest') this.ende_wort(e, 1); if (e.k === 'verloren') this.ende_wort(e, 0); } }
+  ev(e) { this.ev4(e); this.ev5(e); if (e.k === 'ton') { this.blink(e.i); if (!this.ui.ctl) snd('ton' + e.i); } if (e.k === 'taste' && e.p !== this.me && this.me < 0) this.blink(e.i); if (this.k === 'wort') { if (e.k === 'wort') this.ev_wort(e); if (e.k === 'geloest') this.ende_wort(e, 1); if (e.k === 'verloren') this.ende_wort(e, 0); } }
   /** Tastatur. Gibt true zurück, wenn die Taste hier gebraucht wird */
   key(e) {
     if (this.me < 0) return false; const c = e.key; if (e.ctrlKey || e.metaKey || e.altKey) return false;
@@ -116,4 +116,4 @@ export class Tafel {
     if (this.k === 'wort') { if (c === 'Backspace') { this.tipp('<'); return true; } if (c === 'Enter') { this.tipp('>'); return true; } if (/^[a-z]$/i.test(c)) { this.tipp(c.toUpperCase()); return true; } } return false;
   }
 }
-Object.assign(Tafel.prototype, tafel2);
+Object.assign(Tafel.prototype, tafel2, tafel3);

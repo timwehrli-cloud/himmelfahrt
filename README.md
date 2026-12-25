@@ -59,7 +59,9 @@ Ein kleiner Angriff kostet 1 Punkt, ab 3 Schaden 2 und ab 6 Schaden 3. Ein Mord 
 
 ### Minispiele
 
-Vor jedem Minispiel zieht der Schicksalsautomat das Spiel, den Modus und die Teams. Es gibt 65 Spiele und vier Modi, darunter Quiz, Schätzfragen, Wahr oder falsch, Länder am Umriss erkennen, Flaggen, Orte auf der Weltkarte, Bilderrätsel, Memory, Abstimmungen, Lügengeschichten und eine Operation mit der Pinzette. Mehr als zwei Rätsel hintereinander zieht er nicht.
+Vor jedem Minispiel zieht der Schicksalsautomat das Spiel, den Modus und die Teams. Es gibt 75 Spiele und vier Modi, darunter Quiz, Schätzfragen, Wahr oder falsch, Länder am Umriss erkennen, Flaggen, Orte auf der Weltkarte, Bilderrätsel, Memory, Abstimmungen, Lügengeschichten und eine Operation mit der Pinzette. Mehr als zwei Rätsel hintereinander zieht er nicht.
+
+Bei «Künstlerpech» zeichnet eine Person auf dem eigenen Gerät und alle anderen raten. Bei «Schafspelz» jagt der Boss echte Mitspieler, die sich zwischen Schafen verstecken.
 
 Bei «Verbotene Worte» erklärt eine Person laut ein Wort, im selben Raum oder über Discord. Die anderen tippen ihre Lösung oder rufen sie, dann tippt die erklärende Person den Namen an. Eine Person hört als Zensur mit und drückt den Piepser. Ohne Mikrofon lassen sich Tipps auch schreiben. Die Musik wird dabei leiser. Die eigene Figur hat einen leuchtenden Rand, einen Ring und einen gelben Pfeil.
 
