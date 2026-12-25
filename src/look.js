@@ -10,6 +10,8 @@ export const BODIES = {
   leber: { name: 'Leber', c: '#8a2a30' }, kugelfisch: { name: 'Kugelfisch', c: '#d9a83a' }, socke: { name: 'Socke', c: '#d8d2c4' }, gummi: { name: 'Gummi', c: '#4a7ac8' }, sack: { name: 'Kehrichtsack', c: '#2f3a34' },
   sarg: { name: 'Sarg', c: '#7a4a28' }, hai: { name: 'Hai', c: '#6f8596' }, ei: { name: 'Ei', c: '#f2e2c8' }, nase: { name: 'Nase', c: '#e6ad8c' }, bombe: { name: 'Bombe', c: '#2c2d38' },
   voodoo: { name: 'Voodoo-Puppe', c: '#c8a468' }, fliege: { name: 'Fliege', c: '#39514a' }, pumpe: { name: 'Herz', c: '#b5202e' }, lama: { name: 'Lama', c: '#e9dcc4' }, mixer: { name: 'Mixer', c: '#d8475a' },
+  sackgesicht: { name: 'Haariger Sack', c: '#d99a82' }, gurke: { name: 'Gurke im Mantel', c: '#6f8f2e' }, pfirsich: { name: 'Pfirsich', c: '#f7a45c' }, unterhose: { name: 'Unterhose', c: '#ece6cf' },
+  nacktmull: { name: 'Nacktmull', c: '#eda6a4' }, nuss: { name: 'Nuss', c: '#b98450' }, kwame: { name: 'Astronaut', c: '#f1efe8' }, noa: { name: 'Schlagzeugerin', c: '#2a2a3a' },
 };
 export const COLORS = ['', '#f3a0b0', '#d9322f', '#f08a2c', '#f6c42a', '#7dbb42', '#2f8f5b', '#3fb8b0', '#3f6fc4', '#7d53c0', '#d553a0', '#8a5a3a', '#f2ebe0', '#8b8f9a', '#2f2b38', '#b9e34a'];
 export const PARTS = {
@@ -74,6 +76,14 @@ export const PRESETS = [
   ['Herz-Hampi', 'Gebrochen, geflickt, verpfändet.', L('pumpe', 'gross', 'laecheln', 'ohne', 'ohne', 'ohne', 'ohne', 1)],
   ['Lama-Lotti', 'Therapietier. Bräuchte selbst eine.', L('lama', 'muede', 'ohne', 'ohne', 'ohne', 'ohne', 'ohne', 0)],
   ['Mixer-Monika', 'Smoothies nach Omas Rezept. Mit Oma.', L('mixer', 'irre', 'grinsen', 'ohne', 'ohne', 'schuerze', 'ohne', 1)],
+  ['Mister Sackgesicht', 'Hängt gern herum. Bei Kälte ist er kaum zu sehen.', L('sackgesicht', 'muede', 'ohne', 'ohne', 'schnauz', 'ohne', 'ohne', 0)],
+  ['Mantel-Manfred', 'Zeigt jedem ungefragt sein Sortiment. Alles heisse Ware.', L('gurke', 'irre', 'zahn', 'melone', 'ohne', 'ohne', 'ohne', 0)],
+  ['Pfirsich-Peter', 'Sanitär, 24 Stunden. Bückt sich für jeden Auftrag.', L('pfirsich', 'normal', 'grinsen', 'ohne', 'schnauz', 'ohne', 'poempel', 0)],
+  ['Unterhosen-Urs', 'Wird jede zweite Woche gewendet. Reicht doch.', L('unterhose', 'schiel', 'zunge', 'ohne', 'ohne', 'ohne', 'ohne', 0)],
+  ['Nacktmull-Nando', 'Sucht die Umkleide. Seit 2019. Will sie nicht finden.', L('nacktmull', 'knopf', 'ohne', 'duschhaube', 'ohne', 'ohne', 'ente', 0)],
+  ['Nüsse-Norbert', 'Freistossmauer, dritte Liga. Stand immer in der Mitte.', L('nuss', 'gross', 'naht', 'ohne', 'ohne', 'ohne', 'ohne', 0)],
+  ['Kommandant Kwame', 'Raumfahrer aus Accra. Hat das All gesehen. Hier ist es dümmer.', L('kwame', 'normal', 'laecheln', 'ohne', 'ohne', 'ohne', 'ohne', 0)],
+  ['Noa Zimbel', 'Spielt Schlagzeug auf Hochzeiten. Die Nachbarn sind umgezogen.', L('noa', 'normal', 'laecheln', 'ohne', 'ohne', 'ohne', 'ohne', 0)],
 ];
 const isCol = (c) => c === '' || /^#[0-9a-f]{6}$/i.test(c);
 export function cleanLook(l = {}) {

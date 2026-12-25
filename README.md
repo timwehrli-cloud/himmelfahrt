@@ -64,7 +64,7 @@ Es gibt 28 Items. Du findest sie auf Item-Feldern, offen auf dem Brett und in de
 
 ## Figuren und Emotes
 
-Es gibt 50 Charaktere. In der Lobby öffnet «Figur und Emotes» den Editor für Farbe, Gesicht, Garderobe und das Emote-Rad. Mit den Pfeilen neben der Figur blätterst du durch, ohne unten zu suchen. Von 42 gemeinsamen Emotes, darunter 12 Tänze, und dem eigenen Emote deines Charakters legst du neun ins Rad. Sie funktionieren in der Lobby und auf dem Brett, aber nicht im Minispiel.
+Es gibt 58 Charaktere. In der Lobby öffnet «Figur und Emotes» den Editor für Farbe, Gesicht, Garderobe und das Emote-Rad. Mit den Pfeilen neben der Figur blätterst du durch, ohne unten zu suchen. Von 42 gemeinsamen Emotes, darunter 12 Tänze, und dem eigenen Emote deines Charakters legst du neun ins Rad. Sie funktionieren in der Lobby und auf dem Brett, aber nicht im Minispiel.
 
 ## Chat
 

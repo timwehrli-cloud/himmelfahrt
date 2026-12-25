@@ -21,6 +21,8 @@ export const OWN = {
   leber: ['Nur noch eins', 3.6, 'Das ist mein letztes. Heute.'], kugelfisch: ['Platzt gleich', 3.4, 'Pffffff …'], socke: ['Stinkt vor sich hin', 3.2, 'Riech mal.'], gummi: ['Wird zum Ballon', 3.6, 'Garantiert reissfest!'], sack: ['Reisst auf', 3.2, 'Abfuhr war gestern.'],
   sarg: ['Probeliegen', 4.2, 'Besetzt!'], hai: ['Nur die Flosse', 4, 'Ist das Wasser warm?'], ei: ['Spiegelei', 3.6, 'Mit der Sonnenseite nach oben!'], nase: ['Riesennieser', 3.2, 'Ha … ha … HATSCHI!'], bombe: ['Geht hoch', 3.8, 'Zehn, neun, dr…'],
   voodoo: ['Nadelkissen', 3.4, 'Autsch! Nein, du!'], fliege: ['Klatsch!', 4, 'Ich war noch nicht fer…'], pumpe: ['Herzstillstand', 4, 'Weg vom Tisch!'], lama: ['Spuckt drauf', 3.2, 'Das war persönlich.'], mixer: ['Smoothie des Tages', 3.6, 'Wem fehlt ein Finger?'],
+  sackgesicht: ['Krawatten-Zieher', 3.8, 'Die war schon immer so lang.'], gurke: ['Mantel auf!', 3.6, 'Pssst. Interesse?'], pfirsich: ['Rohr frei!', 3.6, 'Ich muss da mal ran.'], unterhose: ['Gummi-Start', 3.4, 'Eine Woche geht noch!'],
+  nacktmull: ['Falscher Ausgang', 3.8, 'Besetzt! BESETZT!'], nuss: ['Mitten ins Schwarze', 3.6, 'Bitte nicht dahin …'], kwame: ['Schwerelos', 4.2, 'Accra, wir haben kein Problem!'], noa: ['Auf dem Stuhl', 4, ''],
 };
 export const DEFAULT_WHEEL = ['eigen', 'winken', 'lachen', 'po', 'tot', 'kopfab', 'herz', 'drohen', 'geld'];
 export const ALL = ['eigen', ...Object.keys(EMOTES)];
