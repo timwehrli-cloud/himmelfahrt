@@ -26,6 +26,20 @@ Das Gerät, das den Raum eröffnet hat, rechnet das Spiel. Der Tab muss offen un
 - In den letzten zwei Runden zählen Münzfelder doppelt.
 - Ab 9 Personen wird in 4er-Teams gespielt. Ein Team läuft gemeinsam und teilt Münzen, Sterne, Leben, Items und Moral. Lücken füllen Bots.
 
+### Länge und Karte
+
+In der Lobby wählst du die Länge: Schnellschuss (8 Runden), Halbe (16), Standard (32), Gutdiese (48) oder Goon-Sesh (64). Die geschätzte Dauer steht daneben. Schliesst die Person, die das Spiel eröffnet hat, ihren Tab, ist die Partie vorbei.
+
+| Karte | Besonderheit |
+|---|---|
+| Himmelstreppe | Die ursprüngliche Karte, bleibt immer gleich |
+| Rummel des Todes | Inseln und Bahnen verschieben sich, Wege gehen auf und zu |
+| Alptraum | Seilbahnen, Tunnel und Inseln wechseln ihren Platz |
+
+Die zwei neuen Karten bauen sich alle 3 Runden um, bei kurzen Partien alle 2. Wer auf einem Hebelfeld landet, löst den Umbau sofort aus. Auf jeder Ebene steht dort eine Superwaffe. Sie kostet 40 Münzen und den Spielzug.
+
+Auf der Erde aller Karten sitzt Bettler-Berti. Er fragt: «Hast du einen Ewro?» Ja kostet 5 Münzen und gibt 1 Moral. Nein kostet 1 Leben, denn Berti beisst.
+
 ### Drei Ebenen
 
 | Ebene | Was dich erwartet | Wie du hinkommst |
@@ -62,7 +76,7 @@ Am Schluss verleiht der Tod bis zu 11 Bonussterne, gezogen aus 32 Preisen vom Or
 
 ### Items
 
-Es gibt 28 Items. Du findest sie auf Item-Feldern, offen auf dem Brett und in den Läden. Jede Ebene hat einen Laden mit eigenem Angebot, der Schwarzmarkt in der Hölle ist 25 % günstiger. Fünf Items passen ins Inventar.
+Es gibt 40 Items. Du findest sie auf Item-Feldern, offen auf dem Brett und in den Läden. Jede Ebene hat einen Laden mit eigenem Angebot, der Schwarzmarkt in der Hölle ist 25 % günstiger. Fünf Items passen ins Inventar.
 
 ## Figuren und Emotes
 

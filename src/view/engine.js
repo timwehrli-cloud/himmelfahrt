@@ -41,7 +41,7 @@ export class Engine {
   shake(a) { this.shakeA = Math.min(1.2, this.shakeA + a); }
   render(scene, dt) {
     const e = 1 - Math.exp(-this.k * dt); this.pos.lerp(this.tp, e); this.look.lerp(this.tl, e); this.cam.position.copy(this.pos);
-    if (this.shakeA > 0.005) { const s = this.shakeA * 0.7, t = U.time.value * 40; this.cam.position.x += Math.sin(t * 1.3) * s; this.cam.position.y += Math.sin(t * 1.7 + 1) * s; this.shakeA *= Math.exp(-5 * dt); }
+    if (this.shakeA > 0.005) { const s = this.shakeA * 0.7, t = U.time.value * 40; this.cam.position.x += Math.sin(t * 1.3) * s; this.cam.position.y += Math.sin(t * 1.7 + 1) * s; this.shakeA *= Math.exp(-5 * dt); } if (this.klebt) { this.cam.updateMatrixWorld(); this.klebt(); } // was an der Scheibe klebt, folgt der Kamera
     this.cam.lookAt(this.look); if (this.vy) this.cam.setViewOffset(innerWidth, innerHeight, 0, this.vy, innerWidth, innerHeight); else if (this.cam.view?.enabled) this.cam.clearViewOffset();
     if (scene.userData.sun) { const s = scene.userData.sun; s.target.position.copy(this.look); s.position.copy(this.look).addScaledVector(SUN, 60); }
     if (scene.userData.sky) scene.userData.sky.position.copy(this.cam.position);

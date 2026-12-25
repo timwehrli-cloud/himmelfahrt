@@ -1,6 +1,6 @@
 // Todesarten. Ein Doppelgänger stirbt, das Original bleibt heil und kann später wieder auferstehen
 import * as THREE from 'three';
-import { Actor } from './chars.js'; import { Build, sph, cyl, cap, rbox, tor, cone } from './build.js';
+import { Actor } from './chars.js'; import { Build, sph, cyl, cap, rbox, tor, cone } from './build.js'; import gross, { GROSS } from './tod2.js'; import { spritzer } from '../scheibe.js';
 const { sin, cos, PI, random: R, min, max, abs } = Math, pick = (a) => a[Math.floor(R() * a.length)], out = (k) => 1 - (1 - k) ** 3, V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const KOHLE = new THREE.MeshStandardMaterial({ color: '#17100f', roughness: 0.95 }), RONT = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.9, 2.4), toneMapped: false });
 const faerbe = (a, m) => a.traverse((o) => { if (o.isMesh && !o.isInstancedMesh) { o.om ??= o.material; o.material = m || o.om; } if (o.isInstancedMesh) o.visible = !m; });
@@ -39,18 +39,20 @@ const ART = {
   /** Verschluckt: Knochen kommen wieder hoch */
   async rest(T, a, p) { a.visible = false; T.S('mampf'); await T.wait(260); if (T.X.level) { T.X.spawn('bone', 7, p.x, p.y + 1.2, p.z, { v: 3, up: 7, life: 3 }); T.X.spawn('ball', 1, p.x, p.y + 1.2, p.z, { v: 2, up: 8, life: 3 }); } else T.X.confetti(p.x, 1, p.z, 24); },
 };
+Object.assign(ART, gross({ rest, strahl, stiefel }));
 /** Welche Todesarten zu einer Ursache passen */
 const ZU = {
   bettler: ['halb', 'drama', 'innereien'], absturz: ['platt', 'drama'], lukas: ['platt'], achterbahn: ['kopflos', 'halb'], kuh: ['platt'], lawine: ['platt', 'drama'], zins: ['innereien'],
   sonde: ['luft', 'innereien'], kaktus: ['spiess', 'luft'], gebiss: ['kopflos', 'halb', 'innereien'],
   rakete: ['boom'], dynamit: ['boom'], cannon: ['boom', 'platt'], blitz: ['strom'], feuer: ['asche'], lava: ['asche'], schatz: ['asche'], saege: ['halb', 'kopflos'], beil: ['kopflos'], trap: ['spiess'], falle: ['halb', 'spiess'], dreizack: ['spiess', 'kopflos'], klavier: ['platt'], hammer: ['platt'], auto: ['platt', 'halb'], gift: ['schleim'], voodoo: ['drama', 'luft', 'strom'], niere: ['innereien'], pakt: ['innereien', 'asche'], hand: ['innereien', 'halb'], loch: ['platt', 'drama'], riss: ['platt'], bump: ['drama', 'luft'], miete: ['drama', 'innereien', 'luft'], event: ['drama', 'innereien', 'luft'], rad: ['kopflos', 'luft', 'drama'],
-  fall: ['sturz'], burn: ['asche', 'strom'], flach: ['platt'], saw: ['halb', 'kopflos'], squash: ['platt'], shot: ['luft', 'innereien', 'kopflos'], mix: ['wolf'], schluck: ['rest'], boom: ['boom', 'boom', 'schleim'],
+  fall: ['sturz'], burn: ['asche', 'strom'], flach: ['platt'], saw: ['halb', 'kopflos', 'faden'], squash: ['platt'], shot: ['luft', 'innereien', 'kopflos', 'faden'], mix: ['wolf'], schluck: ['rest'], boom: ['boom', 'boom', 'schleim', 'schwarz'],
 };
 // Todesarten, die zu einer Figur nicht passen: hier wäre der Witz keiner
-const SANFT = { noa: ['asche', 'strom', 'wolf', 'schleim', 'rest'], kwame: ['asche', 'wolf'] };
-/** Lässt eine Figur sterben. T: { X, S, add, rm, sp } */
-export async function stirb(A, why, { X, S, add, rm, sp = 1, art }) {
-  const T = { X, S, add, rm, tw: (d, f) => X.tween(d / sp, f), wait: (ms) => X.tween(ms / 1000 / sp, () => {}), nach: (ms, f) => X.tween(ms / 1000 / sp, () => {}).then(f) }, L = A.m || [A], n = L.length;
-  await Promise.all(L.map(async (o, i) => { if (!o.look) return; const p = o.getWorldPosition(V3()), a = new Actor(o.look); a.s0 = o.getWorldScale(V3()).x; a.scale.setScalar(a.s0); a.position.copy(p); a.quaternion.copy(o.getWorldQuaternion(new THREE.Quaternion())); { const e = new THREE.Euler().setFromQuaternion(a.quaternion, 'YXZ'); a.rotation.set(0, e.y, 0); } a.anim(0.01); add(a); if (i) await T.wait(i * 170); let k = art || (X.level || ['fall', 'schluck'].includes(why) ? pick(ZU[why] || ZU.event) : pick(['luft', 'boom', 'platt'])); if (SANFT[o.look.b]?.includes(k)) k = pick(['luft', 'drama', 'platt']); try { await ART[k](T, a, p); } finally { rm(a); } }));
+const SANFT = { noa: ['asche', 'strom', 'wolf', 'schleim', 'rest', 'feuerwerk', 'guillotine', 'spuelung'], kwame: ['asche', 'wolf', 'guillotine', 'spuelung'] }; let letzte = [];
+/** Lässt eine Figur sterben. brett: Es ist Platz für die grossen Tode mit Zeitlupe und Blut auf der Scheibe */
+export async function stirb(A, why, { X, S, add: hin, rm, sp = 1, art, brett = false }) {
+  const add = (o) => { o.userData.tod = 1; hin(o); return o; };
+  const T = { X, S, add, rm, lupe: (ms) => { if (!brett || sp > 1.4) return; X.zeit = 0.22; setTimeout(() => (X.zeit = 1), ms); }, nass: (n, m) => brett && spritzer(n, 1, X.level, m), tw: (d, f) => X.tween(d / sp, f), wait: (ms) => X.tween(ms / 1000 / sp, () => {}), nach: (ms, f) => X.tween(ms / 1000 / sp, () => {}).then(f) }, L = A.m || [A], n = L.length;
+  await Promise.all(L.map(async (o, i) => { if (!o.look) return; const p = o.getWorldPosition(V3()), a = new Actor(o.look); a.s0 = o.getWorldScale(V3()).x; a.scale.setScalar(a.s0); a.position.copy(p); a.quaternion.copy(o.getWorldQuaternion(new THREE.Quaternion())); { const e = new THREE.Euler().setFromQuaternion(a.quaternion, 'YXZ'); a.rotation.set(0, e.y, 0); } a.anim(0.01); add(a); if (i) await T.wait(i * 170); const G = brett && n === 1 ? (GROSS[why] || GROSS.event).filter((q) => !letzte.includes(q) && !SANFT[o.look.b]?.includes(q)) : []; let k = art || (G.length && Math.random() < 0.72 ? pick(G) : 0) || (X.level || ['fall', 'schluck'].includes(why) ? pick(ZU[why] || ZU.event) : pick(['luft', 'boom', 'platt'])); if (SANFT[o.look.b]?.includes(k)) k = pick(['luft', 'drama', 'platt']); if (brett) letzte = [...letzte, k].slice(-4); if (brett && ['boom', 'wolf', 'schleim', 'innereien', 'kopflos'].includes(k)) T.nach(k === 'schleim' || k === 'innereien' ? 1250 : 140, () => T.nass(6)); try { await ART[k](T, a, p); } finally { rm(a); } }));
 }
 export const ARTEN = Object.keys(ART);

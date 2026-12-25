@@ -76,7 +76,7 @@ function musicTick() {
 // ---------- Client: Warteschlange ----------
 let queue = [], busy = false;
 async function pump() { if (busy) return; busy = true; const ses = session; while (queue.length && ses === session) { board.sp = 1 + Math.max(0, queue.length - 1) * 0.35; const e = queue.shift(); try { await play(e); } catch (x) { if (x !== stopped) console.error(x); break; } } board.sp = 1; busy = false; if (queue.length) pump(); }
-function reset() { session++; board.raeum?.(); queue = []; inMini = false; ui.noTouch(); ui.auf(); ui.tafel?.weg(); ui.tafel = null; board.fx.tw = []; board.sp = 1; busy = false; }
+function reset() { session++; board.raeum?.(); eng.klebt = null; board.fx.zeit = 1; board.scene.children.filter((o) => o.userData.tod).forEach((o) => board.scene.remove(o)); queue = []; inMini = false; ui.noTouch(); ui.auf(); ui.tafel?.weg(); ui.tafel = null; board.fx.tw = []; board.sp = 1; busy = false; }
 function showLobby() { if (scene !== 'board' || (!['lobby', 'edit'].includes(board.camMode) && G)) { scene = 'board'; arena.clear(); arena.last = null; board.fx.wipe(); Object.values(board.tok).forEach((k) => (k.lob = null)); ui.ed = null; board.camMode = 'lobby'; board.keepCheer = null; } audio.mood = 'title'; setDoom(board.scene, 0); board.lobby(G); if (board.camMode !== 'edit') { board.camMode = 'lobby'; board.tags(true); } ui.S = G; ui.lobby(G, { host: role === 'host', code, netErr }); ui.root.classList.remove('ctl'); }
 const clientH = {
   msg(m) {

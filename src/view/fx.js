@@ -17,7 +17,7 @@ const CAP = { blood: 700, tear: 260, spark: 90, confetti: 220, smoke: 80, bone: 
 const bumpTex = (img) => { const W = 256, c = document.createElement('canvas'); c.width = c.height = W; const g = c.getContext('2d', { willReadFrequently: true }); g.filter = 'blur(5px)'; g.drawImage(img, 0, 0); const a = g.getImageData(0, 0, W, W).data, d = g.createImageData(W, W), h = (x, y) => a[(((y + W) % W) * W + ((x + W) % W)) * 4 + 3] / 255; for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4, nx = (h(x - 1, y) - h(x + 1, y)) * 4, ny = (h(x, y + 1) - h(x, y - 1)) * 4, l = Math.hypot(nx, ny, 1); d.data[i] = (nx / l * 0.5 + 0.5) * 255; d.data[i + 1] = (ny / l * 0.5 + 0.5) * 255; d.data[i + 2] = (1 / l * 0.5 + 0.5) * 255; d.data[i + 3] = 255; } g.filter = 'none'; g.putImageData(d, 0, 0); const t = new THREE.CanvasTexture(c); return t; };
 export class FX {
   constructor(scene, ground, eng) {
-    this.scene = scene; this.ground = ground; this.eng = eng; this.level = 2; this.P = {}; this.lim = []; this.tw = [];
+    this.scene = scene; this.ground = ground; this.eng = eng; this.level = 2; this.P = {}; this.lim = []; this.tw = []; this.zeit = 1;
     // Lichter bleiben immer in der Szene, sonst müssten alle Materialien neu berechnet werden
     this.light = new THREE.PointLight('#ff9a4a', 0, 24); scene.add(this.light);
     for (const k in shapes) {
@@ -53,6 +53,7 @@ export class FX {
   boom(x, y, z, s = 1) { this.spawn('smoke', 14, x, y, z, { v: 4.5 * s, up: 4, grav: -0.5, life: 0.9, s: 1.6 * s, col: ['#ffb347', '#ff7a2e', '#5b4560', '#3a2a3f'] }); this.spawn('spark', 34, x, y, z, { v: 8 * s, up: 9, life: 0.9 }); this.spawn('rock', 14, x, y, z, { v: 5, up: 8, life: 2 }); this.eng.shake(0.6 * s); const l = this.light; l.position.set(x, y + 1, z); this.tw.push({ t: 0, d: 0.35, f: (k) => { l.intensity = 160 * s * (1 - k); } }); }
   tween(d, f, e) { return new Promise((ok) => this.tw.push({ t: 0, d, f, e: () => { e?.(); ok(); } })); }
   update(dt) {
+    dt *= this.zeit; // Zeitlupe bei grossen Toden
     for (const t of [...this.tw]) { t.t += dt; const k = Math.min(1, t.t / t.d); t.f(k); if (k >= 1) { this.tw.splice(this.tw.indexOf(t), 1); t.e?.(); } }
     for (const k in this.P) {
       const { m, a } = this.P[k], drag = k === 'feather' || k === 'confetti' ? 1.6 : k === 'smoke' ? 3 : 0.2;

@@ -55,7 +55,7 @@ class Einsam extends Runde {
 /** Rechenaufgabe Nummer n: Text, vier Antworten, Stelle der richtigen */
 export const aufgabe = (seed, n) => {
   const h = (k) => hash(seed + n * 53 + k * 11), z = (k, a, b) => a + floor(h(k) * (b - a + 1)), a4 = n < 4 ? 0 : n < 10 ? 1 : 2, t = floor(h(0) * (a4 ? 5 : 3)); let s, w;
-  if (t === 0) { const a = z(1, 6, 20 + a4 * 25), b = z(2, 4, 15 + a4 * 25); s = `${a} + ${b}`; w = a + b; } else if (t === 1) { const a = z(1, 18, 40 + a4 * 40), b = z(2, 3, 16 + a4 * 12); s = `${a} − ${b}`; w = a - b; } else if (t === 2) { const a = z(1, 3, 9), b = z(2, 3, 9 + a4 * 2); s = `${a} × ${b}`; w = a * b; } else if (t === 3) { const b = z(1, 3, 9), q = z(2, 3, 12); s = `${b * q} ÷ ${b}`; w = q; } else { const a = z(1, 3, 9), b = z(2, 3, 9), c = z(3, 2, 15); s = `${a} × ${b} + ${c}`; w = a * b + c; }
+  if (t === 0) { const a = z(1, 6, 20 + a4 * 25), b = z(2, 4, 15 + a4 * 25); s = `${a} + ${b}`; w = a + b; } else if (t === 1) { const a = z(1, 18, 40 + a4 * 40), b = z(2, 3, Math.min(a - 2, 16 + a4 * 12)); s = `${a} − ${b}`; w = a - b; } else if (t === 2) { const a = z(1, 3, 9), b = z(2, 3, 9 + a4 * 2); s = `${a} × ${b}`; w = a * b; } else if (t === 3) { const b = z(1, 3, 9), q = z(2, 3, 12); s = `${b * q} ÷ ${b}`; w = q; } else { const a = z(1, 3, 9), b = z(2, 3, 9), c = z(3, 2, 15); s = `${a} × ${b} + ${c}`; w = a * b + c; }
   const o = [w]; for (let k = 5; o.length < 4 && k < 40; k++) { const d = [1, 2, 10, 3, 5, 9][floor(h(k) * 6)] * (h(k + 50) < 0.5 ? -1 : 1), v = w + d; if (v > 0 && !o.includes(v)) o.push(v); } const r = floor(h(99) * 4); [o[0], o[r]] = [o[r], o[0]]; return { t: s, o, r };
 };
 export const TINTE = [['ROT', '#e2330f'], ['BLAU', '#3f8fd8'], ['GRÜN', '#4fae5a'], ['GELB', '#f2c21c'], ['LILA', '#a45ad8'], ['WEISS', '#ffffff']];
@@ -111,7 +111,7 @@ class Bluff extends Runde {
 
 // ---------- Zensur: erklären, ohne die verbotenen Wörter zu sagen ----------
 /** s: 2 Vorspiel, 0 erklären, 1 Zwischenstand. e erklärt, z zensiert, c ist die Karte. Texte laufen als Ereignisse */
-export const verboten = (c, t) => { const k = norm(t), [w, V] = ZENSUR[c]; return [w, ...V].find((x) => { const n = norm(x); return n.length > 2 ? k.includes(n) : t.toLowerCase().split(/[^a-zäöüéè]+/).includes(x.toLowerCase()); }) || ''; };
+export const verboten = (c, t) => { const W = t.split(/[^\p{L}]+/u).map(norm).filter(Boolean), [w, V] = ZENSUR[c]; return [w, ...V].find((x) => { const n = norm(x); return W.some((k) => (n.length < 3 ? k === n : k.startsWith(n) || k.indexOf(n) >= 4)); }) || ''; };
 class Zensur extends Sim {
   pts = true; get N() { return clamp(this.P.length, 2, 4); } get D() { return this.P.length > 3 ? 42 : 50; } maxT() { return 400; } done() { return this.n >= this.N; }
   init() { platz(this.P); this.L = mix(ZENSUR.keys(), this.rnd); this.k = -1; this.O = mix(this.P, this.rnd).map((p) => p.i); this.n = -1; this.next(); }
