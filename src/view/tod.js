@@ -41,6 +41,7 @@ const ART = {
 };
 /** Welche Todesarten zu einer Ursache passen */
 const ZU = {
+  bettler: ['halb', 'drama', 'innereien'], absturz: ['platt', 'drama'], lukas: ['platt'], achterbahn: ['kopflos', 'halb'], kuh: ['platt'], lawine: ['platt', 'drama'], zins: ['innereien'],
   sonde: ['luft', 'innereien'], kaktus: ['spiess', 'luft'], gebiss: ['kopflos', 'halb', 'innereien'],
   rakete: ['boom'], dynamit: ['boom'], cannon: ['boom', 'platt'], blitz: ['strom'], feuer: ['asche'], lava: ['asche'], schatz: ['asche'], saege: ['halb', 'kopflos'], beil: ['kopflos'], trap: ['spiess'], falle: ['halb', 'spiess'], dreizack: ['spiess', 'kopflos'], klavier: ['platt'], hammer: ['platt'], auto: ['platt', 'halb'], gift: ['schleim'], voodoo: ['drama', 'luft', 'strom'], niere: ['innereien'], pakt: ['innereien', 'asche'], hand: ['innereien', 'halb'], loch: ['platt', 'drama'], riss: ['platt'], bump: ['drama', 'luft'], miete: ['drama', 'innereien', 'luft'], event: ['drama', 'innereien', 'luft'], rad: ['kopflos', 'luft', 'drama'],
   fall: ['sturz'], burn: ['asche', 'strom'], flach: ['platt'], saw: ['halb', 'kopflos'], squash: ['platt'], shot: ['luft', 'innereien', 'kopflos'], mix: ['wolf'], schluck: ['rest'], boom: ['boom', 'boom', 'schleim'],

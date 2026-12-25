@@ -1,8 +1,8 @@
 // Spielleitung: läuft nur auf dem Gerät, das den Raum eröffnet hat, und entscheidet alles.
-import { RULES as Q, ITEMS, ITEM_POOL, SHOPS, RAD, WONDERS, FATES, MINIS, line, ORDEN, obituary, BOTNAMES, PCOL, TEAMS } from './data.js';
+import { RULES as Q, ITEMS, ITEM_POOL, SHOPS, RAD, WONDERS, FATES, MINIS, line, ORDEN, obituary, WAFFEN, BOTNAMES, PCOL, TEAMS } from './data.js';
 import { cleanLook, randomLook } from './look.js';
 import { ALL } from './emotes.js'; import { cleanChat } from './data.js';
-import { NODES, START, HEAVEN, HELL, LANDING, STAR_SPOTS, CANNONS, PREV, dist, isleOf, trapKind } from './board.js';
+import { NODES, ISLES, BRIDGES, START, HEAVEN, HELL, LANDING, STAR_SPOTS, CANNONS, PREV, dist, isleOf, trapKind, lade, grund, wandeln, setzeWelt } from './board.js'; import { KARTEN, KARTEN_IDS } from './maps.js';
 import { SIMS, choices, lots } from './sims.js';
 
 const rnd = Math.random, pick = (a) => a[Math.floor(rnd() * a.length)];
@@ -15,7 +15,7 @@ export class Host {
   constructor(io) {
     this.io = io; this.asks = new Map(); this.askN = 0; this.inputs = {}; this.sim = null; this.run = 0; this.last = []; this.lastMode = null; this.bossN = {};
     // people = echte Personen und Bots, players = Einheiten auf dem Spielfeld (eine Person oder ein Team)
-    this.G = { phase: 'lobby', mode: 'online', opts: { rounds: 32, blood: 2, bonus: true, teams: false }, people: [], players: [], round: 0, order: [], turn: null, actor: null, star: -1, traps: [], loot: [], drops: [], graves: [], own: {}, final: false };
+    this.G = { phase: 'lobby', mode: 'online', opts: { rounds: 32, blood: 2, bonus: true, teams: false, map: 'treppe' }, people: [], players: [], round: 0, order: [], turn: null, actor: null, star: -1, traps: [], loot: [], drops: [], graves: [], own: {}, final: false };
   }
   // ---------- Lobby ----------
   P(id) { return this.G.players.find((p) => p.id === id); }
@@ -76,10 +76,13 @@ export class Host {
   komm(key, n, m = '', chance = 0.4, gap = 5) { if (rnd() > chance || (this.em || 0) - (this.kAt || -9) < gap) return; this.kAt = this.em; const x = { t: 'komm', text: line(key, n, m) }; this.io.cast(x); this.io.komm?.(x); }
   /** Zählt für die Bonussterne am Schluss mit */
   z(p, k, d = 1) { if (p?.st && d) p.st[k] = Math.round(((p.st[k] || 0) + d) * 10) / 10; }
+  /** Nur für Tests: Karte ohne Partie laden */
+  karte(id) { const G = this.G; G.map = id; G.welt = grund(id); lade(id, G.welt); }
   async start() {
     const G = this.G; const r = ++this.run;
     this.units();
-    Object.assign(G, { phase: 'board', round: 0, traps: [], loot: [], drops: [], graves: [], own: {}, final: false, turn: null, star: pick(STAR_SPOTS.slice(1)) });
+    G.map = KARTEN[G.opts.map] ? G.opts.map : pick(KARTEN_IDS); G.welt = grund(G.map); lade(G.map, G.welt);
+    Object.assign(G, { phase: 'board', round: 0, bettler: null, traps: [], loot: [], drops: [], graves: [], own: {}, final: false, turn: null, star: pick(STAR_SPOTS.slice(1)) });
     try { await this.game(); } catch (e) { if (e !== STOP) throw e; } finally { if (r === this.run) this.sim = null; }
   }
   toLobby() {
@@ -94,8 +97,9 @@ export class Host {
     await this.emit({ t: 'order', rolls });
     for (G.round = 1; G.round <= G.opts.rounds; G.round++) {
       G.final = G.opts.rounds > 3 && G.round > G.opts.rounds - 2;
-      G.phase = 'board'; this.refill(); G.players.forEach((p) => (p.evil = false));
+      G.phase = 'board'; this.refill(); this.wandern(); G.players.forEach((p) => (p.evil = false));
       await this.emit({ t: 'round', final: G.final && G.round === G.opts.rounds - 1, text: line('final', '') }); if (!(G.final && G.round === G.opts.rounds - 1) && G.round > 1) this.komm('round', '', '', 0.8, 0);
+      if (G.welt && G.round > 1 && (G.round - 1) % (G.opts.rounds < 12 ? 2 : 3) === 0) await this.wandel();
       for (const id of [...G.order]) await this.turn(this.P(id));
       G.turn = G.actor = null; const fair = G.players.filter((p) => !p.evil && p.moral < 3); if (fair.length) { fair.forEach((p) => p.moral++); await this.emit({ t: 'fair', ids: fair.map((p) => p.id) }); }
       await this.mini();
@@ -103,7 +107,7 @@ export class Host {
     await this.finish();
   }
   /** Items, die offen auf dem Brett liegen */
-  refill() { const G = this.G; for (let t = 0; G.drops.length < Q.drops && t < 60; t++) { const lv = G.drops.filter((d) => NODES[d.n].lv === 0).length < 3 ? 0 : pick([1, -1]), n = pick(NODES.filter((x) => x.lv === lv && ['coin', 'loss', 'gold', 'schatz', 'lava', 'riss', 'loch', 'trap', 'event', 'heart', 'spende', 'steuer'].includes(x.type))).i; if (n !== G.star && ![...G.drops, ...G.traps, ...G.loot].some((d) => d.n === n)) G.drops.push({ n, it: pick(ITEM_POOL) }); } }
+  refill() { const G = this.G; for (let t = 0; G.drops.length < Q.drops && t < 60; t++) { const lv = G.drops.filter((d) => NODES[d.n].lv === 0).length < 3 ? 0 : pick([1, -1]), n = pick(NODES.filter((x) => x.lv === lv && ['coin', 'loss', 'gold', 'schatz', 'lava', 'riss', 'loch', 'trap', 'event', 'heart', 'spende', 'steuer'].includes(x.type))).i; if (n !== G.star && dist(START, n) < 99 && ![...G.drops, ...G.traps, ...G.loot].some((d) => d.n === n)) G.drops.push({ n, it: pick(ITEM_POOL) }); } }
   async turn(p) {
     const G = this.G; G.turn = p.id; G.actor = this.who(p).id; p.dead = false; p.tarn = false; this.z(p, NODES[p.pos].lv < 0 ? 'hoelle' : NODES[p.pos].lv > 0 ? 'himmel' : 'erde');
     await this.emit({ t: 'turn', p: p.id, text: line('turn', p.team ? this.who(p).name : p.name) }); if (p.coins < 3) this.komm('arm', p.name, '', 0.35, 2); else if (p.coins > 38) this.komm('reich', p.name, '', 0.35, 2);
@@ -113,8 +117,9 @@ export class Host {
     for (let used = 0; ;) {
       const opts = [{ id: 'roll', label: 'Würfeln', icon: 'dice' }];
       if (used < Q.itemsPerTurn) p.items.forEach((it, i) => opts.push({ id: 'i' + i, item: it, label: ITEMS[it].name, sub: ITEMS[it].txt, icon: it, dis: !this.usable(p, it) }));
+      const W = this.kanone(p); if (W) opts.push({ id: 'waffe', label: W.name, sub: W.txt, icon: W.id, cost: Q.waffe, dis: p.coins < Q.waffe || (W.target && !G.players.some((q) => q !== p && !q.tarn)) });
       const a = await this.ask([p], 'main', 'Du bist dran', opts, 60);
-      if (a === 'roll') break;
+      if (a === 'roll') break; if (a === 'waffe') { if (await this.feuer(p, W)) return; continue; }
       const it = p.items[+a.slice(1)];
       if (it && await this.useItem(p, it, mod)) used++;
       if (p.dead) return;
@@ -151,6 +156,7 @@ export class Host {
       if (mod.saw) for (const q of G.players) if (q !== p && q.pos === to) { await this.emit({ t: 'sawhit', p: p.id, q: q.id }); await this.hurt(q, 5, 'saege', p); }
       const tr = G.traps.find((x) => x.n === to && x.by !== p.id);
       if (tr) { G.traps = G.traps.filter((x) => x !== tr); this.z(p, 'fallen'); await this.emit({ t: 'snap!', p: p.id }); await this.hurt(p, 5, 'falle', this.P(tr.by)); return; }
+      if (to === G.bettler) { await this.betteln(p); if (p.dead) return; }
       if (to === G.star) await this.starOffer(p);
       if (NODES[to].type === 'start') { await this.coins(p, 5, 'Grundeinkommen'); await this.heal(p, 3); }
       if (NODES[to].type === 'shop') await this.shop(p);
@@ -187,7 +193,38 @@ export class Host {
     else if (type === 'beil') { const hit = rnd() < 0.5; await F({ hit }); if (hit) await this.hurt(p, 7, 'beil'); else await this.coins(p, 8, 'Nerven aus Stahl'); }
     else if (type === 'rad') await this.wheel(p);
     else if (type === 'pakt') await this.pact(p);
+    else if (type === 'hebel') { await F(); await this.wandel(p); }
+    else if (type === 'waffe') { await F(); await this.coins(p, 5, 'Alte Patronenhülsen'); }
     else if (type === 'wette') await this.bet(p);
+  }
+  /** Die Superwaffe, neben der jemand gerade steht */
+  kanone(p) { const W = WAFFEN[this.G.map]?.[NODES[p.pos].lv]; return W && !NODES[p.pos].bridge && NODES.some((n) => n.type === 'waffe' && n.isle === NODES[p.pos].isle) ? W : null; }
+  async feuer(p, W) {
+    const G = this.G; let q = null; if (W.target) { const L = G.players.filter((o) => o !== p && !o.tarn), a = await this.ask([p], 'target', `${W.name}: Wen trifft es?`, [...L.map((o) => ({ id: o.id, who: o.id, label: o.name, sub: `${o.hp} Leben, ${o.coins} Münzen, ${o.stars} ${o.stars === 1 ? 'Stern' : 'Sterne'}`, icon: W.id })), { id: 'no', label: 'Zurück', icon: 'arrow' }]); q = this.P(a); if (!q || q === p) return false; }
+    p.coins -= Q.waffe; this.z(p, 'waffen'); this.z(p, 'verlust', Q.waffe); const A = G.players.filter((o) => o !== p), ids = (l) => l.map((o) => o.id), show = (x = {}) => this.emit({ t: 'waffe', w: W.id, p: p.id, q: q?.id, ...x });
+    if (W.id === 'disko') { let c = 0; const it = {}; for (const o of A) { const x = Math.min(8, o.coins); o.coins -= x; c += x; this.z(o, 'verlust', x); o.skip = true; if (o.items.length && p.items.length < Q.maxItems) { const k = pick(o.items); o.items.splice(o.items.indexOf(k), 1); p.items.push(k); it[o.id] = k; } } p.coins += c; this.z(p, 'gewinn', c); await show({ hits: ids(A), c, it }); }
+    if (W.id === 'lukas') { const st = q.stars > 0; if (st) { q.stars--; p.stars++; } q.armor = false; q.voodoo = null; q.engel = false; await show({ st }); await this.hurt(q, 99, 'lukas', p); }
+    if (W.id === 'achterbahn') { const P0 = A.map((o) => o.pos), v = A.length > 1 ? P0.map((_, i) => P0[(i + 1) % P0.length]) : [pick(NODES.filter((n) => !n.bridge && dist(START, n.i) < 99 && n.i !== G.star)).i]; A.forEach((o, i) => (o.pos = v[i])); await show({ hits: ids(A), von: P0 }); for (const o of A) await this.hurt(o, 5, 'achterbahn', p); }
+    if (W.id === 'kuhkatapult') { A.forEach((o) => (o.armor = false)); await show({ hits: ids(A) }); for (const o of A) await this.hurt(o, 6, 'kuh', p); }
+    if (W.id === 'lawine') { const L = A.filter((o) => NODES[o.pos].lv === 0); let c = 0; for (const o of L) { const x = Math.min(10, o.coins); o.coins -= x; c += x; o.skip = true; this.z(o, 'verlust', x); } p.coins += c; this.z(p, 'gewinn', c); await show({ hits: ids(L), c }); for (const o of L) await this.hurt(o, 4, 'lawine', p); }
+    if (W.id === 'zins') { let c = 0; const arm = []; for (const o of A) { const x = Math.ceil(o.coins / 2); if (x < 2) arm.push(o); o.coins -= x; c += x; this.z(o, 'verlust', x); } p.coins += c; this.z(p, 'gewinn', c); await show({ hits: ids(A), c }); for (const o of arm) await this.hurt(o, 4, 'zins', p); }
+    return true;
+  }
+  /** Die Karte verändert sich: nach einigen Runden von selbst oder weil jemand am Hebel gezogen hat */
+  async wandel(by = null) {
+    const G = this.G, K = KARTEN[G.map]; if (!K?.ringe) return; const lv = by ? NODES[by.pos].lv : 0, ring = by ? { 1: 'h', 0: 'e', '-1': 'd' }[lv] : pick(['e', 'e', 'e', 'h', 'd']), alt = BRIDGES.map((b) => ({ ...b })), neu = wandeln(G.welt, ring, K.art, rnd);
+    const drauf = G.players.filter((p) => NODES[p.pos].bridge); G.welt = neu; setzeWelt(neu);
+    // Wer in der Seilbahn sitzt, fährt mit. Auch was dort liegt, zieht um
+    const um = {}; const weg = alt.find((b) => b.seil !== undefined && !b.zu), jetzt = BRIDGES.find((b) => b.seil !== undefined && !b.zu); if (weg && jetzt) weg.n.slice(1, -1).forEach((n, i) => (um[n] = jetzt.n[i + 1])); for (const p of G.players) p.pos = um[p.pos] ?? p.pos; for (const L of [G.traps, G.loot, G.drops, G.graves]) L.forEach((x) => (x.n = um[x.n] ?? x.n)); if (G.bettler !== null) G.bettler = um[G.bettler] ?? G.bettler;
+    await this.emit({ t: 'welt', art: K.art, ring, by: by?.id || null }); for (const p of drauf) await this.hurt(p, 2, 'absturz', by && by !== p ? by : null);
+  }
+  /** Der Bettler steht jede Runde woanders auf der Erde */
+  wandern() { const G = this.G, L = NODES.filter((n) => n.lv === 0 && !n.bridge && !['start', 'shop', 'hebel', 'waffe', 'lift', 'loch', 'cannon'].includes(n.type) && n.i !== G.star && n.i !== G.bettler && !G.players.some((p) => p.pos === n.i) && !G.drops.some((d) => d.n === n.i)); if (L.length) G.bettler = pick(L).i; }
+  async betteln(p) {
+    this.z(p, 'bettler'); await this.emit({ t: 'bettler', p: p.id, how: 'frag', n: p.pos });
+    const a = await this.ask([p], 'bettel', '«Hast du einen Ewro?»', [{ id: 'y', label: 'Ja', sub: `Kostet ${Q.ewro} Münzen und bringt 1 Moral.`, icon: 'coin', dis: p.coins < Q.ewro }, { id: 'n', label: 'Nein', sub: 'Er nimmt so etwas persönlich.', icon: 'horn' }], 20);
+    if (a === 'y') { p.coins -= Q.ewro; this.z(p, 'verlust', Q.ewro); await this.emit({ t: 'bettler', p: p.id, how: 'ja', n: p.pos, c: Q.ewro }); await this.moral(p, 1); }
+    else { await this.emit({ t: 'bettler', p: p.id, how: 'nein', n: p.pos }); await this.hurt(p, 1, 'bettler'); }
   }
   /** Wechsel zwischen den Ebenen */
   /** Bauland: kaufen, besuchen oder Miete zahlen */
@@ -425,11 +462,11 @@ export class Host {
     if (a.kind === 'main') {
       if (lazy) return 'roll';
       const no = { koffer: p.hp > 4, kuchen: p.hp > 5, klavier: lead, sarg: lead, express: p.coins < Q.starPrice, umzug: dist(p.pos, G.star) < 8, ablass: p.moral > 3, testament: p.moral > 2, kaktus: p.hp < 4, schnauz: !lead && rnd() < 0.5, blitz: kind && rnd() < 0.5, bankraub: lead, dieb: false };
-      const use = o.filter((x) => x.item && !x.dis && !no[x.item]);
+      if (o.some((x) => x.id === 'waffe' && !x.dis) && rnd() < (p.coins > 55 ? 0.8 : 0.5)) return 'waffe'; const use = o.filter((x) => x.item && !x.dis && !no[x.item]);
       return use.length && rnd() < 0.55 ? pick(use).id : 'roll';
     }
     if (a.kind === 'branch') { const rich = p.coins >= Q.starPrice - 6; return rich || rnd() < 0.55 ? [...o].sort((x, y) => dist(x.node, G.star) - dist(y.node, G.star))[0].id : pick(o).id; }
-    if (a.kind === 'star') return 'y';
+    if (a.kind === 'star') return 'y'; if (a.kind === 'bettel') return !o[0].dis && !lazy && rnd() < (p.moral < 0 ? 0.75 : 0.55) ? 'y' : 'n';
     if (a.kind === 'bump') return !lazy && rnd() < (kind ? 0.4 : 0.8) ? 'y' : 'n';
     if (a.kind === 'land') return !lazy && p.coins >= Q.land + (p.coins >= Q.starPrice && p.coins < Q.starPrice + Q.land ? 99 : 2) && rnd() < 0.75 ? 'y' : 'n';
     if (a.kind === 'spende') return !lazy && !o[0].dis && (p.moral < 0 || rnd() < 0.4) ? 'y' : 'n';

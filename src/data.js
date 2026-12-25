@@ -1,10 +1,23 @@
 // Alle Texte, Figuren, Items und Zahlen des Spiels. Hier lässt sich am einfachsten schrauben.
 /** Rundenzahl, Name, Spruch in der Lobby */
 export const LAENGEN = [[8, 'Schnellschuss', 'Kurz und schmerzhaft.'], [16, 'Halbe', 'Reicht für ein paar Tote und ein Bier.'], [32, 'Standard', 'Ein ganz normaler Abend im Jenseits.'], [48, 'Gutdiese', 'Sagt vorher jemandem, wo ihr seid.'], [64, 'Goon-Sesh', 'Vorräte, Windeln und Testament bereitlegen.']];
+/** Superwaffen der neuen Karten, eine je Ebene. target: ein Opfer aussuchen */
+export const WAFFEN = {
+  rummel: {
+    1: { id: 'disko', name: 'Jüngste Diskokugel', txt: 'Alle anderen müssen tanzen: Jede Person verliert 8 Münzen und ein Item an dich und setzt einen Zug aus.' },
+    0: { id: 'lukas', name: 'Hau den Lukas XXL', txt: 'Ein Opfer wird ungespitzt in den Boden gehauen. Sofort tot, und ein Stern fliegt zu dir.', target: true },
+    '-1': { id: 'achterbahn', name: 'Höllenachterbahn', txt: 'Alle anderen fahren mit, ohne Bügel: 5 Schaden, danach liegen alle am falschen Ort.' },
+  },
+  alptraum: {
+    1: { id: 'kuhkatapult', name: 'Kuhkatapult', txt: 'Es regnet Kühe auf alle anderen: 6 Schaden. Gegen 700 Kilo hilft keine Rüstung.' },
+    0: { id: 'lawine', name: 'Lawinenkanone', txt: 'Begräbt alle anderen auf der Erde: 4 Schaden, ein Zug aussetzen, und je 10 Münzen rollen zu dir.' },
+    '-1': { id: 'zins', name: 'Negativzins-Maschine', txt: 'Alle anderen verlieren die Hälfte ihrer Münzen an dich. Wer pleite ist, zahlt mit 4 Leben.' },
+  },
+};
 export const RULES = {
   maxHp: 8, startCoins: 10, starPrice: 20, coin: 3, loss: 3, heart: 3, trap: 4, bump: 4,
   deathShare: 0.4, maxItems: 5, itemsPerTurn: 2, drops: 6, moralMax: 10, die: 10, minPlayers: 2, maxPlayers: 16, soloMax: 8,
-  rewards: [10, 7, 5, 4, 3, 2, 1, 1], miniItems: [2, 1], land: 10,
+  rewards: [10, 7, 5, 4, 3, 2, 1, 1], miniItems: [2, 1], land: 10, waffe: 40, ewro: 5,
 };
 
 export const BOTNAMES = ['Horst', 'Gudrun', 'Detlef', 'Chantal', 'Uschi', 'Ronny', 'Heidi', 'Kevin', 'Waltraud', 'Günther', 'Trudi', 'Ruedi', 'Jacqueline', 'Bruno', 'Hedwig', 'Marcel', 'Ursula'];
@@ -89,6 +102,8 @@ export const SPACES = {
   wette:  { name: 'Teufelswette', col: '#1f1a2b', txt: 'Setz Münzen. Doppelt oder nichts.' },
   steuer: { name: 'Seelensteuer', col: '#5c6470', txt: 'Du verlierst 30 % deiner Münzen.' },
   beil:   { name: 'Fallbeil', col: '#8d99a8', txt: 'Fifty-fifty: 7 Schaden oder 8 Münzen.' },
+  hebel:  { name: 'Roter Hebel', col: '#d8231a', txt: 'Du ziehst natürlich trotzdem daran: Inseln wechseln den Platz, Wege gehen auf und zu. Wer auf einer Brücke steht, verliert 2 Leben.' },
+  waffe:  { name: 'Superwaffe', col: '#3a3f4a', txt: 'Auf dieser Insel steht eine Superwaffe. Bedienen kostet 40 Münzen und deinen Zug. Wer genau hier landet, findet 5 Münzen.' },
 };
 /** Felder auf dem Glücksrad */
 export const RAD = [{ t: '+15 Münzen', c: 15 }, { t: '−4 Leben', h: -4 }, { t: '2 Items', i: 2 }, { t: 'Halbe Münzen', half: 1 }, { t: '+8 Münzen', c: 8 }, { t: '−7 Leben', h: -7 }, { t: 'Himmelfahrt', up: 1 }, { t: '+6 Leben', h: 6 }];

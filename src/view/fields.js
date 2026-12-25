@@ -51,6 +51,8 @@ const TRAPS = {
 const toward = async (V, T, m, from, to, h = 3, d = 0.5) => { m.position.copy(from); V.scene.add(m); await T.tw(d, (t) => { m.position.lerpVectors(from, to, ease(t)); m.position.y += Math.sin(t * Math.PI) * h; m.rotation.y += 0.25; }); V.scene.remove(m); };
 const chest = (k) => k.a.position.clone().add(v3(0, 1, 0));
 const FIELD = {
+  async hebel(V, k, n, T) { const h = V.prop[n.i]?.hebel; V.focus(k.a.position, 0.8, 6); T.ui.bubble(() => k.a.position.clone().add(v3(0, 2.5, 0)), pick(['Was macht der hier?', 'Nur ganz kurz.', 'Steht ja nur «Nicht ziehen».', 'Ups.', 'Ich bin sicher, der ist nur Deko.'])); await T.wait(900); T.S('quietsch'); k.a.actT = 0.25; if (h) await T.tw(0.5, (t) => (h.rotation.z = -0.7 + ease(t) * 1.4)); T.S('clang'); T.S('sirene'); T.light(n.x, n.y + 2, n.z, '#ff2a1a', 200, 0.8); V.eng.shake(0.4); await T.wait(500); if (h) T.tw(1.2, (t) => (h.rotation.z = 0.7 - t * 1.4)); },
+  async waffe(V, k, n, T) { T.S('klirr'); T.ui.pop(V.world(k.id), 'Munition', 'item', 'dynamit'); T.X.spawn('spark', 12, n.x, n.y + 0.8, n.z, { v: 3, up: 4, life: 0.5 }); await T.wait(500); },
   async coin(V, k, n, T) { V.float.take(n.i); T.S('jump'); const m = model('coin'); m.scale.setScalar(0.5); await toward(V, T, m, v3(n.x, n.y + 0.3, n.z), v3(n.x, n.y + 2.2, n.z), 0.8, 0.32); T.X.spawn('coin', 5, n.x, n.y + 2.2, n.z, { v: 1.4, up: 3 }); },
   async loss(V, k, n, T) { const h = T.add(hands('#e0304a'), n.x, n.y - 1.7, n.z, 0.9); T.S('grab'); await T.tw(0.3, (t) => (h.position.y = n.y - 1.7 + out(t) * 1.6)); k.a.hitT = 0.3; T.X.spawn('coin', 7, n.x, n.y + 1, n.z, { v: 2, up: 4 }); T.tw(0.4, (t) => (h.position.y = n.y - 0.1 - t * 1.8)).then(() => T.rm(h)); await T.wait(150); },
   /** Bauland: kaufen, heimkommen oder Miete zahlen */

@@ -57,3 +57,4 @@
 .sub.spat{animation:spat .4s backwards}@keyframes spat{from{opacity:0}}.rk li{animation-timing-function:cubic-bezier(.2,1.5,.4,1)}.rk li:first-child{animation-name:rk1;animation-duration:.6s}@keyframes rk1{0%{transform:scale(1.7);opacity:0;filter:brightness(2.4)}60%{transform:scale(.97);opacity:1}}
 .tf.bang .an button,.tf.bang .rg,.tf.bang .lr{animation:bang .3s ease-in-out infinite alternate}.tf.bang .an button:nth-child(2n){animation-delay:-.15s}@keyframes bang{from{transform:scale(1);filter:brightness(.78)}to{transform:scale(1.018);filter:brightness(1.16)}}
 @media (prefers-reduced-motion:reduce){.tf.bang *{animation:none!important}}
+.seg.karten{display:grid;grid-template-columns:1fr 1fr}
