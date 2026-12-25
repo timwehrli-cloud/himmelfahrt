@@ -95,5 +95,5 @@ export function cleanLook(l = {}) {
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 export function randomLook(wild = Math.random() < 0.6) {
   if (!wild) return { ...pick(PRESETS)[2] };
-  const o = { b: pick(Object.keys(BODIES)), c: Math.random() < 0.5 ? '' : pick(COLORS) }; for (const k in PARTS) o[k] = pick(PARTS[k].list)[0]; const r = (a, b) => a + (b - a) * (Math.random() + Math.random()) / 2; o.s = r(0.8, 1.2); o.k = r(0.7, 1.45); o.H = r(0.65, 1.8); return cleanLook(o);
+  const o = { b: pick(Object.keys(BODIES).filter((b) => b !== 'kwame' && b !== 'noa')), c: Math.random() < 0.5 ? '' : pick(COLORS) }; for (const k in PARTS) o[k] = pick(PARTS[k].list)[0]; const r = (a, b) => a + (b - a) * (Math.random() + Math.random()) / 2; o.s = r(0.8, 1.2); o.k = r(0.7, 1.45); o.H = r(0.65, 1.8); return cleanLook(o);
 }

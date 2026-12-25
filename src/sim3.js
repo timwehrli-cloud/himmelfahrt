@@ -3,13 +3,13 @@ import { Sim, TAU, angd } from './sim.js'; import { rowPos } from './sim2.js';
 import { QUIZ, SCHAETZ, WAHR, WOERTER, ZWILLINGE } from './fragen.js'; import { LAENDER } from './laender.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), r2 = (v) => Math.round(v * 100) / 100, { sin, cos, abs, hypot, atan2, PI, min, max, floor, round, sqrt } = Math;
 const input = (inp, p) => inp[p.id] || p.b, NIX = { x: 0, y: 0, a: 0, hit: 0 };
-const mix = (a, rnd) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+export const mix = (a, rnd) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 /** Zufall aus einer Zahl, auf allen Geräten gleich */
 export const hash = (n) => { let x = Math.imul(n ^ 0x9e3779b9, 0x85ebca6b); x ^= x >>> 13; x = Math.imul(x, 0xc2b2ae35); x ^= x >>> 16; return (x >>> 0) / 4294967296; };
 
 // ---------- Rundenspiele: fragen, antworten, auflösen ----------
 /** Phasen: 2 Vorspiel, 0 Antworten, 1 Auflösung. Eingaben kommen als i.v */
-class Runde extends Sim {
+export class Runde extends Sim {
   pts = true; get N() { return 6; } get D() { return 9; } get R() { return 3.2; } get V() { return 0; } /** Zappelzeit zwischen letzter Antwort und Auflösung */ get Z() { return 1.2; } maxT() { return 400; } done() { return this.n >= this.N; }
   init() { this.P.forEach((p, i) => { const [x, z] = rowPos(i, this.P.length); Object.assign(p, { x, z, f: 0, v: null, g: 0 }); }); this.n = -1; this.setup?.(); this.next(); }
   next() { if (++this.n >= this.N) return; this.f = this.frage(this.n); this.P.forEach((p) => { p.v = null; p.g = 0; p.at = 0; p.b.at = null; }); this.go(this.V ? 2 : 0, this.V || this.D); if (this.n) this.fx('neu', 0, 0); }
@@ -28,7 +28,7 @@ class Runde extends Sim {
   botInput(id) { const p = this.by(id), b = p.b, o = { ...NIX }; if (this.t < 0 || this.s !== 0 || p.v !== null) return o; b.at ??= this.D * (0.12 + this.rnd() * 0.6); if (this.d - this.tm > b.at) o.v = this.rate(p); return o; }
   rate() { return this.rnd() < 0.5 ? this.f.r : floor(this.rnd() * this.f.o.length); }
 }
-class Quiz extends Runde { get N() { return 7; } get D() { return 13; } frage(n) { this.L ??= mix(QUIZ.keys(), this.rnd); const o = mix([1, 2, 3, 4], this.rnd); return { q: this.L[n], o, r: o.indexOf(1) }; } }
+export class Quiz extends Runde { get N() { return 7; } get D() { return 13; } frage(n) { this.L ??= mix(QUIZ.keys(), this.rnd); const o = mix([1, 2, 3, 4], this.rnd); return { q: this.L[n], o, r: o.indexOf(1) }; } }
 const paar = new Map(); ZWILLINGE.forEach((z) => { const l = z.split(' '); l.forEach((c) => paar.set(c, new Set([...(paar.get(c) || []), ...l]))); });
 const LEICHT = new Set('ch de at fr it es pt gb ie nl be dk no se fi is pl cz hu gr hr ua ru tr cn in jp kr th vn il sa eg ma za ng ke gh ar br ca cl co cu mx pe us uy au nz al ro bg rs jm qa sg my ph id ir iq pk lk et tn dz sn cm gb li mc mt cy lu'.split(' '));
 class Flagge extends Runde {

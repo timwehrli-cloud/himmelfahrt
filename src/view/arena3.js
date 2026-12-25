@@ -5,15 +5,15 @@ import { island } from './engine.js'; import { P, sign, reaper, grinder } from '
 import { rowPos } from '../sim2.js'; import { SPUR, SX, autos, KM, KX, gpos, GX, GZ, GD, GN, GW, GC, gx, steg, DR, darm, RW, RZ, JX, JY, FP, FX as BX, FZ as BZ, fr, hash, WX, WZ } from '../sim3.js';
 import { GOLD, MARB, BONE, INK, IRON, RED, TAU, lavaMat, lavaSea, fires, rays, skull, horns, column, cloud, bowl, spike, crack, hellStage, heavenStage, ghostGeo, ghostMat, Crowd } from './kit.js';
 const O = new THREE.Object3D(), C = new THREE.Color(), V = new THREE.Vector3(), { sin, cos, abs, max, min, hypot, PI, random: R, floor } = Math, now = () => performance.now() / 1000, lp = (a, b, k) => a + (b - a) * k, STEEL = '#cfd6e0';
-const inst = (g, geo, mat, n, sh = true) => { const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; m.castShadow = m.receiveShadow = sh; m.count = 0; g.add(m); return m; };
-const put = (m, i, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) => { O.position.set(x, y, z); O.rotation.set(rx, ry, rz); O.scale.set(sx, sy, sz); O.updateMatrix(); m.setMatrixAt(i, O.matrix); };
+export const inst = (g, geo, mat, n, sh = true) => { const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; m.castShadow = m.receiveShadow = sh; m.count = 0; g.add(m); return m; };
+export const put = (m, i, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) => { O.position.set(x, y, z); O.rotation.set(rx, ry, rz); O.scale.set(sx, sy, sz); O.updateMatrix(); m.setMatrixAt(i, O.matrix); };
 const glow = (c, k = 1.6) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), toneMapped: false }), vert = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, ...o });
 const HELL = { top: '#5a3a3c', top2: '#3a2228', rock: '#5c2a28', rock2: '#2a1214', edge: '#ff5a14' }, HEAV = { top: '#fffaf0', top2: '#f8e4cc', rock: '#fffaf4', rock2: '#d8b4d4', edge: '#ffd25a' };
-const two = (c, n) => n > 8 || (c.eng.portrait && n > 4), breit = (n, p) => (n > 8 || (p && n > 4) ? Math.ceil(n / 2) : n) * 1.15 + 1;
+export const two = (c, n) => n > 8 || (c.eng.portrait && n > 4), breit = (n, p) => (n > 8 || (p && n > 4) ? Math.ceil(n / 2) : n) * 1.15 + 1;
 const amboss = () => { const b = new Build(); b.add(rbox(1.5, 0.34, 0.66, 0.06), '#4a5060', [0, 0.72, 0], [0, 0, 0], 1, 'metal'); b.add(cone(0.3, 0.8, 10), '#4a5060', [1.0, 0.72, 0], [0, 0, -PI / 2], 1, 'metal'); b.add(rbox(0.6, 0.44, 0.46, 0.05), '#3a404e', [0, 0.36, 0], [0, 0, 0], 1, 'metal'); b.add(rbox(1.06, 0.2, 0.66, 0.05), '#4a5060', [0, 0.1, 0], [0, 0, 0], 1, 'metal'); return b.mesh(); };
 
 /** Gemeinsames Fernsehstudio: Pulte in ein bis zwei Reihen, oben Platz für die Tafel. x: eigene Teile je Spiel */
-const studio = (zone, x = {}) => ({ hw: breit, cam: [5.4, 13.4, 0, 4.3], zone, r: 11, noDecor: 1, noRing: 1, gf: () => -0.6, dry: 1, ...x,
+export const studio = (zone, x = {}) => ({ hw: breit, cam: [5.4, 13.4, 0, 4.3], zone, r: 11, noDecor: 1, noRing: 1, gf: () => -0.6, dry: 1, ...x,
   build(c) {
     const n = c.ids.length, h = zone === 'hoelle', b = new Build(), W = max(7, breit(n, c.eng.portrait) + 1.5); this.at = c.ids.map((_, i) => rowPos(i, n, 2.3, 2.9, two(c, n))).map(([X, Z]) => [X, Z < 0 ? (c.eng.portrait ? 2.3 : 1.35) : 0, Z]); this.m = c.ids.map(() => ({ m: null, t: 0 })); this.am = []; this.gl = c.ids.map(() => 0);
     b.add(rbox(W * 2, 0.5, 4.2, 0.1), h ? '#4a3038' : MARB, [0, -0.62, 0.4], [0, 0, 0], 1, h ? 'slab' : 'marble'); if (two(c, n)) b.add(rbox(W * 2 - 0.6, 1.5 + (c.eng.portrait ? 0.95 : 0), 2.6, 0.1), h ? '#5a3a42' : '#f3dfb4', [0, 0.2 + (c.eng.portrait ? 0.475 : 0), -3.0], [0, 0, 0], 1, 'slab'); b.add(rbox(W * 2 + 0.1, 0.12, 0.2, 0.04), GOLD, [0, -0.36, 2.5], [0, 0, 0], 1, 'metal');

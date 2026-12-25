@@ -391,7 +391,7 @@ export class Host {
   /** Zieht Spiel, Modus und Teams. Was gerade dran war, kommt so schnell nicht wieder */
   draw(force, fmode) {
     const G = this.G, all = G.players.flatMap((u) => u.members), un = G.teamsOn ? G.players.length : 0; let C = choices(all.length, un);
-    if (force) C = C.filter(([id, m]) => id === force && (!fmode || m === fmode)); else { const k = Math.min(this.last.length, Math.floor(new Set(C.map((c) => c[0])).size * 0.7)), old = new Set(this.last.slice(-Math.max(0, k))), f = C.filter((c) => !old.has(c[0])); if (f.length) C = f; }
+    if (force) C = C.filter(([id, m]) => id === force && (!fmode || m === fmode)); else { const k = Math.min(this.last.length, Math.floor(new Set(C.map((c) => c[0])).size * 0.7)), old = new Set(this.last.slice(-Math.max(0, k))), f = C.filter((c) => !old.has(c[0])); if (f.length) C = f; if (this.last.slice(-2).filter((k) => MINIS[k]?.panel).length === 2) { const g = C.filter((c) => !MINIS[c[0]].panel); if (g.length) C = g; } }
     const W = { ffa: 4, duo: 2.4, seiten: 1.3, boss: 3 }; if (this.lastMode) W[this.lastMode] *= 0.3; const M = [...new Set(C.map((c) => c[1]))]; let x = rnd() * M.reduce((q, m) => q + W[m], 0), mode = M[0]; for (const m of M) { x -= W[m]; if (x <= 0) { mode = m; break; } }
     const L = C.filter((c) => c[1] === mode), id = L[Math.floor(rnd() * L.length)][0]; this.last.push(id); this.lastMode = mode;
     // Den Boss gibt zuerst, wer es am seltensten war. Dessen Team schaut zu
@@ -407,7 +407,7 @@ export class Host {
     await this.ask(G.people.filter((p) => !p.bot), 'ready', MINIS[id].name, [{ id: 'ok', label: 'Bereit', icon: 'check' }], 25);
     const r = this.run; this.inputs = {};
     await this.emit({ t: 'go', id, ids });
-    const sim = new SIMS[id](ids, rnd, tm, mm); this.acc = 0; this.snapT = 0;
+    const sim = new SIMS[id](ids, rnd, tm, mm); sim.bots?.((k) => !!G.people.find((p) => p.id === k)?.bot); this.acc = 0; this.snapT = 0;
     await new Promise((ok) => { this.simDone = ok; this.sim = sim; });
     if (r !== this.run) throw STOP;
     this.sim = null;
@@ -433,7 +433,7 @@ export class Host {
     this.snapT += dt; if (this.snapT > 1 / 24) { this.snapT = 0; this.io.fast({ t: 'sn', d: snap }); }
     if (s.over) { this.sim = null; this.simDone(); }
   }
-  input(id, i) { const o = this.inputs[id] || (this.inputs[id] = { x: 0, y: 0, a: 0, hit: 0 }); const l = Math.hypot(i.x, i.y); o.x = l > 1 ? i.x / l : +i.x || 0; o.y = l > 1 ? i.y / l : +i.y || 0; o.a = i.a ? 1 : 0; if (i.n !== undefined && i.n !== o.n) { if (o.n !== undefined) o.hit = 1; o.n = i.n; } if (i.q !== o.q) { o.q = i.q; if (typeof i.v === 'number' || (typeof i.v === 'string' && i.v.length < 24)) o.v = i.v; } }
+  input(id, i) { const o = this.inputs[id] || (this.inputs[id] = { x: 0, y: 0, a: 0, hit: 0 }); const l = Math.hypot(i.x, i.y); o.x = l > 1 ? i.x / l : +i.x || 0; o.y = l > 1 ? i.y / l : +i.y || 0; o.a = i.a ? 1 : 0; if (i.n !== undefined && i.n !== o.n) { if (o.n !== undefined) o.hit = 1; o.n = i.n; } if (i.q !== o.q) { o.q = i.q; if (typeof i.v === 'number' || (typeof i.v === 'string' && i.v.length < 48)) o.v = i.v; } }
   // ---------- Fragen an Spieler ----------
   async ask(ps, kind, title, opts, ttl = 40) {
     const r = this.run, per = ps.map((p) => (p.members ? this.who(p) : p)), who = per.map((p) => p.id), id = ++this.askN;

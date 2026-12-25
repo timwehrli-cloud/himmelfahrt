@@ -40,7 +40,9 @@ Die Moral geht von −10 bis +10. Jeder Angriff kostet 2, ein Mord nochmals 2. D
 
 ### Minispiele
 
-Vor jedem Minispiel zieht der Schicksalsautomat das Spiel, den Modus und die Teams. Es gibt 50 Spiele und vier Modi, darunter Quiz, Schätzfragen, Wahr oder falsch, Länder am Umriss erkennen, Flaggen, Wörterraten und eine Operation mit der Pinzette. Die eigene Figur hat einen leuchtenden Rand, einen Ring und einen gelben Pfeil.
+Vor jedem Minispiel zieht der Schicksalsautomat das Spiel, den Modus und die Teams. Es gibt 65 Spiele und vier Modi, darunter Quiz, Schätzfragen, Wahr oder falsch, Länder am Umriss erkennen, Flaggen, Orte auf der Weltkarte, Bilderrätsel, Memory, Abstimmungen, Lügengeschichten und eine Operation mit der Pinzette. Mehr als zwei Rätsel hintereinander zieht er nicht.
+
+Bei «Verbotene Worte» erklärt eine Person laut ein Wort, im selben Raum oder über Discord. Die anderen tippen ihre Lösung oder rufen sie, dann tippt die erklärende Person den Namen an. Eine Person hört als Zensur mit und drückt den Piepser. Ohne Mikrofon lassen sich Tipps auch schreiben. Die Musik wird dabei leiser. Die eigene Figur hat einen leuchtenden Rand, einen Ring und einen gelben Pfeil.
 
 
 - **Jeder gegen jeden**
@@ -98,8 +100,8 @@ Ein Gamepad funktioniert in den Minispielen auch.
 | Animationen der Felder und Fallen | `src/view/fields.js` |
 | Animationen der Items | `src/view/use.js` |
 | Modelle der Items und Symbole | `src/view/items.js`, `items2.js`, `items3.js` und `items4.js` |
-| Regeln der Minispiele | `src/sim.js`, `src/sim2.js` und `src/sim3.js`, Auslosung in `src/sims.js` |
-| Aussehen der Minispiele | `src/view/arena.js`, `arena2.js`, `arena3.js` und `kit.js` |
+| Regeln der Minispiele | `src/sim.js`, `src/sim2.js`, `src/sim3.js` und `src/sim4.js`, Auslosung in `src/sims.js` |
+| Aussehen der Minispiele | `src/view/arena.js`, `arena2.js`, `arena3.js`, `arena4.js` und `kit.js` |
 | Quizfragen, Schätzfragen, Wörter | `src/fragen.js` |
 | Tafeln für Quiz, Wörter, Operation | `src/panel.js` |
 | Sprüche des Todes, Todesanzeigen, Bonussterne | `src/sprueche.js` |

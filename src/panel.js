@@ -1,5 +1,5 @@
 // Tafeln für die Denkspiele: Quiz, Schätzen, Wörter, Operation, Orgel, Disco. Läuft auf dem Bildschirm und auf dem Handy als Controller
-import { QUIZ, SCHAETZ, WAHR } from './fragen.js'; import { LAENDER } from './laender.js'; import { noten, hash } from './sim3.js'; import { snd } from './audio.js';
+import { QUIZ, SCHAETZ, WAHR } from './fragen.js'; import { LAENDER } from './laender.js'; import { noten, hash } from './sim3.js'; import { snd } from './audio.js'; import { KART2, FRAG, tafel2 } from './panel2.js';
 const el = (h) => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstElementChild; }, esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export const zahl = (v) => (Math.abs(v) >= 10000 ? String(Math.round(v)).replace(/\B(?=(\d{3})+$)/g, '’') : String(Math.round(v * 10) / 10).replace('.', ',').replace('-', '−'));
 const COL = ['#e2330f', '#e9b949', '#3f8fd8', '#4fae5a'], AUA = ['Aua!', 'He!', 'Das war mein Nerv!', 'Haben Sie das studiert?', 'Ich will zu Mama!', 'Das kitzelt nicht!', 'Ist das steril?', 'Autsch!', 'Ich habe Zusatzversicherung!', 'Falsche Seite!'];
@@ -18,7 +18,7 @@ const ORG = [
 ];
 /** Schnittkanal der n-ten Operation. Alle bekommen denselben */
 export const kanal = (n) => { const m = 4 + Math.min(3, n >> 1), P = [[80, 190 + (hash(n * 9 + 1) - 0.5) * 150]]; for (let i = 1; i < m; i++) P.push([80 + i * 440 / m, 190 + (hash(n * 9 + i * 3) - 0.5) * 2 * Math.min(125, 70 + n * 12) * (i % 2 ? 1 : -1) * 0.5 + (i % 2 ? 45 : -45)]); P.push([530, 190]); const L = []; const Q = (i) => P[Math.max(0, Math.min(P.length - 1, i))]; for (let i = 0; i < P.length - 1; i++) for (let k = 0; k < 16; k++) { const t = k / 16, a = Q(i - 1), b = Q(i), c = Q(i + 1), d = Q(i + 2), f = (j) => 0.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t * t * t); L.push([f(0), f(1)]); } L.push(P.at(-1)); return { L, w: Math.max(50, 76 - n * 3) }; };
-const KART = { quiz: 'wahl', umriss: 'wahl', flagge: 'wahl', schaetz: 'regler', zaehlen: 'regler', wort: 'wort', op: 'op', schere: 'wahl', stopp: 'uhr', orgel: 'orgel', takt: 'takt', wahr: 'satz' };
+const KART = { quiz: 'wahl', umriss: 'wahl', flagge: 'wahl', schaetz: 'regler', zaehlen: 'regler', wort: 'wort', op: 'op', schere: 'wahl', stopp: 'uhr', orgel: 'orgel', takt: 'takt', wahr: 'satz', ...KART2 };
 export const hatTafel = (id) => id in KART;
 
 export class Tafel {
@@ -32,19 +32,20 @@ export class Tafel {
   daten(d) { this.d = d; if (!this.at || Math.abs(d.t - this.now()) > 0.06) { this.t = d.t; this.at = performance.now(); } this.x = d.x || {}; if (this.k === 'wort' && !this.da && this.me >= 0) { this.da = 1; const n = d.x[this.me][1]; if (n > this.Z.length) { while (this.Z.length < n) this.Z.push({ w: '?????', m: '00000' }); this.mal(); } } }
   frame(n) {
     if (n - (this.pt || 0) > 400) { this.pt = n; const m = this.ui.mhEl; this.el.style.top = this.ui.ctl ? '' : (m ? Math.round(m.getBoundingClientRect().bottom + 10) : 90) + 'px'; }
-    const x = this.x; if (!x) return; if (x.d) this.bar.style.transform = `scaleX(${Math.max(0, Math.min(1, (x.s === 0 ? x.t : 0) / x.d))})`; this.el.classList.toggle('auf', x.s === 1); if ((x.s === 3) !== !!this.bang) { this.bang = x.s === 3; this.el.classList.toggle('bang', this.bang); if (this.bang && !this.ui.ctl) snd('drum'); } this['up_' + this.k]?.(x, n);
+    const x = this.x; if (!x) return; if (x.d) this.bar.style.transform = `scaleX(${Math.max(0, Math.min(1, (x.s === 0 || x.s === 4 ? x.t : 0) / x.d))})`; this.el.classList.toggle('auf', x.s === 1); if ((x.s === 3) !== !!this.bang) { this.bang = x.s === 3; this.el.classList.toggle('bang', this.bang); if (this.bang && !this.ui.ctl) snd('drum'); } this['up_' + this.k]?.(x, n);
   }
   kopf(x, t) { return `<header><b>${x.n + 1}/${x.N}</b><h3>${t}</h3></header>`; }
   // ---------- Vier Antworten, auch für Flaggen, Umrisse und Sense, Stein, Tuch ----------
   up_wahl(x) {
     const id = this.id, k = x.n + '|' + x.s; if (k !== this.key0) {
       const neu = !this.key0.startsWith(x.n + '|'); this.key0 = k;
-      if (neu) { this.mein = null; let h = '', A; if (id === 'quiz') { const q = QUIZ[x.q]; h = this.kopf(x, esc(q[0])); A = x.o.map((i) => esc(q[i])); } else if (id === 'schere') { h = this.kopf(x, 'Was nimmst du?'); A = [['sense', 'Sense'], ['grab', 'Stein'], ['tuch', 'Tuch']].map(([i, n]) => this.ui.img(i) + n); } else { const L = LAENDER[x.q]; h = this.kopf(x, id === 'flagge' ? 'Wem gehört diese Flagge?' : 'Welches Land ist das?') + (id === 'flagge' ? `<img class="fl" src="flaggen/${L.c}.svg" alt="">` : `<svg class="um" viewBox="-8 -8 ${L.w + 16} ${L.h + 16}"><path d="${L.p}"/></svg>`); A = x.o.map((i) => esc(LAENDER[i].n)); }
+      if (neu) { this.mein = null; let h = '', A; if (id === 'quiz') { const q = QUIZ[x.q]; h = this.kopf(x, esc(q[0])); A = x.o.map((i) => esc(q[i])); } else if (FRAG[id]) [h, A] = FRAG[id](this, x); else if (id === 'schere') { h = this.kopf(x, 'Was nimmst du?'); A = [['sense', 'Sense'], ['grab', 'Stein'], ['tuch', 'Tuch']].map(([i, n]) => this.ui.img(i) + n); } else { const L = LAENDER[x.q]; h = this.kopf(x, id === 'flagge' ? 'Wem gehört diese Flagge?' : 'Welches Land ist das?') + (id === 'flagge' ? `<img class="fl" src="flaggen/${L.c}.svg" alt="">` : `<svg class="um" viewBox="-8 -8 ${L.w + 16} ${L.h + 16}"><path d="${L.p}"/></svg>`); A = x.o.map((i) => esc(LAENDER[i].n)); }
         this.body.innerHTML = h + `<div class="an n${A.length}">${A.map((a, i) => `<button type="button" data-i="${i}" style="--c:${COL[i]}"><kbd>${i + 1}</kbd><span>${a}</span><em></em></button>`).join('')}</div>`; this.body.querySelectorAll('.an button').forEach((b) => (b.onpointerdown = () => this.wahl(+b.dataset.i))); }
       if (x.s === 1) { this.body.querySelectorAll('.an button').forEach((b, i) => { b.classList.toggle('ok', i === x.r); b.classList.toggle('nein', x.r >= 0 && i !== x.r); b.querySelector('em').innerHTML = x.a.map((a, p) => (a === i ? this.face(p) : '')).join(''); }); if (this.me >= 0 && this.ui.ctl) navigator.vibrate?.(x.g[this.me] ? 60 : [200, 60, 200]); }
     }
+    if (id === 'pixel') this.pixeln(x);
   }
-  wahl(i) { if (this.me < 0 || !this.x || this.x.s !== 0 || this.mein !== null || i >= this.x.o.length) return; this.mein = i; this.send(i); snd('click'); navigator.vibrate?.(15); this.body.querySelectorAll('.an button').forEach((b, j) => b.classList.toggle('mein', j === i)); }
+  wahl(i, q = '.an button', s = 0) { if (this.me < 0 || !this.x || this.x.s !== s || this.mein !== null || i >= this.x.o.length) return; this.mein = i; this.send(i); snd('click'); navigator.vibrate?.(15); this.body.querySelectorAll(q).forEach((b, j) => b.classList.toggle('mein', j === i)); }
   // ---------- Regler ----------
   up_regler(x, n) {
     const z = this.id === 'zaehlen', k = x.n + '|' + x.s; if (k !== this.key0) {
@@ -105,13 +106,14 @@ export class Tafel {
   // ---------- Himmel oder Hölle ----------
   up_satz(x) { const k = x.n + '|' + x.s, w = WAHR[x.q]; if (k !== this.key0) { this.key0 = k; this.body.innerHTML = this.kopf(x, esc(w[0])) + (x.s === 1 ? `<p class="lo ${w[1] ? 'ja' : 'nein'}"><b>${w[1] ? 'Stimmt.' : 'Falsch.'}</b> ${esc(w[2])}</p>` : `<p class="lr"><span>← Stimmt <i>${x.w[0]}</i></span><span><i>${x.w[1]}</i> Falsch →</span></p>`); } if (x.s === 0) { const I = this.body.querySelectorAll('.lr i'); I.forEach((e, i) => { if (e.textContent !== String(x.w[i])) e.textContent = x.w[i]; }); } }
   /** Ereignisse aus dem Spiel. Meine eigenen Töne kommen schon beim Drücken */
-  ev(e) { if (e.k === 'ton') { this.blink(e.i); if (!this.ui.ctl) snd('ton' + e.i); } if (e.k === 'taste' && e.p !== this.me && this.me < 0) this.blink(e.i); if (this.k === 'wort') { if (e.k === 'wort') this.ev_wort(e); if (e.k === 'geloest') this.ende_wort(e, 1); if (e.k === 'verloren') this.ende_wort(e, 0); } }
+  ev(e) { this.ev4(e); if (e.k === 'ton') { this.blink(e.i); if (!this.ui.ctl) snd('ton' + e.i); } if (e.k === 'taste' && e.p !== this.me && this.me < 0) this.blink(e.i); if (this.k === 'wort') { if (e.k === 'wort') this.ev_wort(e); if (e.k === 'geloest') this.ende_wort(e, 1); if (e.k === 'verloren') this.ende_wort(e, 0); } }
   /** Tastatur. Gibt true zurück, wenn die Taste hier gebraucht wird */
   key(e) {
     if (this.me < 0) return false; const c = e.key; if (e.ctrlKey || e.metaKey || e.altKey) return false;
-    if (this.k === 'wahl' && /^[1-4]$/.test(c)) { this.wahl(+c - 1); return true; } if (this.k === 'wahl' && /^[a-d]$/i.test(c)) { this.wahl('abcd'.indexOf(c.toLowerCase())); return true; }
+    if (this.key4(e)) return true; if (this.k === 'wahl' && /^[1-4]$/.test(c)) { this.wahl(+c - 1); return true; } if (this.k === 'wahl' && /^[a-d]$/i.test(c)) { this.wahl('abcd'.indexOf(c.toLowerCase())); return true; }
     if (this.k === 'orgel') { const i = { 1: 0, 2: 1, 3: 2, 4: 3, ArrowLeft: 0, ArrowDown: 1, ArrowUp: 2, ArrowRight: 3 }[c]; if (i !== undefined) { this.taste(i); return true; } }
     if (this.k === 'takt') { const i = { ArrowLeft: 0, ArrowDown: 1, ArrowUp: 2, ArrowRight: 3, a: 0, s: 1, w: 2, d: 3 }[c.length === 1 ? c.toLowerCase() : c]; if (i !== undefined) { this.schlag(i); return true; } }
     if (this.k === 'wort') { if (c === 'Backspace') { this.tipp('<'); return true; } if (c === 'Enter') { this.tipp('>'); return true; } if (/^[a-z]$/i.test(c)) { this.tipp(c.toUpperCase()); return true; } } return false;
   }
 }
+Object.assign(Tafel.prototype, tafel2);

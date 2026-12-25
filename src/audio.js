@@ -4,10 +4,10 @@ const MUS = 0.26; let A = null, out, mus, noiseB;
 /** Was sich einzeln einstellen lässt: Kürzel, Name, Hörprobe */
 export const GRUPPEN = [['musik', 'Musik'], ['spiel', 'Spiel und Minispiele', 'coin'], ['blut', 'Blut und Schmerzen', 'splat'], ['emo', 'Fürze und Emotes', 'furz'], ['ui', 'Knöpfe und Chat', 'chat'], ['tod', 'Stimme des Todes']];
 export const NORM = 80; const kurve = (v) => (Math.max(0, Math.min(100, v)) / NORM) ** 1.7, bus = {};
-export const audio = { vol: { alles: NORM, ...Object.fromEntries(GRUPPEN.map(([k]) => [k, NORM])) }, stumm: false, get music() { return pegel('musik') > 0; }, mood: 'board', zone: 'erde', mini: '', boss: false, zone2: '', hold: false, hot: false, onTrack: null };
+export const audio = { vol: { alles: NORM, ...Object.fromEntries(GRUPPEN.map(([k]) => [k, NORM])) }, stumm: false, get music() { return pegel('musik') > 0; }, mood: 'board', zone: 'erde', mini: '', boss: false, zone2: '', hold: false, hot: false, leise: false, onTrack: null };
 /** Verstärkung einer Gruppe, der Hauptregler ist schon eingerechnet */
 export const pegel = (k) => (audio.stumm ? 0 : kurve(audio.vol.alles) * kurve(audio.vol[k]));
-export function regeln() { if (!A) return; for (const [k, g] of Object.entries(bus)) g.gain.setTargetAtTime(0.55 * pegel(k), A.currentTime, 0.02); mus.gain.setTargetAtTime(MUS * pegel('musik'), A.currentTime, 0.03); if (!pegel('tod')) window.speechSynthesis?.cancel(); }
+export function regeln() { if (!A) return; for (const [k, g] of Object.entries(bus)) g.gain.setTargetAtTime(0.55 * pegel(k), A.currentTime, 0.02); mus.gain.setTargetAtTime(MUS * pegel('musik') * (audio.leise ? 0.28 : 1), A.currentTime, 0.03); if (!pegel('tod')) window.speechSynthesis?.cancel(); }
 /** Gespeicherte Einstellung lesen, auch die alte mit drei Schaltern */
 export function laden(o) { if (!o || typeof o !== 'object') return; if (o.vol) for (const k in audio.vol) { const v = Number(o.vol[k]); if (Number.isFinite(v)) audio.vol[k] = Math.max(0, Math.min(100, Math.round(v))); } else { if (o.music === false) audio.vol.musik = 0; if (o.voice === false) audio.vol.tod = 0; if (o.sfx === false) for (const k of ['spiel', 'blut', 'emo', 'ui']) audio.vol[k] = 0; } audio.stumm = !!o.stumm; }
 export const sichern = () => { try { localStorage.setItem('hf-audio', JSON.stringify({ vol: audio.vol, stumm: audio.stumm })); } catch { /* egal */ } };
