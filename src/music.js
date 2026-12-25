@@ -34,6 +34,11 @@ export class Band {
       case 'marimba': this.o(T, 'sine', f, t, d, v * 0.8, { dec: 0.32 }); this.o(T, 'sine', f * 3.9, t, d, v * 0.2, { dec: 0.08 }); break;
       case 'akkordeon': this.o(T, W.zunge, f, t, d, v * 0.3, { a: 0.025, r: 0.07, det: 8 }); this.o(T, W.zunge, f, t, d, v * 0.24, { a: 0.03, r: 0.07, det: -9 }); break;
       case 'harp': this.o(T, W.zunge, f, t, d, v * 0.42, { a: 0.03, r: 0.08, vib: 28, lp: 2200 }); break;
+      case 'fagott': this.o(T, W.rohr, f, t, d, v * 0.62, { a: 0.018, r: 0.05, vib: d > 0.4 ? 9 : 0, lp: 1500 }); this.o(T, 'sawtooth', f, t, d, v * 0.12, { a: 0.02, r: 0.05, lp: 700 }); break;
+      case 'kazoo': this.o(T, W.zunge, f, t, d, v * 0.3, { a: 0.02, r: 0.05, vib: 34, von: f * 0.95, lp: 3000, q: 4 }); this.o(T, 'square', f, t, d, v * 0.1, { a: 0.02, r: 0.05, vib: 34, det: 14, lp: 1900, q: 5 }); break;
+      case 'celesta': this.o(T, 'sine', f, t, d, v * 0.5, { dec: 0.9 }); this.o(T, 'sine', f * 3.01, t, d, v * 0.12, { dec: 0.3 }); this.o(T, 'sine', f * 2, t, d, v * 0.12, { dec: 0.6, det: 12 }); break;
+      case 'spinett': this.o(T, 'sawtooth', f, t, d, v * 0.26, { a: 0.002, dec: 0.42, lp: 5200, lpt: 1800 }); this.o(T, 'square', f * 2, t, d, v * 0.07, { a: 0.002, dec: 0.26 }); this.z(T, t, 0.012, v * 0.12, 4200); break;
+      case 'pizz': this.o(T, 'triangle', f, t, d, v * 0.62, { a: 0.002, dec: 0.16 }); this.o(T, 'sawtooth', f, t, d, v * 0.16, { a: 0.002, dec: 0.09, lp: 1900, lpt: 500 }); break;
       case 'klarinette': this.o(T, W.rohr, f, t, d, v * 0.52, { a: 0.02, r: 0.06, vib: 11 }); break;
       case 'orgel': this.o(T, W.orgel, f, t, d, v * 0.38, { a: 0.01, r: 0.05, vib: 6 }); break;
       case 'blech': this.o(T, 'sawtooth', f, t, d, v * 0.34, { a: 0.02, r: 0.06, lp: 900, lpt: 3000, vib: d > 0.35 ? 9 : 0 }); this.o(T, 'sawtooth', f, t, d, v * 0.16, { a: 0.03, r: 0.06, det: 8, lp: 1800 }); break;
@@ -65,6 +70,10 @@ export class Band {
       case 'h': this.z(T, t, 0.035, v * 0.2, 7500); break; case 'H': this.z(T, t, 0.2, v * 0.16, 6500); break; case 'r': this.z(T, t, 0.16, v * 0.13, 8500); this.o(T, 'square', 5200, t, 0.05, v * 0.012, { a: 0.001, dec: 0.12 }); break;
       case 'c': for (const q of [0, 0.012, 0.026]) this.z(T, t + q, 0.07, v * 0.3, 1200, 'bandpass', 1.2); break; case 't': this.o(T, 'sine', 128, t, 0.1, v * 0.75, { a: 0.002, dec: 0.2, to: 74 }); break;
       case 'w': this.o(T, 'sine', 980, t, 0.03, v * 0.26, { a: 0.001, dec: 0.05 }); break; case 'b': this.o(T, 'triangle', [1318, 1568, 1174, 1760][Math.floor(Math.random() * 4)], t, 0.03, v * 0.2, { a: 0.001, dec: 0.055 }); this.o(T, 'sine', 620, t, 0.02, v * 0.16, { a: 0.001, dec: 0.03 }); break;
+      case 'g': for (const [q, a, l] of [[98, 0.4, 2.6], [196, 0.26, 1.9], [233, 0.2, 1.5], [294, 0.14, 1.1], [418, 0.1, 0.7]]) this.o(T, 'sine', q, t, 0.1, v * a, { a: 0.003, dec: l }); break;
+      case 'q': for (const [q, w] of [[0, 1], [0.13, 0.7]]) this.o(T, 'sawtooth', 520, t + q, 0.09, v * 0.34 * w, { a: 0.008, dec: 0.1, to: 330, lp: 1500, q: 7 }); break;
+      case 'f': this.o(T, 'sawtooth', 92, t, 0.2, v * 0.5, { a: 0.01, dec: 0.26, to: 58, lp: 620, q: 3 }); this.z(T, t, 0.22, v * 0.2, 260, 'bandpass', 1.4, 140); break;
+      case 'e': for (const [q, l] of [[0, 0.16], [0.26, 0.42]]) this.o(T, 'sine', 392, t + q, l, v * 0.42, { a: 0.05, r: 0.12, vib: 12, to: 349, dec: 0 }); break;
       case 'z': this.z(T, t, 1.1, v * 0.24, 5200); this.z(T, t, 0.3, v * 0.2, 3000, 'bandpass'); break; case 'm': this.z(T, t, 0.06, v * 0.17, 8800); this.o(T, 'square', 6400, t, 0.02, v * 0.01, { a: 0.001, dec: 0.05 }); break;
     }
   }
