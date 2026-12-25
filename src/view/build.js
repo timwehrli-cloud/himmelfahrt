@@ -27,6 +27,7 @@ const KIND = {
   snow: { r: 0.8, b: 0.03, H: '(f3(p*7.)+.5*f3(p*26.))', C: 'diffuseColor.rgb*=mix(vec3(.82,.9,1.),vec3(1.05),f3(p*4.));', R: 'roughnessFactor=mix(.85,.12,step(.93,n3(p*85.)));' },
   gloss: { r: 0.24, b: 0.004, H: 'f3(p*12.)', C: 'diffuseColor.rgb*=.95+.1*f3(p*4.);', R: 'roughnessFactor*=.75+.6*f3(p*6.);', coat: 1 },
   metal: { r: 0.3, m: 0.95, b: 0.0025, H: 'f3(vec3(p.x*6.,p.y*60.,p.z*6.))', C: 'diffuseColor.rgb*=.78+.35*f3(p*3.);', R: 'roughnessFactor*=.6+.95*f3(p*vec3(5.,16.,5.));' },
+  gold: { r: 0.2, m: 0.55, b: 0.0012, H: 'f3(p*7.)', C: 'diffuseColor.rgb*=.92+.14*f3(p*3.);', R: 'roughnessFactor*=.8+.7*f3(p*5.);' },
   fur: { r: 0.9, b: 0.05, H: 'n3(p*42.)', C: 'diffuseColor.rgb*=.78+.4*f3(p*7.);', R: '', sheen: 1 },
   wet: { r: 0.08, b: 0.02, H: 'f3(p*9.)', C: '', R: '', coat: 1 },
 };

@@ -17,7 +17,7 @@ export const WAFFEN = {
 export const RULES = {
   maxHp: 8, startCoins: 10, starPrice: 20, coin: 3, loss: 3, heart: 3, trap: 4, bump: 4,
   deathShare: 0.4, maxItems: 5, itemsPerTurn: 2, drops: 6, moralMax: 10, die: 10, minPlayers: 2, maxPlayers: 16, soloMax: 8,
-  rewards: [10, 7, 5, 4, 3, 2, 1, 1], miniItems: [2, 1], land: 10, waffe: 40, ewro: 5,
+  rewards: [10, 7, 5, 4, 3, 2, 1, 1], miniItems: [2, 1], einsatz: [1, 3, 5], quoteMax: 4, land: 10, waffe: 40, ewro: 5,
 };
 
 export const BOTNAMES = ['Horst', 'Gudrun', 'Detlef', 'Chantal', 'Uschi', 'Ronny', 'Heidi', 'Kevin', 'Waltraud', 'Günther', 'Trudi', 'Ruedi', 'Jacqueline', 'Bruno', 'Hedwig', 'Marcel', 'Ursula'];

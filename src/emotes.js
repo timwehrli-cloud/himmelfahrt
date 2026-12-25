@@ -26,6 +26,8 @@ export const OWN = {
   zecke: ['Volltanken', 3.4, 'Nur ein Schlückchen.'], einhorn: ['Zu viel Glitzer', 3.6, 'Mir ist so … bunt.'], faultier: ['Kommt gleich', 4.6, 'Haaa … llooo …'], mops: ['Teppichfahrt', 3.6, 'Das juckt nur kurz!'], grill: ['Stichflamme', 3.5, 'Nur ein Spritzer Brennsprit!'],
   automat: ['Kein Rückgeld', 4, 'Billett ungültig. Du auch.'], motorsaege: ['Kettenreaktion', 3.8, 'Halt mal kurz still!'], waschi: ['Schleudergang', 3.8, '1400 Touren, mit Einlage!'], pflanze: ['Fütterungszeit', 3.5, 'Ah, die Post ist da!'], kartoffel: ['Ab auf die Raffel', 4, 'Mit Speck, bitte!'],
   zunge: ['Leckt den Bildschirm ab', 4.2, 'Mmmh, Fingerabdrücke!'],
+  krug: ['Prost auf ex', 3.8, 'Einer geht noch! Der nicht.'], urne: ['Aschewolke', 4, 'Wer hat hier gelüftet?'], kasten: ['Kiste auf!', 4, 'BUUUH!'], sensi: ['Probelauf', 4.2, 'Das mach ich zum ersten Mal.'],
+  pokal: ['Ehrenrunde', 3.8, 'Ich danke vor allem mir!'], jackpot: ['Drei Schädel', 4, 'Das Haus gewinnt!'], kakerlake: ['Unzertretbar', 4, 'War das alles?'], popel: ['Audienz', 3.8, 'Küsst den Ring!'],
 };
 export const DEFAULT_WHEEL = ['eigen', 'winken', 'lachen', 'po', 'tot', 'kopfab', 'herz', 'drohen', 'geld'];
 export const ALL = ['eigen', ...Object.keys(EMOTES)];

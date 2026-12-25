@@ -73,6 +73,10 @@ Bei «Verbotene Worte» erklärt eine Person laut ein Wort, im selben Raum oder 
 
 In 4er-Teams bleiben die Teams zusammen. Ist jemand der Boss, schaut das eigene Team zu. Bei Gleichstand teilen sich alle den Schnitt der Belohnungen.
 
+### Wetten für Ausgeschiedene
+
+Wer im Minispiel tot ist, setzt 1, 3 oder 5 Münzen auf jemanden, der noch lebt. Die Quote ist so hoch wie die Zahl der Überlebenden, höchstens vierfach: Wer früh stirbt, kann mehr gewinnen. Pro Minispiel gilt eine Wette.
+
 ### Bauland
 
 18 Felder kannst du für 10 Münzen kaufen, sobald du genau darauf landest. Dann steht dort dein Haus mit deiner Farbe. Wer danach dort landet, zahlt dir 10 Münzen und verliert 1 Leben. Wer weniger hat, zahlt alles, was da ist. Landest du selbst dort, bekommst du 1 Leben. Dein Land behältst du auch, wenn du stirbst.
@@ -85,9 +89,19 @@ Am Schluss verleiht der Tod bis zu 11 Bonussterne, gezogen aus 32 Preisen vom Or
 
 Es gibt 40 Items. Du findest sie auf Item-Feldern, offen auf dem Brett und in den Läden. Jede Ebene hat einen Laden mit eigenem Angebot, der Schwarzmarkt in der Hölle ist 25 % günstiger. Fünf Items passen ins Inventar.
 
+## Ewige Rangliste
+
+Jede Freundesrunde hat ihr eigenes Buch. Es zählt über alle Abende hinweg Siege, Tode, Opfer, Sterne, gewonnene Minispiele, letzte Plätze und Wetten, dazu Rekorde (die meisten davon peinlich), Serien und wer an welchem Abend gewonnen hat.
+
+- Der Host wählt in der Lobby unter «Ewige Rangliste» die Runde. Mitspielende bekommen sie beim Beitreten automatisch, danach kann jede Person hosten.
+- Es zählen nur fertig gespielte Partien mit mindestens zwei echten Menschen. Bots kommen nicht ins Buch.
+- Erkannt wird man am Namen, also jedes Mal denselben nehmen. Falls es doch passiert: Person antippen, «Zusammenlegen mit …».
+- Acht Figuren gibt es nur als Belohnung. Die Bedingungen stehen im Reiter «Figuren» und im Editor. Einmal frei, bleibt eine Figur auf dem Gerät frei.
+- Das Buch liegt auf dem eigenen Server, erreichbar nur über eine lange zufällige Kennung. Gespeichert werden Spielnamen, Figuren und Spielwerte. Ohne Netz wird auf dem Gerät weitergezählt und später nachgetragen. Wer einmal in der Runde dabei war, kann sie auch umbenennen, Leute zusammenlegen und löschen.
+
 ## Figuren und Emotes
 
-Es gibt 69 Charaktere. In der Lobby öffnet «Figur und Emotes» den Editor für Farbe, Gesicht, Garderobe und das Emote-Rad. Mit den Pfeilen neben der Figur blätterst du durch, ohne unten zu suchen. Von 42 gemeinsamen Emotes, darunter 12 Tänze, und dem eigenen Emote deines Charakters legst du neun ins Rad. Sie funktionieren in der Lobby und auf dem Brett, aber nicht im Minispiel.
+Es gibt 77 Charaktere, acht davon müsst ihr euch über die ewige Rangliste freispielen. In der Lobby öffnet «Figur und Emotes» den Editor für Farbe, Gesicht, Garderobe und das Emote-Rad. Mit den Pfeilen neben der Figur blätterst du durch, ohne unten zu suchen. Von 42 gemeinsamen Emotes, darunter 12 Tänze, und dem eigenen Emote deines Charakters legst du neun ins Rad. Sie funktionieren in der Lobby und auf dem Brett, aber nicht im Minispiel.
 
 ## Chat
 

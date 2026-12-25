@@ -14,7 +14,7 @@ const REAK_IDS = new Set(['tomate', 'ei', 'torte', 'klo', 'lach', 'herz', 'feuer
 export class Host {
   /** io: {cast(msg), fast(msg), play(ev):Promise, wait(ms):Promise} */
   constructor(io) {
-    this.io = io; this.asks = new Map(); this.askN = 0; this.inputs = {}; this.sim = null; this.run = 0; this.last = []; this.lastMode = null; this.bossN = {};
+    this.io = io; this.asks = new Map(); this.askN = 0; this.inputs = {}; this.sim = null; this.run = 0; this.last = []; this.lastMode = null; this.bossN = {}; this.ps = {}; this.ex = {};
     // people = echte Personen und Bots, players = Einheiten auf dem Spielfeld (eine Person oder ein Team)
     this.G = { phase: 'lobby', mode: 'online', opts: { rounds: 32, blood: 2, bonus: true, teams: false, map: 'treppe' }, people: [], players: [], round: 0, order: [], turn: null, actor: null, star: -1, traps: [], loot: [], drops: [], graves: [], own: {}, final: false };
   }
@@ -29,12 +29,14 @@ export class Host {
     L.forEach((p) => { p.col = on ? TEAMS[p.team].col : PCOL[p.slot % 8]; });
   }
   sync() { if (this.G.phase === 'lobby') this.balance(); this.io.cast({ t: 'state', s: this.G }); }
+  /** Gleiche Namen bekommen eine Nummer, sonst wirft die ewige Rangliste zwei Leute in einen Topf */
+  einzig(name, id) { const n = (String(name || '').trim() || 'Namenlos').slice(0, 12), S = (x) => x.toLowerCase().replace(/\s+/g, ' '), da = this.G.people.filter((p) => p.id !== id).map((p) => S(p.name)); let k = 2, m = n; while (da.includes(S(m))) m = `${n.slice(0, 10)} ${k++}`; return m; }
   join(id, name, bot = false, look = null) {
     const G = this.G, old = this.H(id);
-    if (old) { delete this.inputs[id]; old.on = true; old.bot = false; if (name) old.name = String(name).slice(0, 12); this.mark(old); this.sync(); return old; }
+    if (old) { delete this.inputs[id]; old.on = true; old.bot = false; if (name) old.name = this.einzig(name, id); this.mark(old); this.sync(); return old; }
     if (G.phase !== 'lobby' || G.people.length >= Q.maxPlayers) return null;
     const slot = [...Array(Q.maxPlayers).keys()].find((i) => !G.people.some((p) => p.slot === i));
-    const p = { id, name: (name || 'Namenlos').slice(0, 12), look: look ? cleanLook(look) : randomLook(), slot, team: -1, col: '#fff', bot, npc: bot, on: true };
+    const p = { id, name: this.einzig(name, id), look: look ? cleanLook(look) : randomLook(undefined, bot), slot, team: -1, col: '#fff', bot, npc: bot, on: true };
     G.people.push(p); this.sync(); return p;
   }
   addBot() { const used = this.G.people.map((p) => p.name); return this.join('bot' + ++this.askN + Date.now() % 1000, pick(BOTNAMES.filter((n) => !used.includes(n))), true); }
@@ -61,7 +63,7 @@ export class Host {
   /** Bots kommentieren das Geschehen */
   react(list, skip, chance = 0.7) { if (!this.io.emo || Math.random() > chance) return; const b = this.G.people.filter((p) => p.npc && !skip.includes(p.id)); if (b.length) setTimeout(() => this.emote(pick(b).id, pick(list)), 500 + Math.random() * 900); }
   setTeam(id, t) { const p = this.H(id), G = this.G; if (p && G.phase === 'lobby' && t >= 0 && t < G.nT && G.people.filter((q) => q.team === t).length < 4) { p.team = t; this.sync(); } }
-  setName(id, n) { const p = this.H(id); if (p) { p.name = (String(n || '').trim() || 'Namenlos').slice(0, 12); this.sync(); } }
+  setName(id, n) { const p = this.H(id); if (p) { p.name = this.einzig(n, id); this.sync(); } }
   /** Wer im Team gerade entscheidet: jede Runde jemand anderes, Menschen vor Bots */
   who(u) { const m = u.members.map((id) => this.H(id)), h = m.filter((p) => !p.bot), l = h.length ? h : m; return l[(Math.max(1, this.G.round) - 1) % l.length]; }
   units() {
@@ -80,7 +82,7 @@ export class Host {
   /** Nur für Tests: Karte ohne Partie laden */
   karte(id) { const G = this.G; G.map = id; G.welt = grund(id); lade(id, G.welt); }
   async start() {
-    const G = this.G; const r = ++this.run;
+    const G = this.G; const r = ++this.run; this.ps = {}; this.ex = {}; this.wetten = null; this.beginn = Date.now();
     this.units();
     G.map = KARTEN[G.opts.map] ? G.opts.map : pick(KARTEN_IDS); G.welt = grund(G.map); lade(G.map, G.welt);
     Object.assign(G, { phase: 'board', round: 0, bettler: null, traps: [], loot: [], drops: [], graves: [], own: {}, final: false, turn: null, star: pick(STAR_SPOTS.slice(1)) });
@@ -263,7 +265,9 @@ export class Host {
   }
   // ---------- Bausteine ----------
   async coins(p, d, why = '') { d = Math.max(-p.coins, d); p.coins += d; this.z(p, d < 0 ? 'verlust' : 'gewinn', Math.abs(d)); await this.emit({ t: 'coins', p: p.id, d, why }); return d; }
-  async moral(p, d) { const o = p.moral; p.moral = Math.max(-Q.moralMax, Math.min(Q.moralMax, o + d)); if (d < 0) p.evil = true; if (p.moral !== o) await this.emit({ t: 'moral', p: p.id, d: p.moral - o, neu: stufe(p.moral) !== stufe(o) }); }
+  /** Äusserste Moral und Todesursachen, nur für die ewige Rangliste */
+  extrem(p) { const x = (this.ex[p.id] ||= { tief: 0, hoch: 0, art: {} }); x.tief = Math.max(x.tief, -p.moral); x.hoch = Math.max(x.hoch, p.moral); return x; }
+  async moral(p, d) { const o = p.moral; p.moral = Math.max(-Q.moralMax, Math.min(Q.moralMax, o + d)); this.extrem(p); if (d < 0) p.evil = true; if (p.moral !== o) await this.emit({ t: 'moral', p: p.id, d: p.moral - o, neu: stufe(p.moral) !== stufe(o) }); }
   async heal(p, d) { d = Math.min(d, Q.maxHp - p.hp); if (d <= 0) return; p.hp += d; this.z(p, 'heil', d); await this.emit({ t: 'heal', p: p.id, d }); }
   async gain(p, it, buy = false) {
     if (p.items.length >= Q.maxItems) { await this.emit({ t: 'full', p: p.id, item: it }); return this.coins(p, 3, 'Pfand'); }
@@ -281,8 +285,8 @@ export class Host {
   async die(p, why, by) {
     if (p.engel) { p.engel = false; p.hp = 3; return this.emit({ t: 'engel', p: p.id }); }
     const G = this.G, lost = Math.ceil(p.coins * Q.deathShare), killer = by && by !== p ? by : null, heir = killer ? Math.floor(lost / 2) : 0, node = p.pos;
-    p.coins -= lost; p.deaths++; p.dead = true; p.gift = 0; p.slow = p.skip = p.otto = p.wuerze = false; p.voodoo = null; const erbin = lost - heir > 0 && G.players.find((o) => o !== p && o.erbe);
-    if (killer) { killer.coins += heir; killer.kills++; killer.moral = Math.max(-Q.moralMax, killer.moral - mordlast(p.moral)); }
+    p.coins -= lost; p.deaths++; { const a = this.extrem(p).art; a[why] = (a[why] || 0) + 1; } p.dead = true; p.gift = 0; p.slow = p.skip = p.otto = p.wuerze = false; p.voodoo = null; const erbin = lost - heir > 0 && G.players.find((o) => o !== p && o.erbe);
+    if (killer) { killer.coins += heir; killer.kills++; killer.moral = Math.max(-Q.moralMax, killer.moral - mordlast(p.moral)); this.extrem(killer); }
     if (erbin) { erbin.erbe = false; erbin.coins += lost - heir; this.z(erbin, 'gewinn', lost - heir); } else if (lost - heir > 0) G.loot.push({ n: node, c: lost - heir });
     G.graves.push({ n: node, name: p.name }); if (G.graves.length > 12) G.graves.shift();
     // Das Jüngste Gericht: Wer fair war, steht im Himmel wieder auf, alle anderen in der Hölle
@@ -406,7 +410,7 @@ export class Host {
     await this.emit({ t: 'wahl', id, ids, ...mm, reel: shuffle(Object.keys(MINIS).filter((k) => k !== id)).slice(0, 14) });
     await this.emit({ t: 'mini', id, ids, ...mm });
     await this.ask(G.people.filter((p) => !p.bot), 'ready', MINIS[id].name, [{ id: 'ok', label: 'Bereit', icon: 'check' }], 25);
-    const r = this.run; this.inputs = {};
+    const r = this.run; this.inputs = {}; this.wetten = {}; this.wettT = {};
     await this.emit({ t: 'go', id, ids });
     const sim = new SIMS[id](ids, rnd, tm, mm); sim.bots?.((k) => !!G.people.find((p) => p.id === k)?.bot); this.acc = 0; this.snapT = 0;
     await new Promise((ok) => { this.simDone = ok; this.sim = sim; });
@@ -416,9 +420,23 @@ export class Host {
     const pts = {}, n = ids.length, best = {}, rk = sim.ranking(); let pl = 0; for (const g of rk) { for (const pid of g) { pts[pid] = n - pl - (g.length - 1) / 2; best[pid] = pl + 1; } pl += g.length; }
     const sum = (u) => { const m = u.members.filter((x) => x in pts); return m.reduce((x, k) => x + pts[k], 0) / m.length; }, us = [...G.players].sort((x, y) => sum(y) - sum(x)), rows = [], order = [];
     for (let i = 0; i < us.length;) { const g = us.filter((u) => Math.abs(sum(u) - sum(us[i])) < 0.01), place = i, c = Math.ceil(g.reduce((x, _, j) => x + (Q.rewards[place + j] ?? 1), 0) / g.length); for (const u of shuffle(g)) { const mem = u.members.filter((m) => m in best); u.coins += c; if (place === 0) u.wins++; if (us.length > 1 && place + g.length === us.length && place > 0) this.z(u, 'letzt'); const it = [], n2 = us.length > 1 && g.length === us.length ? 1 : Q.miniItems[place] || 0; let pf = 0; for (let k = 0; k < n2; k++) { if (u.items.length < Q.maxItems) { const x = pick(ITEM_POOL); u.items.push(x); it.push(x); } else pf += 3; } u.coins += pf; rows.push({ id: u.id, place: place + 1, c, it, pf, sc: u.members.length > 1 ? `bester Platz: ${Math.min(...mem.map((m) => best[m]))}` : sim.show(mem[0]) }); order.push(u.id); } i += g.length; }
-    G.order = order; delete G.mini; delete G.mm;
-    await this.emit({ t: 'miniEnd', rows, id, mode, win: rk[0].map((pid) => ids.indexOf(pid)), bw: mode === 'boss' && rk[0].includes(ids[boss]) });
+    G.order = order; delete G.mini; delete G.mm; const wetten = this.auszahlen(rk);
+    await this.emit({ t: 'miniEnd', rows, wetten, id, mode, win: rk[0].map((pid) => ids.indexOf(pid)), bw: mode === 'boss' && rk[0].includes(ids[boss]) });
     if (rnd() < 0.5) this.komm('sieg', this.P(order[0]).name, '', 0.9, 0); else this.komm('letzt', this.P(order.at(-1)).name, '', 0.9, 0);
+  }
+  // ---------- Wetten: Wer im Minispiel ausgeschieden ist, setzt auf die, die noch leben ----------
+  /** Seiten, auf die man noch setzen kann: im Teamspiel das Team, im Bossspiel der Boss oder die Meute */
+  seiten() { const s = this.sim, M = new Map(); if (!s || s.t < 0 || s.endT !== null) return []; for (const p of s.live) M.set(p.tm, [...(M.get(p.tm) || []), p.id]); return [...M].map(([tm, ids]) => ({ tm, ids })); }
+  wett(id, tm, e) {
+    const s = this.sim, q = s?.by(id), u = this.unit(id); if (!q || q.alive || !u || !this.wetten || this.wetten[id] || !Q.einsatz.includes(e)) return false; const S = this.seiten(), z = S.find((x) => x.tm === tm); if (S.length < 2 || !z) return false;
+    if (u.coins - Object.values(this.wetten).reduce((a, w) => a + (u.members.includes(w.p) ? w.e : 0), 0) < e) return false;
+    const w = (this.wetten[id] = { p: id, tm, ids: z.ids, e, q: Math.min(Q.quoteMax, S.length) }), m = { t: 'wett', w }; this.io.cast(m); this.io.wett?.(w); return true;
+  }
+  /** Bots wetten auch, mit etwas Bedenkzeit */
+  botWetten() { const s = this.sim; for (const p of this.G.people) { if (!p.npc || this.wetten[p.id]) continue; const q = s.by(p.id); if (!q || q.alive) continue; const t = (this.wettT[p.id] ??= rnd() < 0.7 ? s.t + 1.5 + rnd() * 4.5 : Infinity); if (s.t < t) continue; this.wettT[p.id] = Infinity; const S = this.seiten(), c = this.unit(p.id).coins, E = Q.einsatz.filter((e) => e <= c - 3); if (S.length > 1 && E.length) this.wett(p.id, pick(S).tm, pick(E)); } }
+  /** Abrechnen. Wer auf jemanden aus der Siegergruppe gesetzt hat, gewinnt. Haben alle gewonnen, gibt es das Geld zurück */
+  auszahlen(rk) {
+    const L = Object.values(this.wetten || {}); this.wetten = null; return L.map((w) => { const u = this.unit(w.p), top = rk[0].some((id) => w.ids.includes(id)), g = !top ? -w.e : rk.length < 2 ? 0 : w.e * (w.q - 1); u.coins = Math.max(0, u.coins + g); const k = (this.ps[w.p] ||= {}); if (g > 0) { this.z(u, 'wettsieg'); this.z(u, 'gewinn', g); k.wettsieg = (k.wettsieg || 0) + 1; k.wettplus = (k.wettplus || 0) + g; } if (g < 0) { this.z(u, 'verwettet', w.e); this.z(u, 'verlust', w.e); k.wettpech = (k.wettpech || 0) + 1; k.verwettet = (k.verwettet || 0) + w.e; } return { ...w, g }; }).sort((a, b) => b.g - a.g);
   }
   tick(dt) {
     const s = this.sim; if (!s) return;
@@ -429,7 +447,7 @@ export class Host {
       s.step(1 / 60, this.inputs);
       for (const k in this.inputs) { const o = this.inputs[k]; o.hit = 0; o.v = o.w?.shift(); }
     }
-    if (s.ev.length) { const m = { t: 'fx', e: s.ev }; s.ev = []; this.io.cast(m); this.io.simFx?.(m); }
+    this.botWetten(); if (s.ev.length) { const m = { t: 'fx', e: s.ev }; s.ev = []; this.io.cast(m); this.io.simFx?.(m); }
     const snap = s.snap(); this.io.simSnap?.(snap);
     this.snapT += dt; if (this.snapT > 1 / 24) { this.snapT = 0; this.io.fast({ t: 'sn', d: snap }); }
     if (s.over) { this.sim = null; this.simDone(); }
@@ -489,8 +507,13 @@ export class Host {
     const leer = L.filter((p) => !got.get(p)); if (leer.length && leer.length < n) { leer.forEach((p) => p.stars++); out.push({ name: 'Trostpreis', why: 'in keiner einzigen Sache aufgefallen', ids: leer.map((p) => p.id), n: 0, e: '' }); }
     return [...shuffle(out.filter((b) => !b.fix)), ...out.filter((b) => b.fix)].map((b) => ({ ...b, text: line('orden') }));
   }
+  /** Zahlen der Partie für die ewige Rangliste. Bots zählen nicht, und allein zählt es auch nicht */
+  ergebnis(rank) {
+    const G = this.G, L = G.people.filter((p) => !p.npc); if (L.length < 2) return null; const t = Date.now(), d = new Date(t - 6 * 3600e3), z = (n) => String(n).padStart(2, '0');
+    return { id: t.toString(36) + Math.random().toString(36).slice(2, 12).padEnd(10, '0'), t, tag: `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`, runden: G.opts.rounds, n: rank.length, team: G.players.some((u) => u.team), p: L.map((h) => { const u = this.unit(h.id), s = u.st, w = this.ps[h.id] || {}, x = this.extrem(u); return { n: h.name, l: h.look, pl: rank.indexOf(u.id) + 1, s: { tode: u.deaths, opfer: u.kills, sterne: u.stars, mini: u.wins, letzte: s.letzt, verlust: s.verlust, einsen: s.pech, fallen: s.fallen, zeit: s.zeit, emotes: s.emotes, bettler: s.bettler, ...w, tief: x.tief, hoch: x.hoch, reich: u.coins }, art: x.art }; }) };
+  }
   async finish() {
     const G = this.G, bonus = G.opts.bonus ? this.orden() : []; G.phase = 'end'; const rank = this.rank().map((p) => p.id), N = (id) => this.P(id).name;
-    await this.emit({ t: 'end', bonus, rank, text: { an: line('finale'), urteil: line('urteil'), weg: rank.slice(1).map((id) => line('weg', N(id))), zwei: line('letzte2'), krone: line('krone', N(rank[0])) } }); this.io.cast({ t: 'aus' });
+    let buch = null; try { buch = this.io.ende?.(this.ergebnis(rank)) || null; } catch (e) { console.error(e); } await this.emit({ t: 'end', bonus, rank, buch, text: { an: line('finale'), urteil: line('urteil'), weg: rank.slice(1).map((id) => line('weg', N(id))), zwei: line('letzte2'), krone: line('krone', N(rank[0])) } }); this.io.cast({ t: 'aus' });
   }
 }
