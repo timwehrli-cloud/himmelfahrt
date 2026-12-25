@@ -1,7 +1,7 @@
 // Mehrspieler-Test: 1 Host und 2 Handys. Braucht `npx peerjs --host 127.0.0.1 --port 9000 --path /` und `npm run dev`.
 const { launch } = require('./shot.cjs'); const mode = process.argv[2] || 'online', out = process.argv[3] || '/tmp';
 (async () => {
-  const b = await launch(), U = (process.env.U || 'http://localhost:5173/') + '?test&peer=127.0.0.1:9000', bad = [];
+  const b = await launch(), U = (process.env.U || 'http://localhost:5173/') + '?test&peer=127.0.0.1:9000' + (process.env.X || ''), bad = [];
   const open = async (n, o, hash = '') => { const c = await b.newContext(o), p = await c.newPage(); p.on('pageerror', (e) => bad.push(n + ': ' + e.stack.slice(0, 300))); p.on('console', (m) => m.type() === 'error' && bad.push(n + ' C: ' + m.text().slice(0, 200))); await p.addInitScript(() => { window.__norender = true; }); await p.goto(U + hash); await p.waitForSelector('body[data-ready]', { timeout: 90000 }); return p; };
   const shot = async (p, n) => { await p.evaluate(() => { if (hf.scene === 'arena' || hf.board.camMode !== 'free') hf.eng.snapCam(); hf.frame(performance.now(), true); }); await p.screenshot({ path: `${out}/s_${n}.png` }); };
   const phone = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, H = await open('Host', { viewport: { width: 1280, height: 720 } });

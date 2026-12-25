@@ -31,7 +31,7 @@ export class Host {
   sync() { if (this.G.phase === 'lobby') this.balance(); this.io.cast({ t: 'state', s: this.G }); }
   join(id, name, bot = false, look = null) {
     const G = this.G, old = this.H(id);
-    if (old) { old.on = true; old.bot = false; if (name) old.name = String(name).slice(0, 12); this.mark(old); this.sync(); return old; }
+    if (old) { delete this.inputs[id]; old.on = true; old.bot = false; if (name) old.name = String(name).slice(0, 12); this.mark(old); this.sync(); return old; }
     if (G.phase !== 'lobby' || G.people.length >= Q.maxPlayers) return null;
     const slot = [...Array(Q.maxPlayers).keys()].find((i) => !G.people.some((p) => p.slot === i));
     const p = { id, name: (name || 'Namenlos').slice(0, 12), look: look ? cleanLook(look) : randomLook(), slot, team: -1, col: '#fff', bot, npc: bot, on: true };
@@ -434,7 +434,7 @@ export class Host {
     this.snapT += dt; if (this.snapT > 1 / 24) { this.snapT = 0; this.io.fast({ t: 'sn', d: snap }); }
     if (s.over) { this.sim = null; this.simDone(); }
   }
-  input(id, i) { const o = this.inputs[id] || (this.inputs[id] = { x: 0, y: 0, a: 0, hit: 0 }); const l = Math.hypot(i.x, i.y); o.x = l > 1 ? i.x / l : +i.x || 0; o.y = l > 1 ? i.y / l : +i.y || 0; o.a = i.a ? 1 : 0; if (i.n !== undefined && i.n !== o.n) { if (o.n !== undefined) o.hit = 1; o.n = i.n; } if (i.q !== o.q) { o.q = i.q; if (typeof i.v === 'number' || (typeof i.v === 'string' && i.v.length < 48)) o.v = i.v; } }
+  input(id, i) { const o = this.inputs[id] || (this.inputs[id] = { x: 0, y: 0, a: 0, hit: 0 }); const l = Math.hypot(i.x, i.y); o.x = l > 1 ? i.x / l : +i.x || 0; o.y = l > 1 ? i.y / l : +i.y || 0; o.a = i.a ? 1 : 0; if (i.n !== undefined && i.n !== o.n) { if (o.n !== undefined) o.hit = 1; o.n = i.n; } if (i.q !== undefined && (o.q === undefined || i.q > o.q || i.q < o.q - 20)) { o.q = i.q; if (typeof i.v === 'number' || (typeof i.v === 'string' && i.v.length < 124)) o.v = i.v; } }
   // ---------- Fragen an Spieler ----------
   async ask(ps, kind, title, opts, ttl = 40) {
     const r = this.run, per = ps.map((p) => (p.members ? this.who(p) : p)), who = per.map((p) => p.id), id = ++this.askN;
