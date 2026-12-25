@@ -12,7 +12,7 @@ if (process.argv[2] === 'mini') { console.log(bad ? bad + ' Fehler' : 'Alles in 
 // Jedes Item gezielt einsetzen, statt darauf zu hoffen, dass es in den Zufallspartien vorkommt
 for (const it in ITEMS) {
   const seen = [], h = new Host({ cast() {}, fast() {}, play: async (e) => { if (e.t === 'use') seen.push(e.item); }, wait: (ms, ttl) => (ttl ? new Promise(() => {}) : Promise.resolve()) }); for (let i = 0; i < 4; i++) h.addBot(); h.units(); h.G.phase = 'board'; h.G.round = 1; h.G.star = STAR_SPOTS[1];
-  h.G.players.forEach((q, i) => { q.coins = 30; q.stars = 1 + i; q.hp = 5; q.pos = [START, 2, 3, 4][i] ?? 3; }); const p = h.G.players[1]; p.items = [it]; let r = false; for (let k = 0; k < 30 && !r; k++) r = await h.useItem(p, it, { dice: 0, fix: 0, saw: false });
+  h.G.players.forEach((q, i) => { q.coins = 30; q.stars = 1 + i; q.hp = 5; q.pos = [START, 2, 3, 4][i] ?? 3; }); const p = h.G.players[1]; h.G.players.forEach((q) => (q.items = q === p ? [it] : ['los'])); let r = false; for (let k = 0; k < 30 && !r; k++) r = await h.useItem(p, it, { dice: 0, fix: 0, saw: false });
   ok(r && seen[0] === it && !p.items.includes(it), 'Item ' + it + ' lässt sich nicht einsetzen'); h.G.players.forEach((q) => ok(q.coins >= 0 && q.stars >= 0 && q.hp > 0 && Number.isFinite(q.coins), 'Item ' + it + ' Zustand'));
 }
 console.log('Items einzeln geprüft:', Object.keys(ITEMS).length);

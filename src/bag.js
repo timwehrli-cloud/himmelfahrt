@@ -1,6 +1,6 @@
 // Inventar: eigene Items ansehen und einsetzen, Moral, Zustand und die Taschen der anderen
 import { el, esc } from './ui.js'; import { snd } from './audio.js';
-import { RULES, ITEMS, SPACES } from './data.js'; import { NODES, LEVELS } from './board.js';
+import { RULES, STATUS, ITEMS, SPACES } from './data.js'; import { NODES, LEVELS } from './board.js';
 export const moralText = (m) => (m >= 6 ? 'Fast heilig' : m >= 2 ? 'Anständig' : m >= 0 ? 'Unauffällig' : m > -5 ? 'Fragwürdig' : 'Durch und durch böse');
 export class Bag {
   constructor(ui) { this.ui = ui; this.el = null; }
@@ -9,7 +9,7 @@ export class Bag {
   click(e) { if (e.target === this.el) return this.toggle(false); const b = e.target.closest('button'); if (!b) return; if (b.matches('.cx')) return this.toggle(false); if (b.dataset.u) { const m = this.ui.myAsk; if (m?.kind === 'main') { snd('click'); this.toggle(false); this.ui.take(m, b.dataset.u); } } }
   draw() {
     if (!this.el) return; const ui = this.ui, s = ui.S, p = ui.mine(), m = ui.myAsk?.kind === 'main' ? ui.myAsk : null; if (!p) return this.toggle(false);
-    const st = [p.armor && ['ruestung', 'Rüstung'], p.engel && ['engel', 'Schutzengel'], p.slow && ['zement', 'Zementschuhe'], p.gift > 0 && ['gift', `Gift, noch ${p.gift}×`], p.voodoo && ['voodoo', `Voodoo auf ${ui.P(p.voodoo)?.name || ''}`]].filter(Boolean), sc = this.el.querySelector('.scr')?.scrollTop || 0;
+    const st = STATUS.filter(([, f]) => f(p)).map(([k, , t]) => [k, k === 'voodoo' ? `Voodoo auf ${ui.P(p.voodoo)?.name || ''}` : t(p)]), sc = this.el.querySelector('.scr')?.scrollTop || 0;
     this.el.innerHTML = `<section class="panel"><header><h2>Inventar</h2><span>${p.items.length} von ${RULES.maxItems}</span><button type="button" class="cx" aria-label="Inventar schliessen">×</button></header><div class="scr">
       <div class="mor"><div class="bar"><i style="left:${(p.moral + 10) * 5}%"></i></div><div class="ends"><span>Hölle</span><b>Moral ${p.moral > 0 ? '+' : ''}${p.moral}: ${moralText(p.moral)}</b><span>Himmel</span></div><p>Stirbst du jetzt, stehst du ${p.moral >= 0 ? 'im Himmel' : 'in der Hölle'} wieder auf.</p></div>
       ${st.length ? `<div class="sts">${st.map(([i, t]) => `<span>${ui.img(i)}${esc(t)}</span>`).join('')}</div>` : ''}

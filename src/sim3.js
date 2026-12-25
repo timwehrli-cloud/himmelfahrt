@@ -10,16 +10,17 @@ export const hash = (n) => { let x = Math.imul(n ^ 0x9e3779b9, 0x85ebca6b); x ^=
 // ---------- Rundenspiele: fragen, antworten, auflösen ----------
 /** Phasen: 2 Vorspiel, 0 Antworten, 1 Auflösung. Eingaben kommen als i.v */
 class Runde extends Sim {
-  pts = true; get N() { return 6; } get D() { return 9; } get R() { return 3.2; } get V() { return 0; } maxT() { return 400; } done() { return this.n >= this.N; }
+  pts = true; get N() { return 6; } get D() { return 9; } get R() { return 3.2; } get V() { return 0; } /** Zappelzeit zwischen letzter Antwort und Auflösung */ get Z() { return 1.2; } maxT() { return 400; } done() { return this.n >= this.N; }
   init() { this.P.forEach((p, i) => { const [x, z] = rowPos(i, this.P.length); Object.assign(p, { x, z, f: 0, v: null, g: 0 }); }); this.n = -1; this.setup?.(); this.next(); }
   next() { if (++this.n >= this.N) return; this.f = this.frage(this.n); this.P.forEach((p) => { p.v = null; p.g = 0; p.at = 0; p.b.at = null; }); this.go(this.V ? 2 : 0, this.V || this.D); if (this.n) this.fx('neu', 0, 0); }
   go(s, d) { this.s = s; this.tm = this.d = d; }
   gilt(p, v) { return Number.isInteger(v) && v >= 0 && v < this.f.o.length; } get fest() { return true; }
   update(dt, inp) {
     if (this.n >= this.N) return; this.tm -= dt;
-    if (this.s === 0) { for (const p of this.P) { const i = input(inp, p); if (i.v !== undefined && i.v !== null && (p.v === null || !this.fest) && this.gilt(p, i.v)) { if (p.v === null) this.fx('dabei', p.x, p.z, { p: p.i }); p.v = i.v; p.at = this.d - this.tm; } this.extra?.(p, i); } if (this.tm <= 0 || (this.fest && this.P.every((p) => p.v !== null) && this.tm > 0.5)) { if (this.tm > 0.5) this.tm = 0.5; if (this.tm <= 0) { this.go(1, this.R); this.wertung(); this.fx('aufl', 0, 0, { r: this.f.r }); } } }
-    else if (this.tm <= 0) { if (this.s === 2) this.go(0, this.D); else this.next(); }
+    if (this.s === 0) { for (const p of this.P) { const i = input(inp, p); if (i.v !== undefined && i.v !== null && (p.v === null || !this.fest) && this.gilt(p, i.v)) { if (p.v === null) this.fx('dabei', p.x, p.z, { p: p.i }); p.v = i.v; p.at = this.d - this.tm; } this.extra?.(p, i); } if (this.tm <= 0 || (this.fest && this.P.every((p) => p.v !== null) && this.tm > 0.5)) { if (this.tm > 0.5) this.tm = 0.5; if (this.tm <= 0) this.Z ? this.go(3, this.Z) : this.zeig(); } }
+    else if (this.tm <= 0) { if (this.s === 2) this.go(0, this.D); else if (this.s === 3) this.zeig(); else this.next(); }
   }
+  zeig() { this.go(1, this.R); this.wertung(); this.fx('aufl', 0, 0, { r: this.f.r }); }
   gib(p, g, gut) { p.g = g; p.score = max(0, p.score + g); this.fx(gut ? 'richtig' : 'falsch', p.x, p.z, { p: p.i, g }); }
   wertung() { for (const p of this.P) { const ok = p.v === this.f.r; this.gib(p, ok ? 10 + round(10 * max(0, 1 - p.at / this.D)) : 0, ok); } }
   ext() { const f = this.f; return { n: min(this.n, this.N - 1), N: this.N, q: f.q, o: f.o, s: this.s, t: r2(max(0, this.tm)), d: this.d, a: this.P.map((p) => (this.s === 1 ? p.v ?? -1 : p.v === null ? 0 : 1)), g: this.s === 1 ? this.P.map((p) => p.g) : 0, r: this.s === 1 ? f.r : -1 }; }
@@ -51,7 +52,7 @@ class Schere extends Runde {
   wertung() { for (const p of this.P) { let w = 0, l = 0, n = 0; for (const q of this.P) if (q.tm !== p.tm) { n++; if (p.v === null) l++; else if (q.v === null || (p.v + 1) % 3 === q.v) w++; else if ((q.v + 1) % 3 === p.v) l++; } this.gib(p, round(10 * w / n), w > l || (w === l && w > 0)); if (l === n && n > 0) this.fx('amboss', p.x, p.z, { p: p.i }); } }
 }
 /** Herzstillstand: nach Gefühl bei der genannten Zeit drücken */
-class Stopp extends Runde {
+class Stopp extends Runde { get Z() { return 0; }
   get D() { return this.z + 3; }
   get N() { return 4; } get R() { return 3.4; } frage(n) { const z = [4, 7, 5, 9][n] + floor(this.rnd() * 10) / 10; this.z = z; return { q: z, o: [], r: z }; } gilt() { return false; }
   extra(p, i) { const e = this.d - this.tm; if (i.hit && p.v === null && e > 0.6) { p.v = r2(e); this.fx('dabei', p.x, p.z, { p: p.i }); } }

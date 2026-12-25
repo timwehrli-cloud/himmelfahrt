@@ -1,13 +1,14 @@
 // Items wirken sofort: kurzer Auftritt, dann passiert es
 import * as THREE from 'three';
 import { model } from './items.js'; import { Build, cone, cyl, tor } from './build.js';
-import { ITEMS } from '../data.js'; import { NODES } from '../board.js'; import { tools, fly, travel, beam } from './fields.js';
+import { ITEMS } from '../data.js'; import { NODES } from '../board.js'; import { tools, fly, travel, beam } from './fields.js'; import { NEU } from './use2.js';
 const v3 = (x, y, z) => new THREE.Vector3(x, y, z), ease = (k) => (k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2), out = (k) => 1 - (1 - k) ** 3;
 export async function useItem(V, e, s, p, k, q, hud) {
   const T = tools(V), { X, S, ui, tw, wait, add, rm } = T, a = k.a.position, it = e.item, m = model(it), H = (e.hits || []).map((id) => V.tok[id]).filter(Boolean), pos = (g) => g.a.position, chest = (g) => pos(g).clone().add(v3(0, 1, 0));
   V.focus(a, 0.75, 7); add(m, a.x, a.y + 3, a.z, 0.01); S('item'); ui.pop(V.world(e.p, 4.2), ITEMS[it].name, 'item'); k.a.actT = 0.25; X.spawn('spark', 14, a.x, a.y + 3, a.z, { v: 3.5, up: 3, life: 0.45, s: 0.7 });
   await tw(0.42, (t) => { m.scale.setScalar(0.85 * (1 + Math.sin(Math.min(1, t * 1.4) * Math.PI) * 0.35) * Math.min(1, t * 4)); m.rotation.y = out(t) * 6.28; }); const drop = () => rm(m);
   const arc = (f, g, d, h, fn) => tw(d, (t) => { m.position.lerpVectors(f, g, ease(t)); m.position.y += Math.sin(t * Math.PI) * h; fn?.(t); V.focus(m.position, 1, 7); });
+  if (NEU[it]) { await NEU[it]({ V, e, s, p, k, q, hud, T, a, m, H, pos, chest, arc, drop }); hud(); return; }
   switch (it) {
     case 'rakete': { const f = m.position.clone(), g = pos(q); S('whoosh'); m.rotation.y = 0; await tw(1.05, (t) => { const o = m.position.clone(); m.position.lerpVectors(f, g, t); m.position.y += Math.sin(t * Math.PI) * 9 + 0.8 * t; const d = m.position.clone().sub(o); if (d.length() > 0.001) m.rotation.set(0, 0, Math.atan2(d.y, d.x) - 0.82); X.spawn('smoke', 1, o.x, o.y, o.z, { v: 0.3, up: 0.3, grav: 0, life: 0.8, s: 0.9, col: ['#fff', '#ffb347'] }); V.focus(m.position, 1.1, 7); }); X.boom(g.x, g.y + 0.8, g.z, 1.2); S('boom'); drop(); await wait(120); break; }
     case 'klavier': { drop(); V.focus(pos(q), 1.1, 6); await wait(450); V.scene.add(m); S('fall'); const g = pos(q); m.scale.setScalar(1.7); await tw(0.7, (t) => { m.position.set(g.x, g.y + 1 + (1 - t * t) * 18, g.z); m.rotation.set(t * 0.5, t * 2, 0); }); S('piano'); X.boom(g.x, g.y + 0.5, g.z, 0.6); q.a.mode = 'flat'; await wait(320); drop(); q.a.mode = 'idle'; X.spawn('rock', 24, g.x, g.y + 1, g.z, { v: 5, up: 6 }); break; }

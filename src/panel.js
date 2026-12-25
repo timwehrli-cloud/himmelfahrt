@@ -32,7 +32,7 @@ export class Tafel {
   daten(d) { this.d = d; if (!this.at || Math.abs(d.t - this.now()) > 0.06) { this.t = d.t; this.at = performance.now(); } this.x = d.x || {}; if (this.k === 'wort' && !this.da && this.me >= 0) { this.da = 1; const n = d.x[this.me][1]; if (n > this.Z.length) { while (this.Z.length < n) this.Z.push({ w: '?????', m: '00000' }); this.mal(); } } }
   frame(n) {
     if (n - (this.pt || 0) > 400) { this.pt = n; const m = this.ui.mhEl; this.el.style.top = this.ui.ctl ? '' : (m ? Math.round(m.getBoundingClientRect().bottom + 10) : 90) + 'px'; }
-    const x = this.x; if (!x) return; if (x.d) this.bar.style.transform = `scaleX(${Math.max(0, Math.min(1, (x.s === 0 ? x.t : 0) / x.d))})`; this.el.classList.toggle('auf', x.s === 1); this['up_' + this.k]?.(x, n);
+    const x = this.x; if (!x) return; if (x.d) this.bar.style.transform = `scaleX(${Math.max(0, Math.min(1, (x.s === 0 ? x.t : 0) / x.d))})`; this.el.classList.toggle('auf', x.s === 1); if ((x.s === 3) !== !!this.bang) { this.bang = x.s === 3; this.el.classList.toggle('bang', this.bang); if (this.bang && !this.ui.ctl) snd('drum'); } this['up_' + this.k]?.(x, n);
   }
   kopf(x, t) { return `<header><b>${x.n + 1}/${x.N}</b><h3>${t}</h3></header>`; }
   // ---------- Vier Antworten, auch für Flaggen, Umrisse und Sense, Stein, Tuch ----------

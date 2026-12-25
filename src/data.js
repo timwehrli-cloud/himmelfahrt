@@ -40,14 +40,28 @@ export const ITEMS = {
   umzug:     { name: 'Umzugswagen', txt: 'Der Stern zieht sofort um.', cost: 7 },
   los:       { name: 'Rubbellos', txt: '0 bis 25 Münzen. Meistens 0.', cost: 4 },
   dreizack:  { name: 'Dreizack', txt: '3 Schaden für alle anderen auf deiner Ebene.', cost: 11 },
+  sonde:     { name: 'Analsonde', txt: 'Ausserirdische holen jemanden zur Untersuchung ab: 2 Schaden, abgesetzt wird irgendwo.', cost: 9, target: true },
+  abfuehr:   { name: 'Abführmittel', txt: 'Im nächsten Zug pressiert es jemandem: 3 Felder mehr, aber auf jedem Feld bleibt 1 Münze liegen.', cost: 6, target: true, boese: 1 },
+  wuerze:    { name: 'Streuwürze', txt: 'Gut gewürzt: Der nächste Schaden trifft die Person doppelt.', cost: 5, target: true, boese: 1 },
+  fondue:    { name: 'Fondueplausch', txt: 'Alle auf deiner Ebene bekommen 2 Leben. Wer das Brot verliert, zahlt dir 6 Münzen.', cost: 7 },
+  kaktus:    { name: 'Kaktus-Umarmung', txt: '4 Schaden für jemanden, 1 für dich. Liebe tut weh.', cost: 6, target: true },
+  formular:  { name: 'Steuererklärung', txt: 'Jemand muss zuerst das Formular ausfüllen und setzt einen Zug aus.', cost: 12, target: true, boese: 2 },
+  schnaps:   { name: 'Schnaps vom Bestatter', txt: 'Wirf sofort zwei Würfel. An Kreuzungen entscheidet der Schnaps.', cost: 3, dice: true },
+  schnauz:   { name: 'Falscher Schnauz', txt: 'Bis zu deinem nächsten Zug erkennt dich niemand: Du bist kein Ziel für Items.', cost: 6 },
+  stink:     { name: 'Stinksocke', txt: 'Alle anderen im Umkreis von 3 Feldern flüchten 3 Felder zurück.', cost: 7, boese: 1 },
+  gebiss:    { name: 'Grossmutters Gebiss', txt: 'Klappert los und beisst die nächste Person vor dir: 4 Schaden.', cost: 7 },
+  testament: { name: 'Gefälschtes Testament', txt: 'Stirbt als Nächstes jemand anderes, erbst du die verlorenen Münzen.', cost: 6, boese: 1 },
+  finger:    { name: 'Klebrige Finger', txt: 'Klau jemandem ein zufälliges Item.', cost: 8, target: true, boese: 1 },
   dieb:      { name: 'Seelenfänger', txt: 'Stiehl jemandem einen Stern.', cost: 28, target: true, boese: 4 },
 };
-export const ITEM_POOL = ['doppel', 'doppel', 'doppel', 'dreifach', 'zinken', 'zinken', 'rakete', 'rakete', 'falle', 'falle', 'koffer', 'koffer', 'koffer', 'niere', 'niere', 'ruestung', 'ruestung', 'sarg', 'saege', 'saege', 'klavier', 'express', 'fluegel', 'falltuer', 'magnet', 'magnet', 'dynamit', 'dynamit', 'blitz', 'blitz', 'gift', 'gift', 'voodoo', 'zement', 'zement', 'engel', 'kuchen', 'kuchen', 'ablass', 'bankraub', 'umzug', 'los', 'los', 'dreizack'];
+/** Zustände an einer Figur: Item, Bedingung, kurzer Text */
+export const STATUS = [['ruestung', (p) => p.armor, () => 'Rüstung'], ['engel', (p) => p.engel, () => 'Schutzengel'], ['schnauz', (p) => p.tarn, () => 'Getarnt'], ['testament', (p) => p.erbe, () => 'Erbt beim nächsten Todesfall'], ['zement', (p) => p.slow, () => 'Zementschuhe'], ['formular', (p) => p.skip, () => 'Setzt einen Zug aus'], ['abfuehr', (p) => p.otto, () => 'Muss dringend'], ['wuerze', (p) => p.wuerze, () => 'Gut gewürzt: nächster Schaden doppelt'], ['gift', (p) => p.gift > 0, (p) => `Gift, noch ${p.gift}×`], ['voodoo', (p) => p.voodoo, () => 'Voodoo']];
+export const ITEM_POOL = ['doppel', 'doppel', 'doppel', 'dreifach', 'zinken', 'zinken', 'rakete', 'rakete', 'falle', 'falle', 'koffer', 'koffer', 'koffer', 'niere', 'niere', 'ruestung', 'ruestung', 'sarg', 'saege', 'saege', 'klavier', 'express', 'fluegel', 'falltuer', 'magnet', 'magnet', 'dynamit', 'dynamit', 'blitz', 'blitz', 'gift', 'gift', 'voodoo', 'zement', 'zement', 'engel', 'kuchen', 'kuchen', 'ablass', 'bankraub', 'umzug', 'los', 'los', 'dreizack', 'sonde', 'sonde', 'abfuehr', 'abfuehr', 'wuerze', 'wuerze', 'fondue', 'fondue', 'kaktus', 'kaktus', 'formular', 'schnaps', 'schnaps', 'schnauz', 'schnauz', 'stink', 'stink', 'gebiss', 'gebiss', 'testament', 'testament', 'finger', 'finger'];
 /** Läden je Ebene. f ist der Preisfaktor */
 export const SHOPS = {
-  1: { name: 'Himmlische Boutique', f: 1, goods: ['zinken', 'doppel', 'dreifach', 'koffer', 'ruestung', 'engel', 'kuchen', 'ablass', 'fluegel', 'umzug', 'express', 'los', 'blitz'] },
-  0: { name: 'Laden «Zum letzten Hemd»', f: 1, goods: ['doppel', 'dreifach', 'zinken', 'rakete', 'falle', 'koffer', 'niere', 'ruestung', 'sarg', 'saege', 'klavier', 'express', 'fluegel', 'falltuer', 'magnet', 'dynamit', 'gift', 'zement', 'kuchen', 'engel', 'umzug', 'los', 'voodoo'] },
-  '-1': { name: 'Schwarzmarkt', f: 0.75, goods: ['rakete', 'saege', 'dreizack', 'gift', 'voodoo', 'falltuer', 'dynamit', 'niere', 'klavier', 'bankraub', 'dieb', 'dieb', 'fluegel', 'magnet', 'falle'] },
+  1: { name: 'Himmlische Boutique', f: 1, goods: ['zinken', 'doppel', 'dreifach', 'koffer', 'ruestung', 'engel', 'kuchen', 'ablass', 'fluegel', 'umzug', 'express', 'los', 'blitz', 'fondue', 'schnauz', 'formular', 'testament'] },
+  0: { name: 'Laden «Zum letzten Hemd»', f: 1, goods: ['doppel', 'dreifach', 'zinken', 'rakete', 'falle', 'koffer', 'niere', 'ruestung', 'sarg', 'saege', 'klavier', 'express', 'fluegel', 'falltuer', 'magnet', 'dynamit', 'gift', 'zement', 'kuchen', 'engel', 'umzug', 'los', 'voodoo', 'sonde', 'abfuehr', 'wuerze', 'fondue', 'kaktus', 'formular', 'schnaps', 'schnauz', 'stink', 'gebiss', 'testament', 'finger'] },
+  '-1': { name: 'Schwarzmarkt', f: 0.75, goods: ['rakete', 'saege', 'dreizack', 'gift', 'voodoo', 'falltuer', 'dynamit', 'niere', 'klavier', 'bankraub', 'dieb', 'dieb', 'fluegel', 'magnet', 'falle', 'sonde', 'abfuehr', 'wuerze', 'kaktus', 'schnaps', 'stink', 'gebiss', 'finger'] },
 };
 
 export const SPACES = {
