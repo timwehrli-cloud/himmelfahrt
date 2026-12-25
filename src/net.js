@@ -1,5 +1,5 @@
 // Verbindung zwischen den Geräten (WebRTC über PeerJS, ohne eigenen Server)
-import { Peer } from 'peerjs'; import { RelaisHost, RelaisGast, umwegDa } from './relais.js';
+import { Peer } from 'peerjs'; import { RelaisHost, RelaisGast, umwegDa, hausDa } from './relais.js';
 const PRE = 'himmelfahrt-v1-', ABC = 'BCDFGHJKLMNPRSTVWXZ';
 const q = new URLSearchParams(location.search), local = q.get('peer'); // ?peer=localhost:9000 zum Testen
 // Die Umleitungsserver, die PeerJS mitbringt, gibt es nicht mehr. Wer keinen direkten Weg findet, geht über relais.js. ?umweg erzwingt das zum Testen
@@ -42,11 +42,13 @@ export class ClientNet {
       const steht = (c) => { this.ctl = c; this.ok = true; this.dead = false; c.on('data', (m) => this.h.msg(m)); c.on('close', () => { if (this.ctl === c) this.lost(); }); clearInterval(this.pi); this.pi = setInterval(() => c.open && c.send({ t: 'ping' }), 3000); ok(); };
       const umweg = (ms = 12000) => { if (zu || rl) return; if (!umwegDa()) { if (err) ende(err); return; } rl = new RelaisGast(); if (ms > 5000) this.h.umweg?.();
         rl.suche(code, ms).then(async (c) => { if (zu) { c?.close(); return; } if (!c) { if (err) ende(err); return; } zu = true; T.forEach(clearTimeout); try { p.destroy(); } catch { /* egal */ } this.weg = 'umweg'; try { c.frueh = []; await RelaisGast.melde(c, { token, name, look, kind: 'ctl' }); const F = c.frueh; c.frueh = null; steht(c); F.forEach((m) => this.h.msg(m)); } catch (e) { no(e); } }); };
-      const p = (this.peer = new Peer(opt())); T.push(setTimeout(() => ende(err || new Error('timeout')), umwegDa() ? 18000 : 14000), setTimeout(umweg, 6000));
+      const p = (this.peer = new Peer(opt())); T.push(setTimeout(() => ende(err || new Error('timeout')), umwegDa() ? 18000 : 14000), setTimeout(umweg, hausDa() ? 3500 : 6000)); this.dienst = false; this.umw = () => rl;
       p.on('error', (e) => { if (this.peer !== p) return; if (this.ok) { this.lost(); return; } if (zu) return; err = e; const weg = e.type === 'peer-unavailable'; if (rl && weg) rl.kurz?.(3000); else umweg(weg ? 4500 : 12000); });
-      p.on('open', () => { if (zu) return; T.push(setTimeout(umweg, 3500)); const meta = { token, name, look }, c = p.connect(PRE + code, { reliable: true, serialization: 'json', metadata: { ...meta, kind: 'ctl' } }); c.on('open', () => { if (zu) { c.close(); return; } zu = true; T.forEach(clearTimeout); rl?.ende?.(); this.weg = 'direkt'; const r = p.connect(PRE + code, { reliable: false, serialization: 'json', metadata: { token, kind: 'rt' } }); r.on('open', () => (this.rt = r)); r.on('data', (m) => this.h.msg(m)); steht(c); }); });
+      p.on('open', () => { this.dienst = true; if (zu) return; T.push(setTimeout(umweg, hausDa() ? 1800 : 3500)); const meta = { token, name, look }, c = p.connect(PRE + code, { reliable: true, serialization: 'json', metadata: { ...meta, kind: 'ctl' } }); c.on('open', () => { if (zu) { c.close(); return; } zu = true; T.forEach(clearTimeout); rl?.ende?.(); this.weg = 'direkt'; const r = p.connect(PRE + code, { reliable: false, serialization: 'json', metadata: { token, kind: 'rt' } }); r.on('open', () => (this.rt = r)); r.on('data', (m) => this.h.msg(m)); steht(c); }); });
     });
   }
+  /** Kurzer Code für die Fehlermeldung: D = Verbindungsdienst, U = Umweg, je 1 erreicht oder 0 nicht erreicht */
+  grund() { return `D${this.dienst ? 1 : 0} U${this.umw?.()?.D?.some((d) => d.war) ? 1 : 0}`; }
   lost() { if (this.dead || this.quit) return; this.dead = true; clearInterval(this.pi); this.rt = null; this.h.lost(); this.retry(); }
   async retry() { while (this.dead && !this.quit) { await new Promise((r) => setTimeout(r, 2000)); try { this.peer?.destroy(); } catch { /* egal */ } try { await this.versuch(this.code, this.name, this.token); this.h.back(); return; } catch { this.dead = true; } } }
   send(m) { if (this.ctl?.open) this.ctl.send(m); }
