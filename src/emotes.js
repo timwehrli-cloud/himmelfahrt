@@ -25,6 +25,7 @@ export const OWN = {
   nacktmull: ['Falscher Ausgang', 3.8, 'Besetzt! BESETZT!'], nuss: ['Mitten ins Schwarze', 3.6, 'Bitte nicht dahin …'], kwame: ['Schwerelos', 4.2, 'Accra, wir haben kein Problem!'], noa: ['Auf dem Stuhl', 4, ''],
   zecke: ['Volltanken', 3.4, 'Nur ein Schlückchen.'], einhorn: ['Zu viel Glitzer', 3.6, 'Mir ist so … bunt.'], faultier: ['Kommt gleich', 4.6, 'Haaa … llooo …'], mops: ['Teppichfahrt', 3.6, 'Das juckt nur kurz!'], grill: ['Stichflamme', 3.5, 'Nur ein Spritzer Brennsprit!'],
   automat: ['Kein Rückgeld', 4, 'Billett ungültig. Du auch.'], motorsaege: ['Kettenreaktion', 3.8, 'Halt mal kurz still!'], waschi: ['Schleudergang', 3.8, '1400 Touren, mit Einlage!'], pflanze: ['Fütterungszeit', 3.5, 'Ah, die Post ist da!'], kartoffel: ['Ab auf die Raffel', 4, 'Mit Speck, bitte!'],
+  zunge: ['Leckt den Bildschirm ab', 4.2, 'Mmmh, Fingerabdrücke!'],
 };
 export const DEFAULT_WHEEL = ['eigen', 'winken', 'lachen', 'po', 'tot', 'kopfab', 'herz', 'drohen', 'geld'];
 export const ALL = ['eigen', ...Object.keys(EMOTES)];

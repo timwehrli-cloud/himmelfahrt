@@ -14,6 +14,7 @@ export const BODIES = {
   nacktmull: { name: 'Nacktmull', c: '#eda6a4' }, nuss: { name: 'Nuss', c: '#b98450' }, kwame: { name: 'Astronaut', c: '#f1efe8' }, noa: { name: 'Schlagzeugerin', c: '#2a2a3a' },
   zecke: { name: 'Zecke', c: '#8c3a48' }, einhorn: { name: 'Einhorn', c: '#f6f0f4' }, faultier: { name: 'Faultier', c: '#9c8464' }, mops: { name: 'Mops', c: '#dcb682' }, grill: { name: 'Kugelgrill', c: '#23313c' },
   automat: { name: 'Billettautomat', c: '#3a62a8' }, motorsaege: { name: 'Motorsäge', c: '#d8342a' }, waschi: { name: 'Waschmaschine', c: '#f2f5f8' }, pflanze: { name: 'Fleischfressende Pflanze', c: '#5fa83a' }, kartoffel: { name: 'Kartoffel', c: '#c79a56' },
+  zunge: { name: 'Zunge', c: '#e8647c' },
 };
 export const COLORS = ['', '#f3a0b0', '#d9322f', '#f08a2c', '#f6c42a', '#7dbb42', '#2f8f5b', '#3fb8b0', '#3f6fc4', '#7d53c0', '#d553a0', '#8a5a3a', '#f2ebe0', '#8b8f9a', '#2f2b38', '#b9e34a'];
 export const PARTS = {
@@ -96,6 +97,7 @@ export const PRESETS = [
   ['Schleuder-Susi', 'Frisst Socken. Und alle, die nachschauen kommen.', L('waschi', 'normal', 'schrei', 'ohne', 'ohne', 'ohne', 'ohne', 0)],
   ['Flora Fletsch', 'Einmal pro Woche giessen. Zweimal pro Woche Besuch einladen.', L('pflanze', 'boese', 'ohne', 'ohne', 'ohne', 'ohne', 'ohne', 0)],
   ['Rösti-Rolf', 'Geht jeder Reiberei aus dem Weg. Vor allem der mit der Raffel.', L('kartoffel', 'gross', 'zahn', 'ohne', 'ohne', 'ohne', 'ohne', 0)],
+  ['Schlabber-Schorsch', 'Leckt alles ab. Geländer, Haltestangen, Wildfremde. Will wissen, wie du schmeckst.', L('zunge', 'irre', 'zunge', 'ohne', 'ohne', 'ohne', 'peitsche', 0)],
 ];
 const isCol = (c) => c === '' || /^#[0-9a-f]{6}$/i.test(c);
 export function cleanLook(l = {}) {
