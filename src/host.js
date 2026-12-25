@@ -1,4 +1,5 @@
 // Spielleitung: läuft nur auf dem Gerät, das den Raum eröffnet hat, und entscheidet alles.
+import { schuld, mordlast, stufe } from './moral.js';
 import { RULES as Q, ITEMS, ITEM_POOL, SHOPS, RAD, WONDERS, FATES, MINIS, line, ORDEN, obituary, WAFFEN, BOTNAMES, PCOL, TEAMS } from './data.js';
 import { cleanLook, randomLook } from './look.js';
 import { ALL } from './emotes.js'; import { cleanChat } from './data.js';
@@ -168,7 +169,7 @@ export class Host {
     const G = this.G, type = NODES[p.pos].type, k = G.final ? 2 : 1, F = (x = {}) => this.emit({ t: 'field', k: type, p: p.id, ...x });
     const here = G.players.filter((q) => q !== p && q.pos === p.pos && ![START, HEAVEN, HELL].includes(p.pos));
     if (here.length) {
-      const a = await this.ask([p], 'bump', here.length > 1 ? 'Hier stehen schon welche' : `Hier steht schon ${here[0].name}`, [{ id: 'n', label: 'Höflich grüssen', sub: 'Du bekommst 1 Moral.', icon: 'halo' }, { id: 'y', label: 'Schubsen', sub: `${Q.bump} Schaden, kostet Moral.`, icon: 'horn' }], 15);
+      const a = await this.ask([p], 'bump', here.length > 1 ? 'Hier stehen schon welche' : `Hier steht schon ${here[0].name}`, [{ id: 'n', label: 'Höflich grüssen', sub: 'Du bekommst 1 Moral.', icon: 'halo' }, { id: 'y', label: 'Schubsen', sub: `${Q.bump} Schaden, kostet ${schuld(Q.bump)} Moral.`, icon: 'horn' }], 15);
       if (a === 'y') for (const q of here) { this.z(p, 'schubs'); await this.emit({ t: 'bump', p: p.id, q: q.id }); this.komm('schubs', p.name, q.name, 0.5); await this.hurt(q, Q.bump, 'bump', p); if (p.dead) return; }
       else { this.z(p, 'nett'); await this.emit({ t: 'greet', p: p.id, q: here[0].id }); this.komm('nett', p.name, here[0].name, 0.4); await this.moral(p, 1); }
     }
@@ -262,7 +263,7 @@ export class Host {
   }
   // ---------- Bausteine ----------
   async coins(p, d, why = '') { d = Math.max(-p.coins, d); p.coins += d; this.z(p, d < 0 ? 'verlust' : 'gewinn', Math.abs(d)); await this.emit({ t: 'coins', p: p.id, d, why }); return d; }
-  async moral(p, d) { const o = p.moral; p.moral = Math.max(-Q.moralMax, Math.min(Q.moralMax, o + d)); if (d < 0) p.evil = true; if (p.moral !== o) await this.emit({ t: 'moral', p: p.id, d: p.moral - o }); }
+  async moral(p, d) { const o = p.moral; p.moral = Math.max(-Q.moralMax, Math.min(Q.moralMax, o + d)); if (d < 0) p.evil = true; if (p.moral !== o) await this.emit({ t: 'moral', p: p.id, d: p.moral - o, neu: stufe(p.moral) !== stufe(o) }); }
   async heal(p, d) { d = Math.min(d, Q.maxHp - p.hp); if (d <= 0) return; p.hp += d; this.z(p, 'heil', d); await this.emit({ t: 'heal', p: p.id, d }); }
   async gain(p, it, buy = false) {
     if (p.items.length >= Q.maxItems) { await this.emit({ t: 'full', p: p.id, item: it }); return this.coins(p, 3, 'Pfand'); }
@@ -270,7 +271,7 @@ export class Host {
   }
   /** Schaden. by ist, wer schuld ist: Das kostet Moral */
   async hurt(p, d, why, by = null) {
-    if (by && by !== p) await this.moral(by, -2);
+    if (by && by !== p) await this.moral(by, -schuld(Math.min(d, p.hp)));
     if (p.voodoo) { const q = this.P(p.voodoo); p.voodoo = null; if (q && q !== p) { await this.emit({ t: 'voodoo', p: p.id, q: q.id }); return this.hurt(q, d, 'voodoo', p); } }
     if (p.armor && why !== 'miete') { p.armor = false; return this.emit({ t: 'block', p: p.id }); }
     let w = 0; if (p.wuerze && why !== 'miete') { p.wuerze = false; d *= 2; w = 1; }
@@ -281,7 +282,7 @@ export class Host {
     if (p.engel) { p.engel = false; p.hp = 3; return this.emit({ t: 'engel', p: p.id }); }
     const G = this.G, lost = Math.ceil(p.coins * Q.deathShare), killer = by && by !== p ? by : null, heir = killer ? Math.floor(lost / 2) : 0, node = p.pos;
     p.coins -= lost; p.deaths++; p.dead = true; p.gift = 0; p.slow = p.skip = p.otto = p.wuerze = false; p.voodoo = null; const erbin = lost - heir > 0 && G.players.find((o) => o !== p && o.erbe);
-    if (killer) { killer.coins += heir; killer.kills++; killer.moral = Math.max(-Q.moralMax, killer.moral - 2); }
+    if (killer) { killer.coins += heir; killer.kills++; killer.moral = Math.max(-Q.moralMax, killer.moral - mordlast(p.moral)); }
     if (erbin) { erbin.erbe = false; erbin.coins += lost - heir; this.z(erbin, 'gewinn', lost - heir); } else if (lost - heir > 0) G.loot.push({ n: node, c: lost - heir });
     G.graves.push({ n: node, name: p.name }); if (G.graves.length > 12) G.graves.shift();
     // Das Jüngste Gericht: Wer fair war, steht im Himmel wieder auf, alle anderen in der Hölle

@@ -3,8 +3,8 @@ import { HATS2, outfit2, face2, tool2 } from './garderobe.js';
 import * as THREE from 'three';
 import { Build, sph, cyl, cone, cap, tor, rbox, dome, flat, starGeo, sawGeo } from './build.js';
 import { BODIES } from '../look.js';
-import more from './bodies2.js'; import more3 from './bodies3.js'; import more4 from './bodies4.js'; import more5 from './bodies5.js';
-import { poseEmote } from './emo.js';
+import more from './bodies2.js'; import more3 from './bodies3.js'; import more4 from './bodies4.js'; import more5 from './bodies5.js'; import more6 from './bodies6.js';
+import { poseEmote } from './emo.js'; import { Aura } from './aura.js';
 const RED = '#8f0317', BONE = '#ece0c4', STEEL = '#cfd6e0', INK = '#1a1220', WOOD = '#6b3f22', PI = Math.PI;
 const mix = (a, b, k) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), k).getHexString();
 const dark = (c, k = 0.25) => mix(c, '#2a0f1c', k), light = (c, k = 0.35) => mix(c, '#fff6ea', k);
@@ -84,7 +84,7 @@ const BODY = {
     return { eye: [0.13, 0.33, 0.265, 0.085], mouth: [0.075, 0.355, 0.13], top: [0.42, -0.01, 0.31], nose: [0.2, 0.43, 0.1], neck: [1.04, 0.02, 0.3], belly: [0.72, 0.42, 0.45, 0.42], zipf: true };
   },
 };
-Object.assign(BODY, more({ legs, arms, dark, light }), more3({ legs, arms, dark, light }), more4({ legs, arms, dark, light }), more5({ legs, arms, dark, light }));
+Object.assign(BODY, more({ legs, arms, dark, light }), more3({ legs, arms, dark, light }), more4({ legs, arms, dark, light }), more5({ legs, arms, dark, light }), more6({ legs, arms, dark, light }));
 // ---------- Teile ----------
 function eyes(add, A, kind) {
   const [x, y, z, r0] = A.eye; const one = (px, r, o = {}) => { const { look = [0, 0], iris = '#4a8fb8', p = 0.5, lid = 0, w = '#fbf8f2' } = o; add(sph(1), w, [px, y, z], [0, 0, 0], [r, r * 1.08, r * 0.72], 'gloss'); const fz = z + r * 0.6, lx = look[0] * r, ly = look[1] * r; add(sph(1), dark(iris, 0.4), [px + lx, y + ly, fz], [0, 0, 0], [r * 0.56, r * 0.58, r * 0.17], 'gloss'); add(sph(1), iris, [px + lx, y + ly, fz + r * 0.03], [0, 0, 0], [r * 0.48, r * 0.5, r * 0.17], 'gloss'); add(sph(1), '#08060a', [px + lx, y + ly, fz + r * 0.1], [0, 0, 0], [r * p * 0.56, r * p * 0.6, r * 0.13], 'gloss'); add(sph(1), '#ffffff', [px + lx + r * 0.18, y + ly + r * 0.22, fz + r * 0.17], [0, 0, 0], [r * 0.11, r * 0.12, r * 0.06], 'glow', 1.3); if (lid) { add(dome(1, PI * lid, PI * 2), A.lid || '#8a5560', [px, y, z], [0.55, 0, 0], [r * 1.09, r * 1.16, r * 0.95], 'skin'); } };
@@ -213,6 +213,8 @@ export class Actor extends THREE.Group {
     this.hs = this.J.head.scale.clone(); this.hp = this.J.head.position.clone(); this.rig.scale.set(...this.base); this.rest = { L: p.armL.rest, R: p.armR.rest }; this.phase = Math.random() * 9; this.sp = 0; this.mode = 'idle'; this.t = 0; this.squash = 0; this.hitT = 0; this.actT = 0; this.flatK = 1;
   }
   parts() { return KEYS.map((k) => this.J[k]); }
+  /** Hörner, Heiligenschein und alles dazwischen, −10 bis 10 */
+  moral(m, sofort) { if (!m && !this.aura) return; (this.aura ||= new Aura(this)).setze(m, sofort); }
   anim(dt) {
     this.t += dt; const J = this.J, t = this.t + this.phase, run = Math.min(1, this.sp / 4); this.phase += dt * this.sp * 1.6;
     const w = Math.sin(this.phase * 1.55), R = this.rig, B = this.base; this.hitT = Math.max(0, this.hitT - dt); this.actT = Math.max(0, this.actT - dt);
@@ -232,9 +234,10 @@ export class Actor extends THREE.Group {
     if (this.mode === 'flat') { this.flatK = 0.16; this.squash = 0.4; } else this.flatK += (1 - this.flatK) * Math.min(1, dt * 14);
     this.squash *= Math.exp(-dt * 7); const s = this.mode === 'flat' ? 0 : this.squash * Math.cos(this.t * 22), f = this.flatK, wd = 1 + (1 - f) * 0.45; R.scale.set(B[0] * (1 + s * 0.6) * wd, B[1] * (1 - s) * f, B[2] * (1 + s * 0.6) * wd);
     J.legL.rotation.z = J.legR.rotation.z = 0; if (this.emo) { if (this.mode === 'idle' || this.mode === 'cheer') poseEmote(this, dt); else this.stopEmote(); } else { R.position.x = R.position.z = 0; }
+    if (this.schwebt && this.mode !== 'flat' && this.mode !== 'sit') R.position.y += this.schwebt + Math.sin(t * 2.1) * 0.05; this.aura?.tick(dt);
   }
   /** Leuchtender Umriss, damit man die eigene Figur sofort findet */
-  umriss(col = '#fff3a0', w = 0.05) { if (this.um) return; this.um = []; const M = new THREE.MeshBasicMaterial({ color: col, side: THREE.BackSide, toneMapped: false }); M.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', `vec3 transformed = position + normalize(normal) * ${w.toFixed(3)};`); }; M.customProgramCacheKey = () => 'umriss' + w; const L = []; this.rig.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && !o.material.transparent) L.push(o); }); for (const o of L) { const m = new THREE.Mesh(o.geometry, M); m.castShadow = false; o.add(m); this.um.push(m); } this.uM = M; }
+  umriss(col = '#fff3a0', w = 0.05) { if (this.um) return; this.um = []; const M = new THREE.MeshBasicMaterial({ color: col, side: THREE.BackSide, toneMapped: false }); M.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', `vec3 transformed = position + normalize(normal) * ${w.toFixed(3)};`); }; M.customProgramCacheKey = () => 'umriss' + w; const L = []; this.rig.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && !o.material.transparent && !o.userData.nu) L.push(o); }); for (const o of L) { const m = new THREE.Mesh(o.geometry, M); m.castShadow = false; o.add(m); this.um.push(m); } this.uM = M; }
   stopEmote() { if (!this.emo) return; this.emo = null; this.J.head.scale.copy(this.hs); this.J.head.position.copy(this.hp); this.rig.position.x = this.rig.position.z = 0; }
 }
 /** Ein Team auf dem Spielfeld: bis zu vier Figuren, die sich wie eine bewegen */
@@ -247,5 +250,6 @@ export class Squad extends THREE.Group {
   get sp() { return this._s.sp; } set sp(v) { this._s.sp = v; this.m.forEach((a) => (a.sp = v)); }
   set squash(v) { this.m.forEach((a) => (a.squash = v)); } set hitT(v) { this.m.forEach((a) => (a.hitT = v)); } set actT(v) { this.m.forEach((a) => (a.actT = v)); }
   parts() { return this.m.flatMap((a) => a.parts()); }
+  moral(m, sofort) { this.m.forEach((a) => a.moral(m, sofort)); if (this.tag) { this.tagY ??= this.tag.position.y; this.tag.position.y = this.tagY + (this.m[0].aura?.hoch || 0) * 0.68; } }
   anim(dt) { this.m.forEach((a) => a.anim(dt)); }
 }

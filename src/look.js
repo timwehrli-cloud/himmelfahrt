@@ -12,6 +12,8 @@ export const BODIES = {
   voodoo: { name: 'Voodoo-Puppe', c: '#c8a468' }, fliege: { name: 'Fliege', c: '#39514a' }, pumpe: { name: 'Herz', c: '#b5202e' }, lama: { name: 'Lama', c: '#e9dcc4' }, mixer: { name: 'Mixer', c: '#d8475a' },
   sackgesicht: { name: 'Haariger Sack', c: '#d99a82' }, gurke: { name: 'Gurke im Mantel', c: '#6f8f2e' }, pfirsich: { name: 'Pfirsich', c: '#f7a45c' }, unterhose: { name: 'Unterhose', c: '#ece6cf' },
   nacktmull: { name: 'Nacktmull', c: '#eda6a4' }, nuss: { name: 'Nuss', c: '#b98450' }, kwame: { name: 'Astronaut', c: '#f1efe8' }, noa: { name: 'Schlagzeugerin', c: '#2a2a3a' },
+  zecke: { name: 'Zecke', c: '#8c3a48' }, einhorn: { name: 'Einhorn', c: '#f6f0f4' }, faultier: { name: 'Faultier', c: '#9c8464' }, mops: { name: 'Mops', c: '#dcb682' }, grill: { name: 'Kugelgrill', c: '#23313c' },
+  automat: { name: 'Billettautomat', c: '#3a62a8' }, motorsaege: { name: 'Motorsäge', c: '#d8342a' }, waschi: { name: 'Waschmaschine', c: '#f2f5f8' }, pflanze: { name: 'Fleischfressende Pflanze', c: '#5fa83a' }, kartoffel: { name: 'Kartoffel', c: '#c79a56' },
 };
 export const COLORS = ['', '#f3a0b0', '#d9322f', '#f08a2c', '#f6c42a', '#7dbb42', '#2f8f5b', '#3fb8b0', '#3f6fc4', '#7d53c0', '#d553a0', '#8a5a3a', '#f2ebe0', '#8b8f9a', '#2f2b38', '#b9e34a'];
 export const PARTS = {
@@ -84,6 +86,16 @@ export const PRESETS = [
   ['Nüsse-Norbert', 'Freistossmauer, dritte Liga. Stand immer in der Mitte.', L('nuss', 'gross', 'naht', 'ohne', 'ohne', 'ohne', 'ohne', 0)],
   ['Kommandant Kwame', 'Raumfahrer aus Accra. Hat das All gesehen. Hier ist es dümmer.', L('kwame', 'normal', 'laecheln', 'ohne', 'ohne', 'ohne', 'ohne', 0)],
   ['Noa Zimbel', 'Spielt Schlagzeug auf Hochzeiten. Die Nachbarn sind umgezogen.', L('noa', 'normal', 'laecheln', 'ohne', 'ohne', 'ohne', 'ohne', 0)],
+  ['Zecken-Zora', 'Lässt erst los, wenn sie satt ist. Sie war noch nie satt.', L('zecke', 'gross', 'ohne', 'ohne', 'ohne', 'ohne', 'ohne', 1)],
+  ['Einhorn-Enzo', 'Glaubt nicht an Menschen. Hat schon mehrere aufgespiesst.', L('einhorn', 'normal', 'grinsen', 'ohne', 'ohne', 'ohne', 'ohne', 0)],
+  ['Faultier-Fabio', 'Kommt gleich. Seit Dienstag.', L('faultier', 'muede', 'laecheln', 'ohne', 'ohne', 'ohne', 'ohne', 0)],
+  ['Mops-Moritz', 'Schnarcht im Stehen. Der Teppich fürchtet ihn.', L('mops', 'schiel', 'zunge', 'ohne', 'ohne', 'ohne', 'ohne', 0)],
+  ['Grill-Gregor', 'Grilliert alles, was nicht schnell genug wegrennt.', L('grill', 'boese', 'grinsen', 'ohne', 'ohne', 'ohne', 'gabel', 0)],
+  ['Automaten-Agathe', 'Nimmt nur passendes Münz. Gibt nur Vorwürfe zurück.', L('automat', 'muede', 'naht', 'ohne', 'ohne', 'ohne', 'ohne', 0)],
+  ['Sägen-Silvia', 'Baumpflegerin. Den Bäumen geht es gut.', L('motorsaege', 'irre', 'grinsen', 'ohne', 'ohne', 'ohne', 'ohne', 1)],
+  ['Schleuder-Susi', 'Frisst Socken. Und alle, die nachschauen kommen.', L('waschi', 'normal', 'schrei', 'ohne', 'ohne', 'ohne', 'ohne', 0)],
+  ['Flora Fletsch', 'Einmal pro Woche giessen. Zweimal pro Woche Besuch einladen.', L('pflanze', 'boese', 'ohne', 'ohne', 'ohne', 'ohne', 'ohne', 0)],
+  ['Rösti-Rolf', 'Geht jeder Reiberei aus dem Weg. Vor allem der mit der Raffel.', L('kartoffel', 'gross', 'zahn', 'ohne', 'ohne', 'ohne', 'ohne', 0)],
 ];
 const isCol = (c) => c === '' || /^#[0-9a-f]{6}$/i.test(c);
 export function cleanLook(l = {}) {

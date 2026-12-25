@@ -1,4 +1,5 @@
 // Was auf den Feldern passiert: Fallen, Lifte, Löcher, Glücksrad, Teufel und alles andere, was sich bewegt
+import { stufe, moralName, moralSpruch } from '../moral.js';
 import * as THREE from 'three';
 import { Build, sph, cyl, cone, cap, tor, rbox } from './build.js';
 import { model } from './items.js'; import { Actor } from './chars.js'; import { PRESETS } from '../look.js';
@@ -84,7 +85,12 @@ export async function playField(V, e, s, p, k) { const n = NODES[p.pos], T = too
 export async function small(V, e, s, p, k, q) {
   const T = tools(V), { X, S, ui, tw, wait, add, rm } = T, a = k?.a.position;
   switch (e.t) {
-    case 'moral': { const up = e.d > 0; ui.pop(V.world(e.p, 2.9), `${up ? '+' : '−'}${Math.abs(e.d)} Moral`, up ? 'gold' : 'red', up ? 'halo' : 'horn'); S(up ? 'harp' : 'evil'); X.spawn(up ? 'spark' : 'smoke', up ? 14 : 5, a.x, a.y + 2, a.z, up ? { v: 1.6, up: 3, life: 0.7, s: 0.6 } : { v: 0.8, up: 2, life: 0.6, s: 0.6, col: ['#8c1406', '#2a0608'] }); await wait(620); break; }
+    case 'moral': {
+      const up = e.d > 0, m = p.moral, n = Math.abs(stufe(m)), sub = e.neu ? moralName(m) : '', nah = e.neu && n >= 3, q = V.world(e.p).project(V.eng.cam); if (nah || q.z > 1 || Math.abs(q.x) > 0.85 || Math.abs(q.y) > 0.85) { V.focus(a, nah ? 0.72 : 0.88, 7); await wait(450); } k.a.moral(m);
+      ui.pop(V.world(e.p, 2.9 + (k.a.tag.position.y - k.a.tagY || 0)), `${up ? '+' : '−'}${Math.abs(e.d)} Moral`, (up ? 'gold' : 'red') + (sub ? ' rang' : ''), up ? 'halo' : 'horn', sub); S(up ? 'harp' : 'evil');
+      if (up) X.spawn('spark', 14 + n * 4, a.x, a.y + 2, a.z, { v: 1.6, up: 3, life: 0.7, s: 0.6 }); else { X.spawn('smoke', 5 + n, a.x, a.y + 2, a.z, { v: 0.8, up: 2, life: 0.6, s: 0.6, col: ['#8c1406', '#2a0608'] }); if (n >= 3) X.spawn('spark', n * 7, a.x, a.y + 0.3, a.z, { v: 2.2, up: 5, life: 0.7, col: ['#ff7a14', '#ffc23a'] }); }
+      if (e.neu && n >= 4) { S(up ? 'choir' : 'fire'); V.eng.shake(up ? 0.1 : 0.16 + n * 0.05); } if (e.neu && n === 6) { ui.banner(moralName(m), `${p.name}: ${moralSpruch(m)}`, up ? '' : 'red', 2300); if (up) X.confetti(a.x, a.y + 2, a.z, 70); await wait(900); } await wait(e.neu ? 1050 : 620); break;
+    }
     case 'fair': { for (const id of e.ids) if (V.tok[id]) ui.pop(V.world(id, 2.9), '+1', 'gold', 'halo'); ui.banner('Fair gespielt', e.ids.length === s.players.length ? 'Alle bekommen 1 Moral' : e.ids.map((i) => s.players.find((x) => x.id === i).name).join(', ') + ': 1 Moral', '', 1500); S('harp'); await wait(1300); break; }
     case 'greet': { const o = q.a.position; k.yaw = Math.atan2(o.x - a.x, o.z - a.z); k.a.actT = q.a.actT = 0.25; V.focus(a, 0.75, 6); ui.bubble(() => k.a.position.clone().add(v3(0, 2.5, 0)), pick(['Schönen Tod noch!', 'Mein Beileid.', 'Nach Ihnen, bitte.', 'Wir sehen uns unten.', 'Gut siehst du aus. Für eine Leiche.'])); S('ding'); await wait(1100); break; }
     case 'pick': { const m = V.dropAt(e.n); V.float.take(e.n); if (m) { V.scene.add(m); const f = m.position.clone(); S('item'); await tw(0.4, (t) => { m.position.lerpVectors(f, chest(k), t); m.position.y += Math.sin(t * Math.PI) * 1.8; m.rotation.y += 0.4; m.scale.setScalar(0.62 * (1 - t * 0.6)); }); rm(m); } k.a.squash = 0.25; X.spawn('spark', 16, a.x, a.y + 1.4, a.z, { v: 3, up: 4, life: 0.5 }); ui.pop(V.world(e.p), e.name, 'item', e.item); S('ding'); await wait(550); break; }
@@ -97,12 +103,11 @@ export async function small(V, e, s, p, k, q) {
     case 'soulstar': { S('evil'); const m = add(model('star'), a.x, a.y - 1.5, a.z, 0.9); X.spawn('spark', 30, a.x, a.y + 0.4, a.z, { v: 3, up: 8 }); await tw(0.8, (t) => { m.position.y = a.y - 1.5 + out(t) * 4.4; m.rotation.y = t * 9; }); S('star'); ui.pop(V.world(e.p, 3.8), 'Stern!', 'gold big', 'star', 'Seele verkauft'); await wait(800); rm(m); break; }
   }
 }
-/** Heiligenschein, Hörner, Schutzengel, Zementschuhe und Säge an den Figuren */
+/** Moral an der Figur (aura.js), Schutzengel, Zementschuhe und Säge an den Figuren */
 export function status(V, s, saw = null) {
   for (const p of s.players) {
-    const k = V.tok[p.id]; if (!k || p.moral === undefined) continue; if (k.attA !== k.a) { k.attA = k.a; k.att = {}; } const T = k.att, h = k.a.tag.position.y - 0.42;
+    const k = V.tok[p.id]; if (!k || p.moral === undefined) continue; if (k.attA !== k.a) { k.attA = k.a; k.att = {}; } const T = k.att, h = (k.a.tagY ?? k.a.tag.position.y) - 0.42;
     const set = (id, on, mk) => { if (on && !T[id]) { T[id] = mk(); k.a.add(T[id]); } if (T[id]) T[id].visible = !!on; }, M = (id, sc, x, y, z) => () => { const m = model(id); m.scale.setScalar(sc); m.position.set(x, y, z); return m; };
-    set('halo', p.moral >= 2, M('halo', 0.3, 0, h + 0.02, -0.05)); set('horn', p.moral <= -2, M('horn', 0.24, 0, h - 0.06, 0.05)); set('engel', p.engel, M('engel', 0.32, 0.95, h - 0.2, -0.1)); set('zement', p.slow, M('zement', 0.42, 0, 0.34, 0.12)); set('gift', p.gift > 0, M('gift', 0.26, -0.8, h - 0.1, 0.1)); set('schnauz', p.tarn, M('schnauz', 0.5, 0, h * 0.62, 0.62)); set('formular', p.skip, M('formular', 0.34, 0.72, 0.35, 0.35)); set('abfuehr', p.otto, M('abfuehr', 0.24, 0.8, h - 0.35, 0.15)); set('wuerze', p.wuerze, M('wuerze', 0.26, 0.8, h - 0.85, 0.2)); set('testament', p.erbe, M('testament', 0.28, -0.78, 0.35, 0.35)); set('voodoo', p.voodoo, M('voodoo', 0.28, -0.75, 0.75, 0.3)); set('saege', saw === p.id, M('saege', 0.55, 0.72, 0.95, 0.35));
-    if (T.halo) T.halo.scale.setScalar(0.26 + Math.min(10, Math.max(0, p.moral)) * 0.012); if (T.horn) T.horn.scale.setScalar(0.2 + Math.min(10, Math.max(0, -p.moral)) * 0.016);
+    k.a.moral(p.moral, V.sofort); set('engel', p.engel, M('engel', 0.32, 0.95, h - 0.2, -0.1)); set('zement', p.slow, M('zement', 0.42, 0, 0.34, 0.12)); set('gift', p.gift > 0, M('gift', 0.26, -0.8, h - 0.1, 0.1)); set('schnauz', p.tarn, M('schnauz', 0.5, 0, h * 0.62, 0.62)); set('formular', p.skip, M('formular', 0.34, 0.72, 0.35, 0.35)); set('abfuehr', p.otto, M('abfuehr', 0.24, 0.8, h - 0.35, 0.15)); set('wuerze', p.wuerze, M('wuerze', 0.26, 0.8, h - 0.85, 0.2)); set('testament', p.erbe, M('testament', 0.28, -0.78, 0.35, 0.35)); set('voodoo', p.voodoo, M('voodoo', 0.28, -0.75, 0.75, 0.3)); set('saege', saw === p.id, M('saege', 0.55, 0.72, 0.95, 0.35));
   }
 }

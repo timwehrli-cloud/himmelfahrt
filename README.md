@@ -50,7 +50,12 @@ Auf der Erde aller Karten sitzt Bettler-Berti. Er fragt: «Hast du einen Ewro?»
 
 ### Moral
 
-Die Moral geht von −10 bis +10. Jeder Angriff kostet 2, ein Mord nochmals 2. Dazu gewinnst du sie durch Grüssen statt Schubsen, Spenden, eine Runde ohne Angriff (bis +3) und einige Items. Man sieht sie der Spielerkarte an: von Wolken, Heiligenschein und Flügeln bis zu Hörnern und immer höheren Flammen. Stirbst du mit 0 oder mehr, stehst du im Himmel wieder auf, sonst in der Hölle. Am Schluss gibt es für die höchste Moral einen Bonusstern.
+Die Moral geht von −10 bis +10 und hat dreizehn Stufen, vom Leibhaftigen bis zum Heiligen Bimbam. Man sieht sie der Figur an, auf dem Brett und in den Minispielen, und mit jedem Punkt wächst etwas:
+
+- **Böse:** Erst zwei Beulen, dann immer grössere Hörner. Ab −3 kommt der Schwanz dazu, ab −4 Flammen und Risse im Boden, ab −5 glühende Augen, ab −6 Flügel. Bei −8 wächst ein zweites Paar Hörner, bei −9 brennen die Spitzen, bei −10 folgen ein drittes Paar und eine Feuerkrone.
+- **Gut:** Der Heiligenschein hängt zuerst an einem Draht und schwebt ab 3. Ab 3 wachsen Blümchen, ab 4 Engelsflügel, ab 6 ein Strahlenkranz. Ab 7 steht man auf einer Wolke, ab 8 in einer Lichtsäule, und ab 9 schwebt man.
+
+Ein kleiner Angriff kostet 1 Punkt, ab 3 Schaden 2 und ab 6 Schaden 3. Ein Mord kostet nochmals 2, bei einem Heiligen 3, bei einem Teufel nur 1. Moral gewinnst du durch Grüssen statt Schubsen, Spenden, eine Runde ohne Angriff (bis +3) und einige Items. Das Inventar zeigt die ganze Leiter und wie viel zur nächsten Stufe fehlt. Stirbst du mit 0 oder mehr, stehst du im Himmel wieder auf, sonst in der Hölle. Am Schluss gibt es für die höchste Moral einen Bonusstern.
 
 ### Minispiele
 
@@ -80,7 +85,7 @@ Es gibt 40 Items. Du findest sie auf Item-Feldern, offen auf dem Brett und in de
 
 ## Figuren und Emotes
 
-Es gibt 58 Charaktere. In der Lobby öffnet «Figur und Emotes» den Editor für Farbe, Gesicht, Garderobe und das Emote-Rad. Mit den Pfeilen neben der Figur blätterst du durch, ohne unten zu suchen. Von 42 gemeinsamen Emotes, darunter 12 Tänze, und dem eigenen Emote deines Charakters legst du neun ins Rad. Sie funktionieren in der Lobby und auf dem Brett, aber nicht im Minispiel.
+Es gibt 68 Charaktere. In der Lobby öffnet «Figur und Emotes» den Editor für Farbe, Gesicht, Garderobe und das Emote-Rad. Mit den Pfeilen neben der Figur blätterst du durch, ohne unten zu suchen. Von 42 gemeinsamen Emotes, darunter 12 Tänze, und dem eigenen Emote deines Charakters legst du neun ins Rad. Sie funktionieren in der Lobby und auf dem Brett, aber nicht im Minispiel.
 
 ## Chat
 

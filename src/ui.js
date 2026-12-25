@@ -1,4 +1,5 @@
 // Oberfläche: Titel, Lobby, Anzeige im Spiel, Fragen, Karten, Touch-Steuerung
+import { stufe } from './moral.js';
 import * as THREE from 'three';
 import qrcode from 'qrcode-generator';
 import { RULES, STATUS, LAENGEN, ITEMS, MINIS, MODES, TEAMS } from './data.js'; import { KARTEN, KARTEN_IDS } from './maps.js'; import { wahl, lineup, role, groups } from './draw.js'; import { Tafel, hatTafel, zahl } from './panel.js';
@@ -122,11 +123,11 @@ export class UI {
   }
   /** Knöpfe für Karte und Inventar */
   dock() { const d = el(`<div class="dock"><button type="button" class="chb2" data-d="map" aria-label="Karte öffnen (Taste K)">${svg('karte')}<span>Karte</span></button>${this.H(this.me) ? `<button type="button" class="chb2" data-d="bag" aria-label="Inventar öffnen (Taste I)">${svg('sack')}<span>Inventar</span><i hidden></i></button>` : ''}</div>`); d.onclick = (e) => { const b = e.target.closest('button'); if (b) this[b.dataset.d]?.toggle(); }; this.dockEl = d; return d; }
-  /** Stufe der Moral von −4 (verdammt) bis 4 (heilig) */
-  lvl(m) { const a = Math.abs(m), k = a >= 9 ? 4 : a >= 6 ? 3 : a >= 4 ? 2 : a >= 2 ? 1 : 0; return m < 0 ? -k : k; }
-  soul(p) { const k = this.lvl(p.moral); return k > 0 ? `gut g${k}` : k < 0 ? `bad b${-k}` : ''; }
-  aura(p) { const k = this.lvl(p.moral); return k > 0 ? `<span class="au" aria-hidden="true">${k > 2 ? '<i class="wl"></i><i class="wr2"></i>' : ''}${k > 1 ? this.img('halo') : ''}</span>` : k < 0 ? `<span class="au" aria-hidden="true"><i class="fl"></i>${k < -1 ? this.img('horn') : ''}</span>` : ''; }
-  moral(p) { return `<span class="mo ${p.moral >= 2 ? 'up' : p.moral <= -2 ? 'dn' : ''}">${this.img(p.moral < 0 ? 'horn' : 'halo')}${p.moral > 0 ? '+' : p.moral < 0 ? '−' : ''}${Math.abs(p.moral)}</span>`; }
+  /** Bild der Hörner oder des Heiligenscheins über dem Porträt, wächst mit jedem Punkt */
+  mz(m) { const z = m && this.cb.zeichen?.(m), n = Math.abs(m); if (!z) return ''; const k = 50 - n * 2; return `<img class="mz" src="${z.u}" alt="" style="--h:${(z.h * k).toFixed(1)}px;--b:${m < 0 ? 17 : 11}px">`; }
+  soul(p) { const k = stufe(p.moral); return k > 0 ? `gut g${k}` : k < 0 ? `bad b${-k}` : ''; }
+  aura(p) { const k = stufe(p.moral); return k ? `<span class="au" aria-hidden="true">${k > 3 ? '<i class="wl"></i><i class="wr2"></i>' : ''}${k < 0 ? '<i class="fl"></i>' : ''}${this.mz(p.moral)}</span>` : ''; }
+  moral(p) { return `<span class="mo ${p.moral > 0 ? 'up' : p.moral < 0 ? 'dn' : ''}">${this.img(p.moral < 0 ? 'horn' : 'halo')}${p.moral > 0 ? '+' : p.moral < 0 ? '−' : ''}${Math.abs(p.moral)}</span>`; }
   sts(p) { return STATUS.filter(([k, f]) => k !== 'ruestung' && f(p)).map(([k]) => k).map((i) => `<img class="sx" src="${this.ic[i]}" alt="${ITEMS[i].name}" data-tip="i:${i}">`).join(''); }
   /** Nach jeder Änderung: Inventar, Knopf und Karte nachführen */
   after(s) { const p = this.mine(s), i = $('[data-d=bag] i', this.dockEl || this.root); if (i) { i.hidden = !p?.items.length; i.textContent = p?.items.length || ''; } this.bag?.draw(); const k = p && p.pos + '|' + s.star + '|' + s.drops?.length; if (k !== this.mk) { this.mk = k; this.map?.refresh(); } }
