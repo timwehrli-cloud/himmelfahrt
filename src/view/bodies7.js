@@ -1,4 +1,4 @@
-// Acht Figuren, die man sich über die ewige Rangliste freispielt. Aufbau wie in chars.js
+// Bierkrug, Urne, Kastenclown, Sensenlehrling, Pokal, Bandit, Kakerlake und Popelkönig. Aufbau wie in chars.js
 import * as THREE from 'three';
 import { sph, cyl, cone, cap, tor, rbox, flat, starGeo } from './build.js';
 const BONE = '#ece0c4', STEEL = '#cfd6e0', INK = '#1a1220', GOLD = '#e8b52c', PI = Math.PI, T = PI * 2, V3 = (x, y, z) => new THREE.Vector3(x, y, z), { sin, cos, abs, sqrt, max } = Math;

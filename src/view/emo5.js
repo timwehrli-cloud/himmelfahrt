@@ -1,4 +1,4 @@
-// Eigene Emotes der acht freispielbaren Figuren aus bodies7.js. Aufbau wie in emo.js
+// Eigene Emotes der acht Figuren aus bodies7.js. Aufbau wie in emo.js
 import * as THREE from 'three';
 import { sph, cyl, cone, cap, rbox, tor } from './build.js'; import { spritzer } from '../scheibe.js';
 const { sin, cos, abs, min, max, PI, random } = Math, V3 = (x, y, z) => new THREE.Vector3(x, y, z), STEEL = '#cfd6e0', INK = '#1a1220', BONE = '#ece0c4', GOLD = '#e8b52c';

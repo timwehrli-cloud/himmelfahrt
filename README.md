@@ -96,12 +96,11 @@ Jede Freundesrunde hat ihr eigenes Buch. Es zählt über alle Abende hinweg Sieg
 - Der Host wählt in der Lobby unter «Ewige Rangliste» die Runde. Mitspielende bekommen sie beim Beitreten automatisch, danach kann jede Person hosten.
 - Es zählen nur fertig gespielte Partien mit mindestens zwei echten Menschen. Bots kommen nicht ins Buch.
 - Erkannt wird man am Namen, also jedes Mal denselben nehmen. Falls es doch passiert: Person antippen, «Zusammenlegen mit …».
-- Acht Figuren gibt es nur als Belohnung. Die Bedingungen stehen im Reiter «Figuren» und im Editor. Einmal frei, bleibt eine Figur auf dem Gerät frei.
 - Das Buch liegt auf dem eigenen Server, erreichbar nur über eine lange zufällige Kennung. Gespeichert werden Spielnamen, Figuren und Spielwerte. Ohne Netz wird auf dem Gerät weitergezählt und später nachgetragen. Wer einmal in der Runde dabei war, kann sie auch umbenennen, Leute zusammenlegen und löschen.
 
 ## Figuren und Emotes
 
-Es gibt 77 Charaktere, acht davon müsst ihr euch über die ewige Rangliste freispielen. In der Lobby öffnet «Figur und Emotes» den Editor für Farbe, Gesicht, Garderobe und das Emote-Rad. Mit den Pfeilen neben der Figur blätterst du durch, ohne unten zu suchen. Von 42 gemeinsamen Emotes, darunter 12 Tänze, und dem eigenen Emote deines Charakters legst du neun ins Rad. Sie funktionieren in der Lobby und auf dem Brett, aber nicht im Minispiel.
+Es gibt 77 Charaktere, alle von Anfang an wählbar. In der Lobby öffnet «Figur und Emotes» den Editor für Farbe, Gesicht, Garderobe und das Emote-Rad. Mit den Pfeilen neben der Figur blätterst du durch, ohne unten zu suchen. Von 42 gemeinsamen Emotes, darunter 12 Tänze, und dem eigenen Emote deines Charakters legst du neun ins Rad. Sie funktionieren in der Lobby und auf dem Brett, aber nicht im Minispiel.
 
 ## Chat
 

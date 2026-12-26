@@ -36,7 +36,7 @@ export class Host {
     if (old) { delete this.inputs[id]; old.on = true; old.bot = false; if (name) old.name = this.einzig(name, id); this.mark(old); this.sync(); return old; }
     if (G.phase !== 'lobby' || G.people.length >= Q.maxPlayers) return null;
     const slot = [...Array(Q.maxPlayers).keys()].find((i) => !G.people.some((p) => p.slot === i));
-    const p = { id, name: this.einzig(name, id), look: look ? cleanLook(look) : randomLook(undefined, bot), slot, team: -1, col: '#fff', bot, npc: bot, on: true };
+    const p = { id, name: this.einzig(name, id), look: look ? cleanLook(look) : randomLook(), slot, team: -1, col: '#fff', bot, npc: bot, on: true };
     G.people.push(p); this.sync(); return p;
   }
   addBot() { const used = this.G.people.map((p) => p.name); return this.join('bot' + ++this.askN + Date.now() % 1000, pick(BOTNAMES.filter((n) => !used.includes(n))), true); }

@@ -15,10 +15,8 @@ export const BODIES = {
   zecke: { name: 'Zecke', c: '#8c3a48' }, einhorn: { name: 'Einhorn', c: '#f6f0f4' }, faultier: { name: 'Faultier', c: '#9c8464' }, mops: { name: 'Mops', c: '#dcb682' }, grill: { name: 'Kugelgrill', c: '#23313c' },
   automat: { name: 'Billettautomat', c: '#3a62a8' }, motorsaege: { name: 'Motorsäge', c: '#d8342a' }, waschi: { name: 'Waschmaschine', c: '#f2f5f8' }, pflanze: { name: 'Fleischfressende Pflanze', c: '#5fa83a' }, kartoffel: { name: 'Kartoffel', c: '#c79a56' },
   zunge: { name: 'Zunge', c: '#e8647c' },
-  // Muss man sich freispielen, siehe frei.js
   krug: { name: 'Bierkrug', c: '#f0a21a' }, urne: { name: 'Urne', c: '#5a4a72' }, kasten: { name: 'Kastenclown', c: '#c8242e' }, sensi: { name: 'Sensenlehrling', c: '#3a3248' }, pokal: { name: 'Pokal', c: '#eab52c' }, jackpot: { name: 'Einarmiger Bandit', c: '#7a2a9a' }, kakerlake: { name: 'Kakerlake', c: '#7a3a1c' }, popel: { name: 'Popelkönig', c: '#93bf36' },
 };
-export const GESPERRT = new Set(['krug', 'urne', 'kasten', 'sensi', 'pokal', 'jackpot', 'kakerlake', 'popel']);
 export const COLORS = ['', '#f3a0b0', '#d9322f', '#f08a2c', '#f6c42a', '#7dbb42', '#2f8f5b', '#3fb8b0', '#3f6fc4', '#7d53c0', '#d553a0', '#8a5a3a', '#f2ebe0', '#8b8f9a', '#2f2b38', '#b9e34a'];
 export const PARTS = {
   e: { name: 'Augen', list: [['normal', 'Normal'], ['gross', 'Glubschaugen'], ['boese', 'Böse'], ['schiel', 'Schielen'], ['muede', 'Müde'], ['kreuz', 'Tot'], ['zyklop', 'Zyklop'], ['irre', 'Irre'], ['knopf', 'Knöpfe']] },
@@ -118,8 +116,7 @@ export function cleanLook(l = {}) {
   return o;
 }
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
-/** alle: auch Figuren, die man sich freispielen muss. Bots dürfen sie tragen, damit man sieht, was es zu holen gibt */
-export function randomLook(wild = Math.random() < 0.6, alle = false) {
-  const da = (b) => alle || !GESPERRT.has(b); if (!wild) return { ...pick(PRESETS.filter((p) => da(p[2].b)))[2] };
-  const o = { b: pick(Object.keys(BODIES).filter((b) => b !== 'kwame' && b !== 'noa' && da(b))), c: Math.random() < 0.5 ? '' : pick(COLORS) }; for (const k in PARTS) o[k] = pick(PARTS[k].list)[0]; const r = (a, b) => a + (b - a) * (Math.random() + Math.random()) / 2; o.s = r(0.8, 1.2); o.k = r(0.7, 1.45); o.H = r(0.65, 1.8); return cleanLook(o);
+export function randomLook(wild = Math.random() < 0.6) {
+  if (!wild) return { ...pick(PRESETS)[2] };
+  const o = { b: pick(Object.keys(BODIES).filter((b) => b !== 'kwame' && b !== 'noa')), c: Math.random() < 0.5 ? '' : pick(COLORS) }; for (const k in PARTS) o[k] = pick(PARTS[k].list)[0]; const r = (a, b) => a + (b - a) * (Math.random() + Math.random()) / 2; o.s = r(0.8, 1.2); o.k = r(0.7, 1.45); o.H = r(0.65, 1.8); return cleanLook(o);
 }
