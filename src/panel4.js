@@ -1,7 +1,7 @@
 // Tafel der Zeitmaschine: Zählwerk, Regler, Hebel. Wird in Tafel (panel.js) eingehängt
-import { EREIGNISSE } from './ereignisse.js'; import { snd, speak } from './audio.js';
+import { EREIGNISSE } from './ereignisse.js'; import { akte, BLOCK } from './sim7.js'; import { BERUFE, TODE, WEISUNGEN } from './amt.js'; import { hash } from './sim3.js'; import { snd, speak } from './audio.js';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]), $ = (s, p) => p.querySelector(s), vib = (v) => navigator.vibrate?.(v), jetzt = () => performance.now(), Z = '0123456789?';
-export const KART4 = { zeit: 'zeit' };
+export const KART4 = { zeit: 'zeit', amt: 'solo' };
 /** Jahr zum Lesen, zum Beispiel 1814 oder 218 v. Chr. */
 export const jahr = (v) => (v > 0 ? String(v) : `${1 - v} v. Chr.`);
 const weg = (v, r) => (v === r ? 'Volltreffer' : `${Math.abs(v - r)} ${Math.abs(v - r) === 1 ? 'Jahr' : 'Jahre'} zu ${v < r ? 'früh' : 'spät'}`);
@@ -37,5 +37,10 @@ export const tafel4 = {
     $('.zd', this.body).innerHTML = `<p class="zn">${esc(E[2])}</p>`;
     $('.zf', this.body).innerHTML = `<ol>${T.map(([v, i]) => { const pl = L.findIndex((q) => ab(q[0]) === ab(v)) + 1; return `<li class="${pl === 1 && v !== null ? 'eins' : ''}"><b>${pl}.</b>${this.face(i)}<span><strong>${v === null ? 'verschlafen' : jahr(v)}</strong>${v === null ? 'gar nicht abgereist' : weg(v, r)}</span></li>`; }).join('')}</ol>`; if (m && this.ui.ctl) vib(m === L[0] && m[0] !== null ? [40, 50, 40, 50, 160] : 60);
   },
-  key6(e) { if (this.k === 'zeit' && e.key === 'Enter') { this.reise(); return true; } return false; },
+  key6(e) { if (this.k === 'zeit' && e.key === 'Enter') { this.reise(); return true; } if (this.id === 'amt' && /^(Arrow(Left|Right)|[ad])$/i.test(e.key)) { if (!e.repeat) this.loes(/left|^a$/i.test(e.key) ? 0 : 1); return true; } return false; },
+  // ---------- Bürokratie der Unterwelt: eine Akte nach der andern ----------
+  akteS(n) {
+    const A = akte(this.q, n), w = A.m === 'w' ? 1 : 0, W = A.w < 0 ? null : WEISUNGEN[A.w], neu = W && n % BLOCK === 0, c = ['#dff0ff', '#ffe9c8', '#e8dcff', '#d8f4dc'][n % 4]; this.rr = A.r; if (neu) { snd('stamp'); vib([40, 40, 40]); }
+    return `<p class="wei ${neu ? 'neu' : ''}"><b>${W ? `Weisung ${7 + Math.floor(hash(this.q + A.w) * 80)}${'abc'[A.w % 3]}` : 'Dienstvorschrift'}</b>${esc(W ? W.t : 'Gutes in den Himmel, Böses in die Hölle.')}</p><div class="ak"><svg viewBox="0 0 60 70" aria-hidden="true"><path d="M8 66V30C8 14 18 6 30 6s22 8 22 24v36l-7-6-7 6-8-6-8 6-7-6z" fill="${c}" stroke="#2a1216" stroke-width="3" stroke-linejoin="round"/><circle cx="22" cy="28" r="3.500" fill="#2a1216"/><circle cx="38" cy="28" r="3.500" fill="#2a1216"/><path d="M24 40c4-4 8-4 12 0" fill="none" stroke="#2a1216" stroke-width="3" stroke-linecap="round"/></svg><div><h4>${esc(A.name)}, ${A.alter}</h4><dl><dt>Beruf</dt><dd>${esc(BERUFE[A.beruf][w])}</dd><dt>Gestorben an</dt><dd>${esc(TODE[A.tod])}</dd></dl></div><p>${esc(A.tat)}</p></div><div class="ur"><button type="button" data-i="0">Himmel</button><button type="button" data-i="1">Hölle</button></div>`;
+  },
 };
