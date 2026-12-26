@@ -179,7 +179,7 @@ export class BoardView {
   /** Ohne Rücksicht auf das gewählte Tempo, wo etwas zu einer festen Bewegung passen muss */
   warte(ms) { return new Promise((r) => setTimeout(r, ms / this.sp)); }
   /** So lange braucht man, um einen Text am Fernseher zu bemerken und zu lesen */
-  zeit(t) { return Math.max(1900, Math.min(8500, 1200 + String(t).length * 58)) * this.tempo / 1.2; }
+  zeit(t) { return Math.max(1900, Math.min(7000, 1100 + String(t).length * 52)) * this.tempo / 1.2; }
   /** Ab jetzt wird gelesen: Vorher kommt kein Szenenwechsel, siehe lies() */
   halt(t) { const n = performance.now(); this.frei = Math.max(this.frei || 0, n + this.zeit(t)); this.redeBis = n + this.zeit(t) * 1.7; }
   redetNoch() { return redet() && performance.now() < (this.redeBis || 0); }
@@ -187,7 +187,7 @@ export class BoardView {
   async lies(max = 14000) { const t0 = performance.now(); for (;;) { const n = performance.now(); if (this.sp > 1.6 || n - t0 > max) break; if (n >= (this.frei || 0) && !this.redetNoch()) { if (!this.naechst) break; this.sag(this.naechst); } await new Promise((ok) => setTimeout(ok, Math.max(40, Math.min(250, (this.frei || 0) - n)))); } }
   async hop(k, to, d = 0.3, h = 1.1, spin = 0) { const a = k.a, f = a.position.clone(), yaw = Math.atan2(to.x - f.x, to.z - f.z); k.busy = true; if (Math.hypot(to.x - f.x, to.z - f.z) > 0.1) k.yaw = yaw; a.mode = 'air'; await this.fx.tween(d / this.sp, (q) => { a.position.lerpVectors(f, to, q); a.position.y += Math.sin(q * Math.PI) * h; if (spin) a.rig.rotation.x = q * spin; }); a.mode = 'idle'; a.squash = 0.28; k.busy = false; }
   /** Der Tod sagt etwas. Ist der letzte Spruch noch nicht gelesen, kommt der neue erst danach */
-  say(t) { if (performance.now() < (this.frei || 0) || this.redetNoch()) { this.naechst = t; return; } this.sag(t); }
+  say(t) { if (!t) return; if (performance.now() < (this.frei || 0) || this.redetNoch()) { this.naechst = t; return; } this.sag(t); }
   sag(t) { this.naechst = null; this.reaper.talk = 1.2 + t.length * 0.045; this.halt(t); this.ui.say(t, this.zeit(t) + 900); }
   // ---------- Ereignisse ----------
   async play(e) {
@@ -219,7 +219,7 @@ export class BoardView {
       case 'moral': case 'fair': case 'greet': case 'pick': case 'sawhit': case 'gift': case 'voodoo': case 'engel': case 'skip': case 'healall': case 'soulstar': { if (e.item) e.name = ITEMS[e.item].name; hud(); await small(this, e, s, p, k, q); this.extras(s); break; }
       case 'snap!': { const n = NODES[p.pos], m = this.traps['t' + p.pos]; this.focus(pos(), 0.75, 7); if (m) { const y = m.position.y; await X.tween(0.12 / this.sp, (t) => { m.position.y = y + t * 0.5; m.scale.set(1.25 - t * 0.3, 1.2 + t * 0.9, 1.25 - t * 0.3); }); } snd('clang'); snd('chop'); X.bleed(n.x, n.y + 0.5, n.z, 1.3); X.spawn('spark', 18, n.x, n.y + 0.6, n.z, { v: 4, up: 5, life: 0.5 }); k.a.mode = 'stun'; this.eng.shake(0.5); await this.wait(700); k.a.mode = 'idle'; this.extras(s); break; }
       case 'die': {
-        const w = pos().clone(); this.focus(w, 0.6, 8); await this.wait(120); k.a.visible = false; k.r.visible = false; this.eng.shake(0.6); snd('die'); await stirb(k.a, e.why, { X, S: snd, add: (o) => this.scene.add(o), rm: (o) => this.scene.remove(o), sp: this.sp, brett: true }); X.spawn('coin', Math.min(24, e.lost), w.x, w.y + 1, w.z, { v: 4, up: 8, life: 1.8 }); snd('coin'); await this.wait(500); hud(); this.extras(s); snd('organ'); ui.ad(p, e, s); if (e.heir) ui.pop(this.world(e.by), `+${e.heir}`, 'gold', 'coin', 'geerbt'); this.halt(e.ad.a + e.ad.b + ' '.repeat(e.lost ? 34 : 14)); await this.lies(); ui.closeAd(); await judge(this, k, s, e);
+        const w = pos().clone(); this.focus(w, 0.6, 8); await this.wait(120); k.a.visible = false; k.r.visible = false; this.eng.shake(0.6); snd('die'); await stirb(k.a, e.why, { X, S: snd, add: (o) => this.scene.add(o), rm: (o) => this.scene.remove(o), sp: this.sp, brett: true }); X.spawn('coin', Math.min(24, e.lost), w.x, w.y + 1, w.z, { v: 4, up: 8, life: 1.8 }); snd('coin'); await this.wait(500); hud(); this.extras(s); snd('organ'); ui.ad(p, e, s); if (e.heir) ui.pop(this.world(e.by), `+${e.heir}`, 'gold', 'coin', 'geerbt'); this.halt(e.ad.a + e.ad.b + ' '.repeat(e.lost ? 24 : 10)); await this.lies(); ui.closeAd(); await judge(this, k, s, e);
         k.a.position.copy(this.spot(s, e.p)); k.a.visible = true; k.r.visible = true; k.to = null; X.puff(k.a.position.x, k.a.position.y + 1, k.a.position.z, 10); this.settle(s); snd('spawn'); this.focus(k.a.position, 1, 6); k.a.mode = e.up ? 'cheer' : 'sad'; await this.wait(900); k.a.mode = 'idle'; break;
       }
       case 'star': { hud(); snd('star'); k.a.mode = 'cheer'; this.focus(pos(), 0.65, 5); const m = this.star, f = m.position.clone(), t = pos().clone().add(V(0, 2.5, 0)); await X.tween(0.9, (r) => { m.position.lerpVectors(f, t, ease(r)); m.sm.rotation.y += 0.3; }); X.confetti(t.x, t.y, t.z, 90); X.spawn('spark', 40, t.x, t.y, t.z, { v: 6, up: 7, life: 1 }); ui.pop(this.world(e.p, 3.4), 'Stern!', 'gold big', 'star'); this.say(e.text); await this.wait(2300); m.visible = false; k.a.mode = 'idle'; break; }
