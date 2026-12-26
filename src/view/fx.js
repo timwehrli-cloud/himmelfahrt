@@ -1,9 +1,9 @@
 // Blut, Fetzen, Funken, Konfetti, Rauch und Flecken am Boden
 import * as THREE from 'three';
-import { Build, sph, cyl, cap, tor, cone, canvasTex, MAT } from './build.js';
+import { Build, sph, cyl, cap, tor, cone, canvasTex, MAT } from './build.js'; import { lampe } from './engine.js';
 const O = new THREE.Object3D(), C = new THREE.Color();
 const shapes = {
-  blood: () => new THREE.IcosahedronGeometry(0.056, 2), tear: () => new THREE.IcosahedronGeometry(0.045, 2), spark: () => new THREE.BoxGeometry(0.05, 0.05, 0.26), confetti: () => new THREE.BoxGeometry(0.16, 0.02, 0.1), smoke: () => new THREE.SphereGeometry(0.5, 12, 9),
+  blood: () => new THREE.IcosahedronGeometry(0.056, 1), tear: () => new THREE.IcosahedronGeometry(0.045, 1), spark: () => new THREE.BoxGeometry(0.05, 0.05, 0.26), confetti: () => new THREE.BoxGeometry(0.16, 0.02, 0.1), smoke: () => new THREE.SphereGeometry(0.5, 12, 9),
   bone: () => { const b = new Build(); b.add(cyl(0.035, 0.035, 0.3), '#f3ead2'); for (const y of [-0.16, 0.16]) for (const x of [-0.045, 0.045]) b.add(sph(0.06, 8, 6), '#f3ead2', [x, y, 0]); return b.geo(); },
   meat: () => { const b = new Build(); b.add(sph(1, 10, 8), '#8c1020', [0, 0, 0], [0, 0, 0], [0.17, 0.11, 0.14], 'wet'); b.add(sph(1, 8, 6), '#e0a49c', [0.03, 0.06, 0.02], [0, 0, 0], [0.11, 0.07, 0.1], 'wet'); b.add(cyl(0.035, 0.035, 0.06), '#f3ead2', [0.02, 0.12, 0.02]); return b.geo(); },
   gut: () => { const b = new Build(); for (let i = 0; i < 3; i++) b.add(tor(0.1, 0.045, 4.2, 12), '#c4606c', [i * 0.09, (i % 2) * 0.05, 0], [i, i * 2, 0]); return b.geo(); },
@@ -19,7 +19,7 @@ export class FX {
   constructor(scene, ground, eng) {
     this.scene = scene; this.ground = ground; this.eng = eng; this.level = 2; this.P = {}; this.lim = []; this.tw = []; this.zeit = 1;
     // Lichter bleiben immer in der Szene, sonst müssten alle Materialien neu berechnet werden
-    this.light = new THREE.PointLight('#ff9a4a', 0, 24); scene.add(this.light);
+    this.light = lampe(scene, '#ff9a4a', 0, 24);
     for (const k in shapes) {
       const mat = k === 'tear' ? new THREE.MeshStandardMaterial({ color: '#8fd4f5', roughness: 0.03, metalness: 0.1, transparent: true, opacity: 0.8 }) : k === 'blood' ? new THREE.MeshStandardMaterial({ color: '#96061a', roughness: 0.1, metalness: 0.05 }) : k === 'spark' ? new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 1.7, 0.5), toneMapped: false }) : k === 'confetti' ? new THREE.MeshStandardMaterial({ roughness: 0.5 }) : k === 'smoke' ? new THREE.MeshStandardMaterial({ color: '#fff', roughness: 1, transparent: true, opacity: 0.88 }) : k === 'coin' ? MAT.metal : k === 'meat' || k === 'gut' ? MAT.wet : k === 'bone' || k === 'rock' ? MAT.stone : MAT.gloss;
       const m = new THREE.InstancedMesh(shapes[k](), mat, CAP[k]); m.frustumCulled = false; m.castShadow = k !== 'spark' && k !== 'smoke' && k !== 'tear'; m.count = 0; if (k === 'confetti' || k === 'smoke') m.setColorAt(0, C.set('#fff')); scene.add(m); this.P[k] = { m, a: [] };
@@ -56,13 +56,13 @@ export class FX {
     dt *= this.zeit; // Zeitlupe bei grossen Toden
     for (const t of [...this.tw]) { t.t += dt; const k = Math.min(1, t.t / t.d); t.f(k); if (k >= 1) { this.tw.splice(this.tw.indexOf(t), 1); t.e?.(); } }
     for (const k in this.P) {
-      const { m, a } = this.P[k], drag = k === 'feather' || k === 'confetti' ? 1.6 : k === 'smoke' ? 3 : 0.2;
+      const { m, a } = this.P[k]; if (!a.length) { m.count = 0; m.visible = false; continue; } m.visible = true; const drag = k === 'feather' || k === 'confetti' ? 1.6 : k === 'smoke' ? 3 : 0.2;
       for (let i = a.length - 1; i >= 0; i--) {
         const p = a[i]; p.l -= dt; if (p.l <= 0) { a.splice(i, 1); continue; } p.vy -= p.g * dt; const d = 1 - drag * dt; p.vx *= d; p.vz *= d; if (drag > 1) p.vy *= d; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.rx += p.wx * dt; p.ry += p.wy * dt;
         if (k !== 'smoke' && p.vy < 0) { const g = this.ground(p.x, p.z) + 0.06; if (p.y < g && p.y > g - 1.2) { if (k === 'blood') { if (Math.random() < 0.18) this.decal(p.x, p.z, 0.3 + Math.random() * 0.6, g - 0.06); p.l = 0; } else if (k === 'tear') p.l = 0; else { p.y = g; p.vy = Math.abs(p.vy) > 2 ? -p.vy * 0.4 : 0; p.vx *= 0.55; p.vz *= 0.55; p.wx *= 0.4; p.wy *= 0.4; if (k === 'meat' && p.vy > 1) this.decal(p.x, p.z, 0.5, g - 0.06); } } }
       }
       m.count = a.length; a.forEach((p, i) => { O.position.set(p.x, p.y, p.z); if (k === 'spark' || k === 'blood' || k === 'tear') { O.rotation.set(-Math.atan2(p.vy, Math.hypot(p.vx, p.vz)), Math.atan2(p.vx, p.vz), 0, 'YXZ'); } else O.rotation.set(p.rx, p.ry, 0, 'XYZ'); const e = k === 'smoke' ? p.s * Math.sin(Math.min(1, p.l / p.L) * 2.6) : p.s * Math.min(1, p.l * 3); { const q = Math.max(0.001, e); if (k === 'blood' || k === 'tear') { const v = Math.min(2.4, Math.hypot(p.vx, p.vy, p.vz) * 0.16); O.scale.set(q / (1 + v * 0.22), q / (1 + v * 0.22), q * (1 + v)); } else O.scale.setScalar(q); } O.updateMatrix(); m.setMatrixAt(i, O.matrix); if (p.c) m.setColorAt(i, C.set(p.c)); });
-      m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true;
+      const hoch = (A) => { A.clearUpdateRanges(); A.addUpdateRange(0, a.length * A.itemSize); A.needsUpdate = true; }; hoch(m.instanceMatrix); if (m.instanceColor) hoch(m.instanceColor);
     }
     for (const l of [...this.lim]) { l.l -= dt; l.vy -= 18 * dt; const o = l.o; o.position.x += l.vx * dt; o.position.y += l.vy * dt; o.position.z += l.vz * dt; o.rotation.x += l.wx * dt; o.rotation.z += l.wz * dt; const g = this.ground(o.position.x, o.position.z) + 0.2; if (o.position.y < g && o.position.y > g - 1.5 && l.vy < 0) { o.position.y = g; l.vy = Math.abs(l.vy) > 2.5 ? -l.vy * 0.35 : 0; l.vx *= 0.5; l.vz *= 0.5; l.wx *= 0.35; l.wz *= 0.35; if (l.b++ < 2) this.decal(o.position.x, o.position.z, 0.8 + Math.random() * 0.5); } else if (Math.random() < dt * 22 && this.level) this.spawn('blood', 1, o.position.x, o.position.y, o.position.z, { v: 0.5, up: 1 }); if (l.l < 0.5) o.scale.multiplyScalar(Math.exp(-6 * dt)); if (l.l <= 0) { this.scene.remove(o); this.lim.splice(this.lim.indexOf(l), 1); } }
   }

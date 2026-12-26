@@ -5,20 +5,22 @@ import '@fontsource/alegreya-sans/500.css'; import '@fontsource/alegreya-sans/50
 import './style.css'; import './thema.css';
 import * as THREE from 'three';
 import { Engine, U, thumb, setDoom } from './view/engine.js'; import { BoardView } from './view/boardview.js'; import { ArenaView } from './view/arena.js'; import { Actor } from './view/chars.js'; import { MODELS, model } from './view/items.js'; import { reaper } from './view/props.js';
-import { UI } from './ui.js'; import { zeichen } from './view/aura.js'; import { ZENSUR } from './fragen2.js'; import { MINIS } from './data.js'; import { NODES } from './board.js'; import { Host } from './host.js'; import { HostNet, ClientNet } from './net.js'; import { snd, audio, regeln, unlock, laden } from './audio.js'; import { PRESETS, cleanLook } from './look.js'; import { Buecher } from './buecher.js'; import { Rangliste } from './rangliste.js'; import { cleanWheel } from './emotes.js'; import { startEmote, freeze } from './view/emo.js'; import { flames, flameSheet } from './flames.js'; import { Chat } from './chat.js'; import { Bag } from './bag.js'; import { Ton } from './ton.js'; import { Tip } from './tip.js'; import { Buehne } from './reaktion.js'; import { MapView } from './view/map.js';
+import { UI } from './ui.js'; import { zeichen } from './view/aura.js'; import { ZENSUR } from './fragen2.js'; import { MINIS } from './data.js'; import { NODES } from './board.js'; import { Host } from './host.js'; import { HostNet, ClientNet } from './net.js'; import { snd, audio, regeln, unlock, laden } from './audio.js'; import { PRESETS, cleanLook } from './look.js'; import { Buecher } from './buecher.js'; import { Rangliste } from './rangliste.js'; import { cleanWheel } from './emotes.js'; import { startEmote, freeze } from './view/emo.js'; import { Feuer, FERTIG, holeKlein } from './bilder.js'; import { Chat } from './chat.js'; import { Bag } from './bag.js'; import { Ton } from './ton.js'; import { Tip } from './tip.js'; import { Buehne } from './reaktion.js'; import { MapView } from './view/map.js';
 
 const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* egal */ } } };
 const inp = { n: 0, jx: 0, jy: 0, ja: 0 }, keys = {}; let eng, ui, board, arena, scene = 'board', role = null, host = null, net = null, G = null, me = null, code = '', netErr = '', inMini = false, miniIds = null, mm = null, lastSent = '', sentT = 0;
 let token = null; try { token = sessionStorage.getItem('hf-token'); } catch { /* egal */ } if (!token) { token = Math.random().toString(36).slice(2, 12) + Date.now().toString(36); try { sessionStorage.setItem('hf-token', token); } catch { /* egal */ } }
 try { laden(JSON.parse(store.get('hf-audio'))); } catch { /* egal */ }
 
-const faces = new Map(); let myLook = null; try { myLook = JSON.parse(store.get('hf-look')); } catch { /* egal */ } myLook = cleanLook(myLook || PRESETS[Math.floor(Math.random() * PRESETS.length)][2]);
+const faces = new Map(FERTIG); let myLook = null; try { myLook = JSON.parse(store.get('hf-look')); } catch { /* egal */ } myLook = cleanLook(myLook || PRESETS[Math.floor(Math.random() * PRESETS.length)][2]);
 const KASTEN = new THREE.Box3();
+/** Gemerkte Vorschaubilder begrenzen: die ältesten fallen weg, die fertigen Figurenbilder bleiben */
+function platz() { if (faces.size < 300) return; let n = 100; for (const k of faces.keys()) if (!FERTIG.has(k)) { faces.delete(k); if (!--n) return; } }
 /** Die ganze Figur, so gross wie sie ins Bild passt */
 function ganz(a) { const b = KASTEN.setFromObject(a), h = b.max.y; return thumb(a, h * 0.47, Math.max(3.3, (h + 0.12) / 0.5, (Math.max(b.max.x, -b.min.x) * 2 + 0.1) / 0.5), 224); }
 /** Porträt einer Figur, einmal gerechnet und dann gemerkt. art ist ein Bereich im Editor: dann geht die Kamera nahe heran */
 function face(look, art = '') {
-  const k = JSON.stringify(look) + art; if (faces.has(k)) return faces.get(k); if (faces.size > 400) faces.clear(); const a = new Actor(look); a.phase = 0; a.anim(0.4); a.rotation.y = -0.32; const s = look.s; let u;
+  const k = JSON.stringify(look) + art; if (faces.has(k)) return faces.get(k); platz(); const a = new Actor(look); a.phase = 0; a.anim(0.4); a.rotation.y = -0.32; const s = look.s; let u;
   if ('emxhw'.includes(art || '-')) {
     a.updateWorldMatrix(true, true); const A = a.A, T = A.on ? a.J[A.on] : a.J.head, o = A.off || [0, 0, 0], P = (y, z, J = T) => J.localToWorld(new THREE.Vector3(o[0], y + o[1], z + o[2])), q = s * a.J.head.scale.y; let c, d;
     if (art === 'w') { // Nur der Arm mit dem Gegenstand, von der Seite
@@ -30,7 +32,7 @@ function face(look, art = '') {
 }
 let wheel = null; try { wheel = JSON.parse(store.get('hf-wheel')); } catch { /* egal */ } wheel = cleanWheel(wheel);
 /** Kleines Bild einer Figur mitten im Emote */
-function emoFace(look, id) { const k = JSON.stringify([look.b, look.c, look.h, look.o, look.w, look.e, look.x, look.m]) + id; if (!faces.has(k)) { if (faces.size > 500) faces.clear(); const a = new Actor({ ...look, s: 1, k: 1, H: 1 }); a.rotation.y = -0.3; freeze(a, id); const y = a.rig.position.y; faces.set(k, thumb(a, 0.95 + y * 0.85, 5.2)); } return faces.get(k); }
+function emoFace(look, id) { const k = JSON.stringify([look.b, look.c, look.h, look.o, look.w, look.e, look.x, look.m]) + id; if (!faces.has(k)) { platz(); const a = new Actor({ ...look, s: 1, k: 1, H: 1 }); a.rotation.y = -0.3; freeze(a, id); const y = a.rig.position.y; faces.set(k, thumb(a, 0.95 + y * 0.85, 5.2)); } return faces.get(k); }
 /** Ein Emote auf der Figur abspielen. Der Anruf der Krake erreicht alle Geräte */
 function playEmote(m, preview) {
   const p = G?.people.find((q) => q.id === m.p); if (!p) return; const call = () => { if (preview || m.p !== me) ui.call(p); }; if (isCtl() && G.phase !== 'lobby') { if (m.e === 'eigen' && p.look.b === 'krake') call(); return; }
@@ -83,7 +85,7 @@ const clientH = {
     if (m.t === 'komm') { if (!isCtl()) komm(m); return; } if (m.t === 'aus') { if (isCtl() && endRank) ui.final(endRank, G, false, endBuch); return; } if (m.t === 'buch') { buecher.merke(m.id, m.b, Date.now()); return; }
     if (m.t === 'sn') { if (inMini && isCtl()) { ui.tafel?.daten(m.d); ui.wette?.daten(m.d); } if (inMini && !isCtl()) arena.snap(m.d); else if (!inMini && !isCtl() && m.d.t > 1 && busy && G?.phase === 'mini') catchUp(); return; } if (m.t === 'fx') { if (scene === 'arena' && !isCtl()) arena.events(m.e); if (isCtl() && inMini) m.e.forEach((e) => { ui.tafel?.ev(e); if (e.k === 'die' && miniMe(e.p)) { navigator.vibrate?.([200, 60, 300]); ui.root.classList.add('raus'); ui.noTouch(); } }); return; }
     if (m.t === 'wett') { ui.wette?.neu(m.w); return; } if (m.t === 'emo') return playEmote(m); if (m.t === 'chat') return showChat(m);
-    if (m.t === 'no') { net.quit = true; ui.title({ name: store.get('hf-name'), err: m.why, rang: buecher.liste().length }); role = null; return; }
+    if (m.t === 'no') { net.quit = true; raumWeg(); ui.title({ name: store.get('hf-name'), err: m.why, rang: buecher.liste().length }); role = null; return; }
     if (m.t === 'state') { G = m.s; if (G.phase === 'lobby') { if (!ui.lob?.isConnected) reset(); showLobby(); } else ui.S = G; return; }
     if (m.t === 'resume') return resume(m);
     queue.push(m); if (queue.length > 12) catchUp(); pump();
@@ -123,18 +125,20 @@ function makeHost(name) {
   try { navigator.wakeLock?.request('screen').catch(() => {}); } catch { /* egal */ }
 }
 /** Hörner und Heiligenschein als knapp zugeschnittenes Bild: Quelle und Höhe in Körpermass */
-const zeichenBild = new Map(); async function zeichenVor() { for (let n = 1; n <= 10; n++) for (const m of [-n, n]) { const u = thumb(zeichen(m), 0.7, 5.2, 224), im = new Image(); im.src = u; await im.decode(); const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }); c.width = c.height = 224; g.drawImage(im, 0, 0); const D = g.getImageData(0, 0, 224, 224).data; let a = 224, b = 0, d = 224, e = 0; for (let i = 3; i < D.length; i += 4) if (D[i] > 40) { const x = (i >> 2) % 224, y = (i >> 2) / 224 | 0; a = Math.min(a, x); b = Math.max(b, x); d = Math.min(d, y); e = Math.max(e, y); } const w = b - a + 1, h = e - d + 1, q = document.createElement('canvas'); if (w < 2 || h < 2) continue; q.width = w; q.height = h; q.getContext('2d').drawImage(c, a, d, w, h, 0, 0, w, h); zeichenBild.set(m, { u: q.toDataURL(), h: h / 224 * 2 * 5.2 * Math.tan(Math.PI / 12) }); } }
+const zeichenBild = new Map(); async function zeichenVor() { if (zeichenBild.size) return; for (let n = 1; n <= 10; n++) for (const m of [-n, n]) { const u = thumb(zeichen(m), 0.7, 5.2, 224), im = new Image(); im.src = u; await im.decode(); const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }); c.width = c.height = 224; g.drawImage(im, 0, 0); const D = g.getImageData(0, 0, 224, 224).data; let a = 224, b = 0, d = 224, e = 0; for (let i = 3; i < D.length; i += 4) if (D[i] > 40) { const x = (i >> 2) % 224, y = (i >> 2) / 224 | 0; a = Math.min(a, x); b = Math.max(b, x); d = Math.min(d, y); e = Math.max(e, y); } const w = b - a + 1, h = e - d + 1, q = document.createElement('canvas'); if (w < 2 || h < 2) continue; q.width = w; q.height = h; q.getContext('2d').drawImage(c, a, d, w, h, 0, 0, w, h); zeichenBild.set(m, { u: q.toDataURL(), h: h / 224 * 2 * 5.2 * Math.tan(Math.PI / 12) }); } }
 const cb = {
   zeichen: (m) => zeichenBild.get(Math.max(-10, Math.min(10, m))),
   inp, keys, flush: () => (sentT = 0),
-  create(n) { store.set('hf-name', n); unlock(); makeHost(n); },
-  async join(c, n) { store.set('hf-name', n); unlock(); const x = new ClientNet(clientH); try { await x.join(c, n, token, myLook); } catch (e) { try { x.quit = true; x.peer.destroy(); } catch { /* egal */ } return e.type === 'peer-unavailable' ? 'Diesen Raum gibt es nicht. Stimmt der Code?' : `Keine Verbindung. Ladet beide die Seite neu, eröffnet einen neuen Raum und schaltet ein VPN aus. (${x.grund()}, Version ${__STAND__})`; } net = x; role = 'client'; me = ui.me = token.slice(0, 24); code = c; try { navigator.wakeLock?.request('screen').catch(() => {}); } catch { /* egal */ } return ''; },
+  create(n) { raumWeg(); store.set('hf-name', n); unlock(); makeHost(n); },
+  async join(c, n) { store.set('hf-name', n); unlock(); const x = new ClientNet(clientH); try { await x.join(c, n, token, myLook); } catch (e) { try { x.quit = true; x.peer.destroy(); } catch { /* egal */ } return e.type === 'peer-unavailable' ? 'Diesen Raum gibt es nicht. Stimmt der Code?' : `Keine Verbindung. Ladet beide die Seite neu, eröffnet einen neuen Raum und schaltet ein VPN aus. (${x.grund()}, Version ${__STAND__})`; } net = x; role = 'client'; me = ui.me = token.slice(0, 24); code = c; puls(); try { navigator.wakeLock?.request('screen').catch(() => {}); } catch { /* egal */ } return ''; },
   opt(k, v) { const g = host.G; if (k === 'mode') { g.mode = v; if (v === 'online' && !host.H('host')) host.join('host', host.hostName, false, myLook); if (v === 'stage' && host.H('host')) host.leave('host'); } else if (k === 'hostPlays') { v ? host.join('host', host.hostName, false, myLook) : host.leave('host'); } else if (k === 'buch') waehle(v); else g.opts[k] = v; host.sync(); },
   runden: (id) => buecher.liste(true).filter((x) => x.id === id || x.b.sp).slice(0, 5).map((x) => [x.id, x.n.replace(/[<>&"]/g, '')]), buch: (id) => buecher.get(id), name: meinName,
   face, emoFace, get wheel() { return wheel; }, setWheel(w) { wheel = cleanWheel(w); store.set('hf-wheel', JSON.stringify(wheel)); }, emote(e) { role === 'host' ? host.emote('host', e) : net.send({ t: 'emo', e }); }, reak(r) { if (role === 'client') net.send({ t: 'reak', r }); }, preview(e) { board.editYaw = 0; playEmote({ p: me, e }, true); }, off(x, y, d) { board.editOff = [x, y, d]; },
   look(l) { myLook = l; store.set('hf-look', JSON.stringify(l)); role === 'host' ? host.setLook('host', l) : net.send({ t: 'look', l }); }, team(t) { role === 'host' ? host.setTeam('host', t) : net.send({ t: 'team', v: t }); },
   edit(on) { board.editId = me; board.editYaw = 0; board.camMode = on ? 'edit' : 'lobby'; if (!on) { board.lobby(G); board.tags(true); } }, kick(id) { const b = host.H(id)?.npc; if (!b) net.to(id, { t: 'no', why: 'Der Host hat dich aus dem Raum geworfen.' }); host.leave(id); },
   bot() { host.addBot(); }, async start() { unlock(); snd('gong'); ui.lob = null; reset(); await host.start(); }, lobby() { reset(); host.toLobby(); },
+  /** Grafik von Hand wählen: schoen, mittel, sparsam oder auto */
+  grafik(w) { w === 'auto' ? store.set('hf-grafik', '') : store.set('hf-grafik', w); eng.waehle(w === 'auto' ? null : w); },
   wett(tm, e) { role === 'host' ? host.wett('host', tm, e) : net.send({ t: 'wett', tm, e }); },
   ans(id, v) { role === 'host' ? host.answer('host', id, v) : net.send({ t: 'ans', id, v }); },
 };
@@ -144,17 +148,45 @@ addEventListener('keydown', (e) => { if (['INPUT', 'SELECT'].includes(e.target.t
 addEventListener('keyup', (e) => { keys[e.code] = 0; }); addEventListener('blur', () => { for (const k in keys) keys[k] = 0; }); addEventListener('pointerdown', () => unlock(), { passive: true }); document.addEventListener('gesturestart', (e) => e.preventDefault()); let padA = false;
 function readInput() { const k = (a, b) => (keys[a] || keys[b] ? 1 : 0); let x = k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft') + inp.jx, y = k('KeyS', 'ArrowDown') - k('KeyW', 'ArrowUp') + inp.jy, a = keys.Space || keys.Enter || inp.ja ? 1 : 0; const g = navigator.getGamepads?.().find((q) => q?.connected); if (g) { if (Math.hypot(g.axes[0], g.axes[1]) > 0.2) { x += g.axes[0]; y += g.axes[1]; } const p = g.buttons[0]?.pressed; if (p && !padA) inp.n++; padA = p; if (p) a = 1; } const o = { t: 'in', x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100, a, n: inp.n }; if (inp.v !== undefined) { o.v = inp.v; o.q = inp.q; } return o; }
 let lastQ; function sendInput(now) { if (!inMini) return; const i = readInput(); if (role === 'host') { host.input('host', i); return; } const s = JSON.stringify(i); if (s === lastSent ? now - sentT > 100 : now - sentT > 28) { lastSent = s; sentT = now; if (i.q !== lastQ) { lastQ = i.q; net.send(i); } else net.fast(i); } }
+// ---------- Grafikstufe, Absturz, Rückkehr ----------
+const LANGSAM = 'Dein Browser zeichnet ohne Grafikkarte, darum ruckelt es. Schalte in den Browser-Einstellungen unter «System» die Grafikbeschleunigung ein und starte den Browser neu.';
+const tab = { get: (k) => { try { return JSON.parse(sessionStorage.getItem(k)); } catch { return null; } }, set: (k, v) => { try { v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, JSON.stringify(v)); } catch { /* egal */ } } };
+/** Mit welcher Grafikstufe es losgeht: von Hand gewählt, sonst die vom letzten Mal. Ist die Seite eben abgestürzt, eine tiefer */
+function startstufe() {
+  const w = store.get('hf-grafik'), a = tab.get('hf-lauf'); let l = null; try { l = JSON.parse(store.get('hf-stufe')); } catch { /* egal */ }
+  const s = { wahl: w || null, t: l && Date.now() - l.z < 12096e5 ? l.t : null }; if (a && Date.now() - a.z < 9e5) { s.t = Math.max(s.t ?? 0, a.t + 1); s.sturz = true; } return s;
+}
+addEventListener('pagehide', () => tab.set('hf-lauf', null)); document.addEventListener('visibilitychange', () => { document.hidden ? tab.set('hf-lauf', null) : puls(); });
+/** Alle paar Sekunden notieren, dass alles läuft und in welchem Raum. Reisst der Faden ab, findet das Gerät zurück */
+function puls() {
+  if (!eng) return; if (!document.hidden) tab.set('hf-lauf', { t: eng.tier, z: Date.now() }); if (!eng.fest && eng.merk !== eng.tier && !document.hidden) { eng.merk = eng.tier; store.set('hf-stufe', JSON.stringify({ t: eng.tier, z: Date.now() })); }
+  if (role === 'client' && net && !net.quit) { const r = { c: code, n: net.name, tk: token, z: Date.now() }; tab.set('hf-raum', r); store.set('hf-raum', JSON.stringify(r)); }
+}
+setInterval(puls, 4000);
+const raumWeg = () => { tab.set('hf-raum', null); try { if (JSON.parse(store.get('hf-raum'))?.tk === token) localStorage.removeItem('hf-raum'); } catch { /* egal */ } };
+/** War dieses Gerät eben noch in einem Raum? Im selben Tab geht es von selbst zurück, in einem neuen Tab mit einem Druck */
+function zurueck(c) {
+  const t = tab.get('hf-raum'), n = Date.now(); if (t && n - t.z < 36e5 && (!c || c === t.c)) return { ...t, auto: true };
+  let r = null; try { r = JSON.parse(store.get('hf-raum')); } catch { /* egal */ } if (!r || n - r.z < 10000 || n - r.z > 36e5 || (c && c !== r.c) || typeof r.tk !== 'string') return null; token = r.tk; try { sessionStorage.setItem('hf-token', token); } catch { /* egal */ } return { ...r, auto: c === r.c };
+}
+async function wieder(R) { ui.toast(`Einen Moment, ich bringe dich zurück in Raum ${R.c} …`); const e = await cb.join(R.c, R.n || 'Namenlos'); if (!e) return ui.toast(''); raumWeg(); ui.toast('Den Raum gibt es nicht mehr.', 4000); }
+/** Die Grafikkarte hat aufgegeben. Meist kommt sie von selbst wieder. Sonst lädt ein Gast die Seite neu und ist gleich wieder dabei */
+function grafikWeg() { ui?.toast('Die Grafik ist abgestürzt. Ich hole sie zurück …'); setTimeout(() => { if (!eng.r.getContext().isContextLost()) return; if (role === 'host') ui.toast('Die Grafik kommt nicht zurück. Lade die Seite neu, dann braucht ihr einen neuen Raum.'); else { puls(); location.reload(); } }, 5000); }
 // ---------- Bildschleife ----------
+/** Höchstens rund 60 bis 80 Bilder pro Sekunde, auch wenn der Bildschirm 144 oder 240 schafft. Mehr sieht man nicht, es heizt nur */
+const takt = { iv: [], n: 1, z: 0, alt: 0 };
+function dran(t) { const d = t - takt.alt; takt.alt = t; if (d > 1 && d < 60) { takt.iv.push(d); if (takt.iv.length >= 40) { takt.iv.sort((a, b) => a - b); takt.n = Math.max(1, Math.floor(17.2 / takt.iv[4])); takt.iv = []; } } return ++takt.z % (takt.n * (eng.s.halb ? 2 : 1)) === 0; }
 let last = 0;
-export function frame(now, force) { const dt = Math.min(0.1, (now - last) / 1000 || 0.016); last = now; U.time.value += dt; musicTick(); sendInput(now); if (role === 'host') host.tick(dt); if (isCtl() && G.phase !== 'lobby' && !board.map?.on) return; if (scene === 'arena') { arena.update(dt); } else { board.update(dt); if (board.keepCheer && board.tok[board.keepCheer]) board.tok[board.keepCheer].a.mode = 'cheer'; } if (!window.__norender || force) { eng.render(scene === 'arena' ? arena.scene : board.scene, dt); eng.adapt(dt); } }
+export function frame(now, force) { const dt = Math.min(0.1, (now - last) / 1000 || 0.016); last = now; U.time.value += dt; musicTick(); sendInput(now); if (role === 'host') host.tick(dt); if (isCtl() && G.phase !== 'lobby' && !board.map?.on) return; if (scene === 'arena') { arena.update(dt); } else { board.update(dt); if (board.keepCheer && board.tok[board.keepCheer]) board.tok[board.keepCheer].a.mode = 'cheer'; } if (!window.__norender || force) { eng.ruhig = scene === 'board' && !inMini; eng.render(scene === 'arena' ? arena.scene : board.scene, dt); eng.adapt(eng.s.halb ? dt / 2 : dt); } }
+const KLEIN = holeKlein();
 async function boot() {
   await Promise.all([document.fonts.load('900 40px "Grenze Gotisch Variable"'), document.fonts.load('500 20px "Alegreya Sans"'), document.fonts.load('800 20px "Alegreya Sans"')]).catch(() => {});
-  try { eng = new Engine(document.getElementById('c')); } catch { document.querySelector('#load span').textContent = 'Dieser Browser kann keine 3D-Grafik anzeigen. Aktiviere WebGL oder nimm einen anderen Browser.'; return; }
-  ui = new UI(document.getElementById('ui'), eng, cb); ui.fire = flames(ui.fireEl); flameSheet(); ui.chat = new Chat(ui, (x, tm) => (role === 'host' ? host.chat('host', x, tm) : net.send({ t: 'chat', x, tm }))); ui.root.append(ui.chat.el); for (const k of Object.keys(MODELS)) { const m = model(k); if (k === 'star' || k === 'heart' || k === 'coin') m.rotation.y = -0.35; ui.ic[k] = thumb(m, 0, 4.2); } const r = reaper(); r.tick(0.1); ui.ic.reaper = thumb(r, 2.2, 2.8); zeichenVor();
+  const klein = await KLEIN; try { eng = new Engine(document.getElementById('c'), startstufe()); } catch { document.querySelector('#load span').textContent = 'Dieser Browser kann keine 3D-Grafik anzeigen. Aktiviere WebGL oder nimm einen anderen Browser.'; return; }
+  eng.beiSturz = grafikWeg; eng.nachSturz = () => ui.toast(''); ui = new UI(document.getElementById('ui'), eng, cb); ui.fire = new Feuer(ui.fireEl); ui.chat = new Chat(ui, (x, tm) => (role === 'host' ? host.chat('host', x, tm) : net.send({ t: 'chat', x, tm }))); ui.root.append(ui.chat.el); Object.assign(ui.ic, klein.ic); for (const k in klein.z) zeichenBild.set(+k, klein.z[k]); for (const k of Object.keys(MODELS)) if (!ui.ic[k]) { const m = model(k); if (k === 'star' || k === 'heart' || k === 'coin') m.rotation.y = -0.35; ui.ic[k] = thumb(m, 0, 4.2); } if (!ui.ic.reaper) { const r = reaper(); r.tick(0.1); ui.ic.reaper = thumb(r, 2.2, 2.8); } zeichenVor();
   board = new BoardView(eng, ui, snd); arena = new ArenaView(eng, ui, snd); ui.bag = new Bag(ui); ui.ton = new Ton(ui); ui.rang = new Rangliste(ui, buecher); ui.tip = null; ui.map = board.map = new MapView(board, ui, eng); ui.tip = new Tip(ui, board, eng); eng.snapCam(); audio.mood = 'title'; audio.onTrack = (n) => { if (['title', 'board', 'doom', 'sieg'].includes(audio.mood)) ui.track(n); }; board.putStar(12);
-  const c = location.hash.slice(1).toUpperCase(); ui.title({ name: store.get('hf-name') || '', rang: buecher.liste().length, code: /^[A-Z]{4}$/.test(c) ? c : '' });
-  if (new URLSearchParams(location.search).has('test')) Object.assign(window, { hf: { ZENSUR, felder: NODES, stirb, ARTEN, besitz: NODES.filter((n) => n.type === 'besitz').map((n) => n.i), eng, ui, board, arena, cb, inp, keys, frame, get host() { return host; }, get net() { return net; }, get G() { return G; }, get scene() { return scene; }, THREE } });
+  const c = location.hash.slice(1).toUpperCase(); const R = zurueck(c); ui.title({ name: store.get('hf-name') || '', rang: buecher.liste().length, code: R ? R.c : /^[A-Z]{4}$/.test(c) ? c : '', hin: R && !R.auto ? `Du warst eben noch in Raum ${R.c}. Mit «Beitreten» spielst du dort weiter.` : eng.langsam ? LANGSAM : '' });
+  if (new URLSearchParams(location.search).has('test')) Object.assign(window, { hf: { ZENSUR, zeichenBild, look: cleanLook, takt, dran, MINIS, felder: NODES, presets: PRESETS, stirb, ARTEN, besitz: NODES.filter((n) => n.type === 'besitz').map((n) => n.i), eng, ui, board, arena, cb, inp, keys, frame, get host() { return host; }, get net() { return net; }, get G() { return G; }, get scene() { return scene; }, THREE } });
   if (!window.__norender) await eng.warm(board.scene);
-  const loop = (t) => { requestAnimationFrame(loop); frame(t); }; requestAnimationFrame(loop); const l = document.getElementById('load'); l.classList.add('off'); setTimeout(() => l.remove(), 700); document.body.dataset.ready = 1;
+  const loop = (t) => { requestAnimationFrame(loop); if (dran(t)) { frame(t); ui.fire.tick(t); } }; requestAnimationFrame(loop); if (R?.auto) wieder(R); const l = document.getElementById('load'); l.classList.add('off'); setTimeout(() => l.remove(), 700); document.body.dataset.ready = 1;
 }
 boot();

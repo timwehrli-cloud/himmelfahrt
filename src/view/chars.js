@@ -1,7 +1,7 @@
 // Figuren aus dem Baukasten: 12 Körper plus Augen, Mund, Hut, Gesicht, Kleidung und Gegenstand
 import { HATS2, outfit2, face2, tool2 } from './garderobe.js';
 import * as THREE from 'three';
-import { Build, sph, cyl, cone, cap, tor, rbox, dome, flat, starGeo, sawGeo } from './build.js';
+import { Q, Build, sph, cyl, cone, cap, tor, rbox, dome, flat, starGeo, sawGeo } from './build.js';
 import { BODIES } from '../look.js';
 import more from './bodies2.js'; import more3 from './bodies3.js'; import more4 from './bodies4.js'; import more5 from './bodies5.js'; import more6 from './bodies6.js'; import more7 from './bodies7.js';
 import { poseEmote } from './emo.js'; import { Aura } from './aura.js';
@@ -199,15 +199,15 @@ function gore(J, A, g) { // Blutspritzer passend zur Körperform
 const KEYS = ['body', 'head', 'armL', 'armR', 'legL', 'legR'], cache = new Map();
 function getProto(l) {
   const key = [l.b, l.c, l.e, l.m, l.h, l.x, l.o, l.w, l.g].join('|'); if (cache.has(key)) { const v = cache.get(key); cache.delete(key); cache.set(key, v); return v; }
-  const J = Object.fromEntries(KEYS.map((k) => [k, new Build()])), c = l.c || BODIES[l.b].c, A = BODY[l.b](J, c); if (!J.head.at) J.head.at = [0, 1.12, 0]; A.lid = l.b === 'oma' ? '#b9ad94' : dark(c, 0.2);
+  const J = Object.fromEntries(KEYS.map((k) => [k, new Build(Q.low ? 0.0034 : 0.0024)])), c = l.c || BODIES[l.b].c, A = BODY[l.b](J, c); if (!J.head.at) J.head.at = [0, 1.12, 0]; A.lid = l.b === 'oma' ? '#b9ad94' : dark(c, 0.2);
   const HA = A.top; const T = A.on ? J[A.on] : J.head, o = A.off || [0, 0, 0], add = (g, col, p = [0, 0, 0], ...r) => T.add(g, col, [p[0] + o[0], p[1] + o[1], p[2] + o[2]], ...r);
   eyes(add, A, l.e); mouth(add, A, l.m); hat(add, A, l.h); (HATS[l.h] || HATS2[l.h])?.(add, HA[2], (dx, dy, dz) => [dx * HA[2], HA[0] + dy * HA[2], HA[1] + dz * HA[2]]); face(add, A, l.x); face2(add, A, l.x); outfit(J.body, A, l.o); outfit2(J.body, A, l.o); tool(J.armR, l.w); tool2(J.armR, l.w); gore(J, A, l.g);
-  const p = Object.fromEntries(KEYS.map((k) => [k, { g: J[k].mesh(), at: J[k].at || [0, 0, 0], rest: J[k].rest || 0 }])); p.A = A; p.flat = A.flat || l.b === 'kaktus' || l.b === 'wurst' || l.b === 'auge'; cache.set(key, p); if (cache.size > 90) { const [k, v] = cache.entries().next().value; cache.delete(k); if (!v.used) KEYS.forEach((q) => v[q].g.traverse((m) => m.geometry?.dispose())); } return p;
+  const p = Object.fromEntries(KEYS.map((k) => [k, { g: J[k].mesh(), at: J[k].at || [0, 0, 0], rest: J[k].rest || 0 }])); p.A = A; p.flat = A.flat || l.b === 'kaktus' || l.b === 'wurst' || l.b === 'auge'; KEYS.forEach((k) => p[k].g.traverse((m) => { if (m.geometry) m.geometry.userData.fest = true; })); cache.set(key, p); if (cache.size > 28) { const [k, v] = cache.entries().next().value; cache.delete(k); KEYS.forEach((q) => v[q].g.traverse((m) => m.geometry?.dispose())); } return p;
 }
 /** Spielfigur mit Bewegungsanimation */
 export class Actor extends THREE.Group {
   constructor(look) {
-    super(); this.look = look; this.cid = look.b; this.J = {}; this.emo = null; this.rig = new THREE.Group(); this.add(this.rig); const p = getProto(look); p.used = true; this.A = p.A;
+    super(); this.look = look; this.cid = look.b; this.J = {}; this.emo = null; this.rig = new THREE.Group(); this.add(this.rig); const p = getProto(look); this.A = p.A;
     for (const k of KEYS) { const g = p[k].g.clone(); g.position.set(...p[k].at); this.J[k] = g; this.rig.add(g); }
     const s = look.s || 1, w = look.k || 1, h = look.H || 1; this.base = [s * w, s, s * (1 + (w - 1) * 0.75)]; if (!p.flat) this.J.head.scale.set(h / w, h, h / (1 + (w - 1) * 0.75)); else this.J.head.scale.setScalar(1 + (h - 1) * 0.35);
     this.hs = this.J.head.scale.clone(); this.hp = this.J.head.position.clone(); this.rig.scale.set(...this.base); this.rest = { L: p.armL.rest, R: p.armR.rest }; this.phase = Math.random() * 9; this.sp = 0; this.mode = 'idle'; this.t = 0; this.squash = 0; this.hitT = 0; this.actT = 0; this.flatK = 1;

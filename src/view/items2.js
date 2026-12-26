@@ -3,7 +3,7 @@ import { sph, cyl, cone, cap, tor, rbox, starGeo, flat, dome } from './build.js'
 import { Build } from './build.js';
 const STEEL = '#cfd6e0', RED = '#c30d28', GOLD = '#ffc53a', INK = '#1d1420';
 /** Teile zuerst einzeln bauen und dann gemeinsam drehen */
-const tilt = (b, r, f, s = 1, p = [0, 0, 0]) => { const u = new Build(); f(u); for (const k in u.g) for (const g of u.g[k]) b.add(g, null, p, r, s, k); };
+const tilt = (b, r, f, s = 1, p = [0, 0, 0]) => { const u = new Build(); f(u); b.dazu(u, p, r, s); };
 const eyes = (b, x, y, z, s = 1) => { for (const e of [-1, 1]) { b.add(sph(0.13 * s, 14, 10), '#fff', [x + e * 0.17 * s, y, z], [0, 0, 0], 1, 'gloss'); b.add(sph(0.06 * s, 10, 8), INK, [x + e * 0.17 * s, y, z + 0.09 * s], [0, 0, 0], 1, 'gloss'); } };
 const wing = (b, s, x, y, z, k = 1) => { for (let i = 0; i < 6; i++) b.add(sph(1, 14, 10), i % 2 ? '#fffaf0' : '#ece4d8', [x + s * (0.18 + i * 0.13) * k, y + (0.32 - i * 0.12) * k, z], [0, 0, s * (-0.9 - i * 0.16)], [0.1 * k, (0.52 - i * 0.045) * k, 0.05 * k]); b.add(cap(0.07 * k, 0.6 * k), '#fff', [x + s * 0.32 * k, y + 0.38 * k, z + 0.03], [0, 0, s * -1.15]); };
 const die = (b, c, p, r, s) => tilt(b, r, (u) => { u.add(rbox(1, 1, 1, 0.14), c, [0, 0, 0], [0, 0, 0], 1, 'gloss'); for (const q of [[0, 0, 0.53], [0.25, 0.25, 0.53], [-0.25, -0.25, 0.53], [0.53, 0.2, 0.2], [0.53, -0.2, -0.2], [0, 0.53, 0], [0.26, 0.53, 0.26], [-0.26, 0.53, -0.26]]) u.add(sph(0.095, 10, 8), c === '#fff8ea' ? INK : '#fff', q); }, s, p);

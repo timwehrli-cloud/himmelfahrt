@@ -9,15 +9,14 @@
     "build": "vite build",
     "build:single": "SINGLE=1 vite build",
     "test": "node test/fragen.mjs && node test/buch.mjs && node test/sim.mjs",
-    "peer": "peerjs --host 127.0.0.1 --port 9000 --path /"
+    "peer": "peerjs --host 127.0.0.1 --port 9000 --path /",
+    "bilder": "node test/bilder.cjs"
   },
   "license": "UNLICENSED",
   "dependencies": {
     "@fontsource-variable/grenze-gotisch": "^5.3.1",
     "@fontsource/alegreya-sans": "^5.3.1",
-    "n8ao": "^2.1.2",
     "peerjs": "^1.5.5",
-    "postprocessing": "^6.39.6",
     "qrcode-generator": "^2.0.4",
     "three": "^0.188.0"
   },

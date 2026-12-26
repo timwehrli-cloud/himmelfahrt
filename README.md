@@ -106,6 +106,13 @@ Es gibt 77 Charaktere, alle von Anfang an wählbar. In der Lobby öffnet «Figur
 
 Nachrichten gehen an alle oder, wenn in Teams gespielt wird, nur an das eigene Team. Der Verlauf umfasst die letzten 60 Nachrichten und ist weg, sobald der Host den Raum schliesst. Der Code dazu steht in `src/chat.js`.
 
+## Wenn es ruckelt oder abstürzt
+
+- **Grafik wählen:** Hinter dem Knopf mit den Reglern stehen Automatisch, Schön, Mittel und Sparsam. Automatisch passt sich selbst an.
+- **Absturz oder neu geladen:** Wer im Raum war, kommt von selbst zurück, solange die Partie läuft. In einem neuen Tab genügt der Link oder der Code.
+- **Hinweis «ohne Grafikkarte»:** Im Browser ist die Grafikbeschleunigung ausgeschaltet. Bei Chrome steht sie unter Einstellungen, System.
+- **Raum eröffnen:** Am besten auf dem stärksten Gerät, denn es rechnet für alle mit. Stürzt dieses Gerät ab, ist der Raum weg.
+
 ## Steuerung
 
 | | Computer | Handy |
@@ -144,6 +151,8 @@ Ein Gamepad funktioniert in den Minispielen auch.
 | Schicksalsautomat | `src/draw.js` |
 | Musikstücke | `src/songs.js`, gespielt von `src/music.js` |
 | Lautstärke, Gruppen der Geräusche | `src/audio.js` (`GRUPPEN`, `ZU`), Fenster in `src/ton.js` |
+| Grafikstufen, Licht, Schatten | `src/view/engine.js`, Nachbearbeitung in `src/view/bild.js` |
+| Bausatz und Oberflächen der 3D-Teile | `src/view/build.js` |
 | Blutvorhang beim Übergang | `src/blut.js` |
 | Karte und Inventar | `src/view/map.js` und `src/bag.js` |
 | Spielregeln, Items, Bots | `src/host.js` |
@@ -154,6 +163,18 @@ npm run dev      # Spiel lokal starten
 npm test         # 60 ganze Partien mit Bots durchspielen
 ```
 
-Ist das Spiel auf einem Computer zu langsam, senkt es die Grafik selbst. Mit `?grafik=niedrig` am Ende der Adresse startet es direkt in der einfachen Grafik.
+### Leistung
+
+Das Spiel misst laufend, wie flüssig es läuft, und passt die Grafik in Stufen an. Die Stufen stehen als Tabelle `STUFEN` in `src/view/engine.js`. Zum Testen: `?stufe=0` (schönste) bis `?stufe=4` legt eine Stufe fest, `?grafik=niedrig` erzwingt die Handy-Grafik.
+
+Die Symbole, die Figuren im Editor und das Feuer am unteren Rand sind vorgerechnete Bilder in `src/bilder`. Nach Änderungen an Figuren oder Items neu rechnen:
+
+```
+npm run build && npm run bilder && npm run build
+```
+
+Neue Figuren und Items ohne vorgerechnetes Bild funktionieren trotzdem, das Gerät rechnet das Bild dann selbst. `npm run bilder` braucht Playwright.
+
+`node test/robust.cjs` prüft, ob ein Gerät nach einem Absturz zurückfindet.
 
 Technik: [three.js](https://threejs.org) für 3D, [PeerJS](https://peerjs.com) für die Verbindung zwischen den Geräten. Es gibt keinen eigenen Server und keine gespeicherten Daten. Flaggen aus [flag-icons](https://github.com/lipis/flag-icons) (MIT-Lizenz), Länderumrisse aus [Natural Earth](https://www.naturalearthdata.com) (gemeinfrei).

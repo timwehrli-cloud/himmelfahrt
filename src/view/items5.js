@@ -1,7 +1,7 @@
 // Modelle der zwölf derben Items
 import { Build, sph, cyl, cone, cap, tor, rbox, flat, dome } from './build.js';
 const PI = Math.PI, S = '#cfd6e0', GOLD = '#ffc53a', INK = '#1d1420', RED = '#c30d28', HOLZ = '#8f5b30', PAP = '#fff8ea';
-const tilt = (b, r, f, s = 1, p = [0, 0, 0]) => { const u = new Build(); f(u); for (const k in u.g) for (const g of u.g[k]) b.add(g, null, p, r, s, k); };
+const tilt = (b, r, f, s = 1, p = [0, 0, 0]) => { const u = new Build(); f(u); b.dazu(u, p, r, s); };
 export const DERB = {
   /** Ausserirdisches Untersuchungsgerät: Chromstab, Ringe, Leuchtkugel, Antenne */
   sonde: (b) => tilt(b, [0.1, -0.3, -0.6], (u) => { u.add(cap(0.2, 0.9), S, [0, 0.15, 0], [0, 0, 0], 1, 'metal'); u.add(sph(0.3), '#6dff5a', [0, 0.85, 0], [0, 0, 0], 1, 'glow', 1.3); for (let i = 0; i < 3; i++) u.add(tor(0.24, 0.045, PI * 2, 24), '#8f98a8', [0, 0.45 - i * 0.24, 0], [PI / 2, 0, 0], 1, 'metal'); u.add(cyl(0.34, 0.26, 0.3, 24), '#7a3fd0', [0, -0.5, 0], [0, 0, 0], 1, 'gloss'); u.add(cyl(0.14, 0.18, 0.5, 16), INK, [0, -0.85, 0], [0, 0, 0], 1, 'gloss'); u.add(sph(0.09), RED, [0.2, -0.48, 0.2], [0, 0, 0], 1, 'glow', 1.4); for (const s of [-1, 1]) { u.add(cyl(0.02, 0.02, 0.4, 6), S, [s * 0.38, -0.35, 0], [0, 0, -s * 0.7], 1, 'metal'); u.add(sph(0.07), '#6dff5a', [s * 0.52, -0.2, 0], [0, 0, 0], 1, 'glow', 1.2); } }),
