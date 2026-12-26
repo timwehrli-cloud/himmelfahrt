@@ -1,6 +1,8 @@
 // Minispiel-Simulationen. Reine Logik ohne Grafik; laufen nur beim Host.
 export const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), r2 = (v) => Math.round(v * 100) / 100;
 export const angd = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
+/** Zahl mit Einheit in Ein- oder Mehrzahl, Zahl mit einer Stelle nach dem Komma, Zeit */
+export const ein = (v, e, m) => `${v} ${String(v) === '1' ? e : m}`, dez = (v) => (Math.round(v * 10) / 10).toFixed(1).replace('.', ','), sek = (t) => `${dez(t)} Sekunden`;
 export const F = { ALIVE: 1, STUN: 2, ACT: 4, HOLD: 8, AIR: 16 };
 
 /** Grundlage aller Minispiele. o.mode: ffa (alle gegen alle), duo (Zweierteams), seiten (zwei Hälften), boss (o.boss gegen alle) */
@@ -20,7 +22,7 @@ export class Sim {
     if (this.t < 0) return;
     this.P.forEach((p) => { p.cd = Math.max(0, p.cd - dt); p.stun = Math.max(0, p.stun - dt); p.act = Math.max(0, p.act - dt); });
     this.update(dt, inp);
-    if (this.endT === null && (this.done() || this.t > this.maxT())) { this.endT = this.t; this.fx('end', 0, 0); }
+    if (this.endT === null && (this.done() || this.t > this.maxT())) { this.schluss(); this.endT = this.t; this.fix = { rk: this.rang(), sc: this.P.map((p) => p.score), txt: Object.fromEntries(this.P.map((p) => [p.id, this.show(p.id)])), tt: Object.fromEntries(this.P.map((p) => [p.tm, this.tshow(p.tm)])), w: Object.fromEntries(this.P.map((p) => [p.tm, this.tkurz(p.tm)])) }; this.fx('end', 0, 0); }
     if (this.endT !== null && this.t > this.endT + 1.8) this.over = true;
   }
   done() { return new Set(this.live.map((p) => p.tm)).size <= 1; }
@@ -56,18 +58,47 @@ export class Sim {
   }
   round(p, R) { const d = Math.hypot(p.x, p.z); if (d > R) { p.x *= R / d; p.z *= R / d; } }
   box(p, X, Z) { p.x = clamp(p.x, -X, X); p.z = clamp(p.z, -Z, Z); }
-  snap() { return { t: r2(this.t), p: this.P.map((p) => [r2(p.x), r2(p.y), r2(p.z), r2(p.f), (p.alive ? 1 : 0) | (p.stun > 0 ? 2 : 0) | (p.act > 0 ? 4 : 0) | (p.hold ? 8 : 0) | (p.air ? 16 : 0), p.score]), x: this.ext(), l: Math.max(0, Math.ceil(this.maxT() - this.t)) }; }
+  snap() { return { t: r2(this.t), p: this.P.map((p) => [r2(p.x), r2(p.y), r2(p.z), r2(p.f), (p.alive ? 1 : 0) | (p.stun > 0 ? 2 : 0) | (p.act > 0 ? 4 : 0) | (p.hold ? 8 : 0) | (p.air ? 16 : 0), this.fix ? this.fix.sc[p.i] : p.score]), x: this.ext(), l: Math.max(0, Math.ceil(this.maxT() - this.t)), ...this.stand() }; }
   ext() { return 0; }
-  key(p) { return p.alive ? 1e6 : p.out; }
-  show() { return ''; }
+  // ---- Wertung ----
+  // Grundregel: Die Zahl, die man sieht, entscheidet über den Rang. Gleiche Zahl heisst gleicher Platz.
+  // pts: Punkte zählen, im Team die Summe (bei ungleich grossen Teams der Schnitt). gemein: Die Punkte gehören schon dem ganzen Team
+  /** Letzte Zählung, bevor die Wertung feststeht */
+  schluss() {}
+  /** Die Zahl hinter dem Rang, grösser ist besser */
+  key(p) { return this.pts ? p.score : p.alive ? 1e6 : Math.round(p.out * 10); }
+  /** Punktzahl als Text */
+  wort(v) { return ein(v, 'Punkt', 'Punkte'); }
+  show(id) { const p = this.by(id); return this.pts ? this.wort(p.score) : p.alive ? 'überlebt' : sek(p.out); }
+  /** Was für das ganze Team dasteht */
+  tshow(t) {
+    const M = this.P.filter((p) => p.tm === t); if (M.length === 1 || this.gemein) return this.show(M[0].id); if (this.pts) { const s = M.reduce((a, p) => a + p.score, 0); return this.gleich ? this.wort(s) : `im Schnitt ${this.wort(dez(s / M.length))}`; }
+    const n = M.filter((p) => this.key(p) >= 1e6).length; return n ? `${n} von ${M.length} überlebt` : this.show(M.reduce((a, p) => (this.key(p) > this.key(a) ? p : a)).id);
+  }
+  /** Text in der Rangliste für ein Team auf dem Brett, mem sind dessen Mitspielende. Im Zweierteam steht dabei, was man selbst beigetragen hat */
+  stext(t, mem) {
+    const T = this.fix?.txt || Object.fromEntries(this.P.map((p) => [p.id, this.show(p.id)])), A = this.P.filter((p) => p.tm === t); if (this.mode === 'boss') { if (mem.length < 2) return T[mem[0]]; const n = mem.filter((m) => this.by(m).alive).length; return `${n} von ${mem.length} überlebt`; }
+    if (A.length < 2) return T[mem[0]]; const s = this.fix ? this.fix.tt[t] : this.tshow(t); return `Team: ${s}` + (this.pts && !this.gemein && mem.length === 1 ? `, davon ${this.fix ? this.fix.sc[this.by(mem[0]).i] : this.by(mem[0]).score} von dir` : '');
+  }
+  /** Kurzer Stand eines Teams für die Anzeige während des Spiels */
+  tkurz(t) { const S = this.P.filter((p) => p.tm === t).map((p) => p.score); if (this.gemein) return S[0]; if (!this.pts) return Math.max(...S); const s = S.reduce((a, b) => a + b, 0); return this.gleich ? s : 'Ø ' + dez(s / S.length); }
+  /** Zwischenstand für alle Geräte, auch bei Wettläufen (lauf). r: Platz pro Person, w: Stand pro Team */
+  stand() { if (!this.pts && !this.gemein && !this.lauf || this.mode === 'boss') return {}; const z = this.platz(), o = { r: this.P.map((p) => z[p.id]) }; if (this.team) { o.w = this.fix ? this.fix.w : {}; if (!this.fix) for (const p of this.P) o.w[p.tm] ??= this.tkurz(p.tm); } return o; }
+  /** Spielt hier jemand nicht allein? */
+  get team() { return new Set(this.P.map((p) => p.tm)).size < this.P.length; }
+  /** Platznummer pro Person: eins mehr als die Zahl der besseren Gegner. Ein Team zählt als ein Gegner */
+  platz(rk = this.ranking()) { const o = {}; let z = 1; for (const g of rk) { g.forEach((id) => (o[id] = z)); z += new Set(g.map((id) => this.by(id).tm)).size; } return o; }
+  /** Sind alle Teams gleich gross? */
+  get gleich() { const n = {}; this.P.forEach((p) => (n[p.tm] = (n[p.tm] || 0) + 1)); return new Set(Object.values(n)).size === 1; }
   get crew() { return this.P.filter((p) => !p.boss); } get B0() { return this.P[this.bi]; }
   /** Hat der Boss gewonnen? */
   bossWon() { return !this.crew.some((p) => p.alive); }
-  /** Wert eines Teams: bei Punktespielen der Schnitt, sonst zählt das beste Mitglied */
-  tkey(t) { const k = this.P.filter((p) => p.tm === t).map((p) => this.key(p)); return this.pts ? k.reduce((a, b) => a + b, 0) / k.length : Math.max(...k); }
-  ranking() {
+  /** Wert eines Teams: bei Punktespielen die Summe oder der Schnitt, sonst wie viele noch leben, und lebt niemand mehr, zählt das beste Mitglied */
+  tkey(t) { const M = this.P.filter((p) => p.tm === t), k = M.map((p) => this.key(p)), n = k.filter((v) => v >= 1e6).length; return this.gemein ? k[0] : this.pts ? (this.gleich ? k.reduce((a, b) => a + b, 0) : Math.round(k.reduce((a, b) => a + b, 0) / k.length * 10) / 10) : n ? 1e6 + n : Math.max(...k); }
+  ranking() { return this.fix ? this.fix.rk : this.rang(); }
+  rang() {
     if (this.mode === 'boss') { const b = [this.B0.id], c = this.crew.map((p) => p.id); return this.bossWon() ? [b, c] : [c, b]; }
-    if (this.mode !== 'ffa') { const T = [...new Set(this.P.map((p) => p.tm))].map((t) => [this.tkey(t), this.P.filter((p) => p.tm === t).map((p) => p.id)]).sort((a, b) => b[0] - a[0]), o = []; let last = null; for (const [k, m] of T) { if (last !== null && Math.abs(last - k) < 0.02) o[o.length - 1].push(...m); else o.push([...m]); last = k; } return o; }
+    if (this.team) { const T = [...new Set(this.P.map((p) => p.tm))].map((t) => [this.tkey(t), this.P.filter((p) => p.tm === t).map((p) => p.id)]).sort((a, b) => b[0] - a[0]), o = []; let last = null; for (const [k, m] of T) { if (last !== null && Math.abs(last - k) < 0.02) o[o.length - 1].push(...m); else o.push([...m]); last = k; } return o; }
     const s = [...this.P].sort((a, b) => this.key(b) - this.key(a)), out = [];
     for (const p of s) { const l = out[out.length - 1]; if (l && Math.abs(this.key(this.by(l[0])) - this.key(p)) < 0.02) l.push(p.id); else out.push([p.id]); }
     return out;
@@ -144,7 +175,7 @@ class Klavier extends Sim {
     this.collide();
   }
   ext() { return { c: this.C.map((c) => [c.i, r2(c.x), r2(c.y), r2(c.z), c.v]), k: this.K.map((k) => [k.i, r2(k.x), r2(k.z), r2(k.t)]) }; }
-  key(p) { return p.score; } show(id) { return `${this.by(id).score} Münzen`; }
+  wort(v) { return ein(v, 'Münze', 'Münzen'); }
   think(p) { for (const k of this.K) { const d = Math.hypot(k.x - p.x, k.z - p.z); if (d < 2.3 && this.rnd() < 0.8) return { x: p.x + (p.x - k.x + 0.01) * 5, z: p.z + (p.z - k.z) * 5, hit: k.t < 0.4 }; } let b = null, m = 99; for (const c of this.C) { const d = Math.hypot(c.x - p.x, c.z - p.z) / c.v; if (d < m) { m = d; b = c; } } return b || { x: 0, z: 0 }; }
 }
 // 5 --- Sensenhüpfen
@@ -170,8 +201,9 @@ class Sense extends Sim {
 // 6 --- Tod am Berg
 export const laneW = (n) => Math.min(1.9, 21 / n);
 class Ochs extends Sim {
+  lauf = true;
   maxT() { return 70; }
-  init() { this.L = 26; const n = this.P.length; this.P.forEach((p, i) => { p.x = (i - (n - 1) / 2) * laneW(n); p.z = 0; p.f = Math.PI; p.lane = p.x; }); this.st = 0; this.tm = 2.5; this.place = 0; }
+  init() { this.L = 26; const n = this.P.length; this.P.forEach((p, i) => { p.x = (i - (n - 1) / 2) * laneW(n); p.z = 0; p.f = Math.PI; p.lane = p.x; }); this.st = 0; this.tm = 2.5; }
   done() { const n = this.P.length, f = this.P.filter((p) => p.fin).length; return f >= n - 1 || (n > 5 && f >= Math.ceil(n * 0.6)); }
   update(dt, inp) {
     this.tm -= dt;
@@ -183,11 +215,11 @@ class Ochs extends Sim {
       if (p.stun <= 0 && this.st === 2 && this.tm < 1.9 && p.vz > 1.4 && (p.seen = (p.seen || 0) + dt) > 0.1) { this.fx('zap', p.x, p.z, { p: p.i }); p.stun = 1.4; p.vz = 0; p.z = Math.min(0, p.z + 9); p.seen = 0; p.score = Math.round(-p.z); continue; }
       if (this.st !== 2) p.seen = 0;
       p.z -= p.vz * dt; p.score = Math.min(this.L, Math.round(-p.z));
-      if (p.z <= -this.L) { p.fin = ++this.place; p.act = 0; this.fx('goal', p.x, p.z, { p: p.i }); }
+      if (p.z <= -this.L) { p.fin = this.t; p.act = 0; this.fx('goal', p.x, p.z, { p: p.i }); }
     }
   }
   ext() { return [this.st, r2(this.tm)]; }
-  key(p) { return p.fin ? 1000 - p.fin : -p.z; } show(id) { const p = this.by(id); return p.fin ? 'im Ziel' : `${p.score} von ${this.L} m`; }
+  key(p) { return p.fin ? 9000 - Math.round(p.fin * 10) : p.score; } show(id) { const p = this.by(id); return p.fin ? `im Ziel nach ${sek(p.fin)}` : `${p.score} von ${this.L} Metern`; }
   botInput(id) { const p = this.by(id), b = p.b; if (this.t < 0) return { x: 0, y: 0, a: 0, hit: 0 }; if (this.st !== b.s) { b.s = this.st; b.w = this.t + (this.st === 0 ? 0.15 + this.rnd() * 0.4 : this.rnd() * 0.45 + (this.rnd() < 0.14 ? 0.5 : 0)); b.go = !b.go2; } const want = this.st === 0; if (this.t > b.w) b.go2 = want; return { x: 0, y: b.go2 ? -1 : 0, a: 0, hit: 0 }; }
 }
 // 7 --- Heisse Bombe
@@ -230,7 +262,7 @@ class Nugget extends Sim {
     this.collide();
   }
   ext() { return this.H.map((h) => [h.i, r2(h.x), r2(h.z), r2(h.a % TAU), h.g ? 1 : 0, h.by === null ? -1 : h.by]); }
-  key(p) { return p.score; } show(id) { return `${this.by(id).score} Portionen`; }
+  wort(v) { return ein(v, 'Portion', 'Portionen'); }
   think(p) { if (p.hold) return { x: 0, z: 0 }; let b = null, m = 99; for (const h of this.H) if (h.by === null) { const d = Math.hypot(h.x - p.x, h.z - p.z) - (h.g ? 3 : 0); if (d < m) { m = d; b = h; } } const [q, d] = this.near(p, (q) => q.hold); if (q && d < 1.8 && this.rnd() < 0.35) return { x: q.x, z: q.z, hit: 1 }; return b ? { x: b.x, z: b.z } : { x: 4, z: 0 }; }
 }
 // 9 --- Gemetzel
@@ -259,14 +291,14 @@ class Arena extends Sim {
     });
   }
   ext() { return { b: this.B.map((b) => [b.i, r2(b.x), r2(b.z), r2(Math.atan2(b.vx, b.vz)), b.o]), h: this.P.map((p) => p.hp) }; }
-  key(p) { return p.score; } show(id) { const s = this.by(id).score; return s === 1 ? '1 Abschuss' : `${s} Abschüsse`; }
+  wort(v) { return ein(v, 'Abschuss', 'Abschüsse'); }
   think(p, b) { const [q, d] = this.near(p); if (!q) return { x: 0, z: 5 }; b.s = b.s || (this.rnd() < 0.5 ? 1 : -1); if (this.rnd() < 0.06) b.s *= -1; const dx = q.x - p.x, dz = q.z - p.z, shoot = d < 7 && p.cd <= 0 && this.rnd() < 0.4; if (shoot) return { x: q.x + (this.rnd() - 0.5) * d * 0.5, z: q.z + (this.rnd() - 0.5) * d * 0.5, hit: 1 }; return { x: p.x + (d > 5 ? dx : -dx * 0.3) + dz / d * 3 * b.s, z: p.z + (d > 5 ? dz : -dz * 0.3) - dx / d * 3 * b.s }; }
 }
 // 10 --- Fallbeil
 /** Plätze der Fallbeile: ab 9 Personen in zwei Reihen */
 export const fbPos = (i, n) => { const c = n > 8 ? Math.ceil(n / 2) : n, r = Math.floor(i / c); return [((i % c) - ((r ? n - c : c) - 1) / 2) * 2.1, r * 2.3, r * -4.4]; };
 class Fallbeil extends Sim {
-  maxT() { return 90; }
+  pts = true; maxT() { return 90; }
   init() { const n = this.P.length; this.P.forEach((p, i) => { [p.x, p.y, p.z] = fbPos(i, n); p.f = 0; }); this.r = 0; this.next(); }
   next() { this.r++; this.ph = 0; this.tm = 0; this.T = 3 + this.rnd() * 6.5; this.fe = this.rnd() < 0.7 ? 1.4 + this.rnd() * (this.T - 2) : 99; this.P.forEach((p) => { p.hold = 1; p.at = null; p.alive = true; p.b.go = null; }); if (this.r > 1) this.fx('reset', 0, 0); }
   done() { return this.r === 3 && this.ph === 1 && this.tm > 2; }
@@ -277,14 +309,12 @@ class Fallbeil extends Sim {
       for (const p of this.P) if (p.hold && (inp[p.id] || p.b).hit) { p.hold = 0; p.at = this.tm; this.fx('out', p.x, p.z, { p: p.i }); }
       if (this.tm >= this.T) {
         this.ph = 1; this.tm = 0; this.fx('chop', 0, 0);
-        const ok = this.P.filter((p) => p.at !== null).sort((a, b) => b.at - a.at);
-        ok.forEach((p, k) => (p.score += Math.max(1, this.P.length - k)));
+        for (const p of this.P) if (p.at !== null) p.score += this.P.length - this.P.filter((q) => q.at !== null && q.at > p.at).length;
         this.P.filter((p) => p.at === null).forEach((p) => { p.alive = false; this.fx('die', p.x, p.z + 0.6, { y: p.y, p: p.i, how: 'chop' }); });
       }
     } else if (this.tm > 2.8 && this.r < 3) this.next();
   }
   ext() { return [this.ph, r2(this.tm), this.r]; }
-  key(p) { return p.score; } show(id) { return `${this.by(id).score} Punkte`; }
   botInput(id) { const p = this.by(id); if (this.t < 0 || !p.hold || this.ph) return { x: 0, y: 0, a: 0, hit: 0 }; if (p.b.go == null) p.b.go = 1.8 + this.rnd() * 6; return { x: 0, y: 0, a: 0, hit: this.tm > p.b.go || (Math.abs(this.tm - this.fe) < 0.02 && this.rnd() < 0.1) ? 1 : 0 }; }
 }
 export const SIMS = { boden: Boden, sumo: Sumo, saegen: Saegen, klavier: Klavier, sense: Sense, ochs: Ochs, bombe: Bombe, nugget: Nugget, arena: Arena, fallbeil: Fallbeil };

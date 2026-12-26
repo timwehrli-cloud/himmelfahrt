@@ -52,7 +52,7 @@ export const tafel3 = {
   },
   // ---------- Rohrbruch ----------
   init_rohr() { this.nr = 0; this.ok = 0; this.body.innerHTML = this.me < 0 ? '<header><h3>Alle flicken Rohre. Es riecht streng.</h3></header><div class="stnd gross"></div>' : '<div class="ro"></div><div class="stnd"></div>'; },
-  up_rohr(x) { this.stand(x, (c) => c[0]); if (this.me < 0 || this.q !== undefined) return; this.q = x.q; this.ok = this.nr = x.c[this.me][0]; this.neuR(); },
+  up_rohr(x) { this.stand(x); if (this.me < 0 || this.q !== undefined) return; this.q = x.q; this.ok = this.nr = x.c[this.me][0]; this.neuR(); },
   neuR() {
     const N = (this.N = rohre(this.q, this.nr)), g = N.g, st = (m) => { let d = ''; for (const [b, x, y] of [[1, 50, 0], [2, 100, 50], [4, 50, 100], [8, 0, 50]]) if (m & b) d += `M50 50L${x} ${y}`; return d; }; this.zu9 = 0; this.wk = N.T.map(() => 0); let h = ''; const wc = this.ui.img('klo');
     for (let y = 0; y < g; y++) { h += `<span class="ein">${y === N.von ? '<svg viewBox="0 0 50 100"><path class="a" d="M0 50H50"/><path class="n" d="M0 50H50"/></svg>' : ''}</span>`; for (let x = 0; x < g; x++) { const i = y * g + x; h += `<button type="button" data-i="${i}" aria-label="Rohr drehen"><svg viewBox="0 0 100 100"><path class="a" d="${st(N.T[i])}"/><circle class="a2" cx="50" cy="50" r="21"/><path class="n" d="${st(N.T[i])}"/><circle class="n2" cx="50" cy="50" r="11"/></svg></button>`; } h += `<span class="aus2">${y === N.bis ? `<svg viewBox="0 0 90 100"><path class="a" d="M0 50H22"/><path class="n" d="M0 50H22"/><path class="kl" d="M20 34H76Q78 62 54 66L58 88H34L38 66Q20 60 20 34Z"/><path class="kd" d="M16 34H80"/></svg>` : ''}</span>`; }

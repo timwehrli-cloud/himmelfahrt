@@ -66,7 +66,7 @@ export const nest = (seed, n, bilder) => { const h = (k) => hash(seed + n * 41 +
 export class Zettel extends Sim {
   pts = true; maxT() { return 38; } done() { return false; } get plus() { return 2; } get tempo() { return [1.6, 3.2]; } get fehl() { return 0.14; } init() { platz(this.P); this.seed = floor(this.rnd() * 1e6); this.P.forEach((p) => Object.assign(p, { ok: 0, bad: 0 })); }
   update(dt, inp) { for (const p of this.P) { const v = input(inp, p).v; if (typeof v !== 'string') continue; const [o, b] = v.split(':').map(Number); if (!(o >= p.ok && b >= p.bad) || o + b > this.t * 5 + 3 || o > 400) continue; if (o > p.ok) { this.fx('gut', p.x, p.z, { p: p.i, n: o }); p.act = 0.25; } if (b > p.bad) { p.stun = 0.7; this.fx('patz', p.x, p.z, { p: p.i }); } p.ok = o; p.bad = b; p.score = max(0, o * this.plus - b); } }
-  ext() { return { q: this.seed, c: this.P.map((p) => [p.ok, p.bad]) }; } key(p) { return p.score - p.bad * 0.001; } show(id) { return `${this.by(id).ok} richtig`; }
+  ext() { return { q: this.seed, c: this.P.map((p) => [p.ok, p.bad]) }; }
   botInput(id) { const p = this.by(id), b = p.b, [lo, hi] = this.tempo; if (this.t < 0) return NIX; b.k ??= 0.8 + this.rnd() * 0.5; b.nx ??= 1 + this.rnd() * 2; if (this.t < b.nx) return NIX; b.nx = this.t + (lo + this.rnd() * (hi - lo)) * b.k; return { ...NIX, v: this.rnd() < this.fehl ? `${p.ok}:${p.bad + 1}` : `${p.ok + 1}:${p.bad}` }; }
 }
 class Stroop extends Zettel { maxT() { return 32; } get tempo() { return [0.9, 1.9]; } get fehl() { return 0.17; } }
@@ -75,8 +75,8 @@ class Kuckuck extends Zettel { maxT() { return 35; } get tempo() { return [1.4, 
 export const PAARE = 8, karten = (seed) => { const a = [...Array(PAARE * 2)].map((_, i) => i >> 1); for (let i = a.length - 1; i > 0; i--) { const j = floor(hash(seed + i * 23) * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 class Paare extends Sim {
   pts = true; maxT() { return 75; } done() { return this.P.every((p) => p.k >= PAARE) || (this.e && this.t > this.e); } init() { platz(this.P); this.seed = floor(this.rnd() * 1e6); this.e = 0; this.P.forEach((p) => Object.assign(p, { k: 0, z: 0, fe: 0 })); }
-  update(dt, inp) { for (const p of this.P) { const v = input(inp, p).v; if (typeof v !== 'string' || p.k >= PAARE) continue; const [k, z] = v.split(':').map(Number); if (!(k >= p.k && k <= PAARE && z >= p.z && z >= k && z <= this.t * 2.5 + 2)) continue; if (k > p.k) { p.act = 0.25; this.fx('gut', p.x, p.z, { p: p.i, n: k }); } p.k = k; p.z = z; p.score = k * 3; if (k === PAARE) { p.fe = this.t; const r = this.P.filter((q) => q.k >= PAARE).length; p.score += max(1, 14 - r * 2); this.fx('fertig', p.x, p.z, { p: p.i, r }); if (!this.e) this.e = this.t + 14; } } }
-  ext() { return { q: this.seed, c: this.P.map((p) => [p.k, p.z]), e: this.e ? r2(max(0, this.e - this.t)) : 0 }; } key(p) { return p.score + (p.fe ? 0 : -p.z * 0.001); } show(id) { const p = this.by(id); return p.k >= PAARE ? `${r2(p.fe).toFixed(1).replace('.', ',')} Sekunden` : p.k === 1 ? '1 Paar' : `${p.k} Paare`; }
+  update(dt, inp) { for (const p of this.P) { const v = input(inp, p).v; if (typeof v !== 'string' || p.k >= PAARE) continue; const [k, z] = v.split(':').map(Number); if (!(k >= p.k && k <= PAARE && z >= p.z && z >= k && z <= this.t * 2.5 + 2)) continue; if (k > p.k) { p.act = 0.25; this.fx('gut', p.x, p.z, { p: p.i, n: k }); } p.k = k; p.z = z; p.score = k * 3; if (k === PAARE) { p.fe = this.t; const r = 1 + this.P.filter((q) => q !== p && q.k >= PAARE && q.fe < p.fe).length; p.score += 2 * (this.P.length - r) + 2; this.fx('fertig', p.x, p.z, { p: p.i, r }); if (!this.e) this.e = this.t + 14; } } }
+  ext() { return { q: this.seed, c: this.P.map((p) => [p.k, p.z]), e: this.e ? r2(max(0, this.e - this.t)) : 0 }; }
   botInput(id) { const p = this.by(id), b = p.b; if (this.t < 0 || p.k >= PAARE) return NIX; b.k ??= 0.8 + this.rnd() * 0.6; b.nx ??= 2; if (this.t < b.nx) return NIX; b.nx = this.t + (1.5 + this.rnd()) * b.k; return { ...NIX, v: this.rnd() < 0.1 + p.z * 0.035 ? `${p.k + 1}:${p.z + 1}` : `${p.k}:${p.z + 1}` }; }
 }
 /** Auf dünnem Brett: Buchstaben raten. Jeder Fehler sägt ein Brett weg. Gemeldet wird «Rätsel:Punkte:Fehler» */
@@ -84,7 +84,7 @@ export const BR = 6, raetsel = (seed) => mix(BRETT.keys(), (() => { let k = 0; r
 class Brett extends Sim {
   pts = true; maxT() { return 80; } done() { return false; } init() { platz(this.P); this.seed = floor(this.rnd() * 1e6); this.P.forEach((p) => Object.assign(p, { w: 0, e: 0, ok: 0 })); }
   update(dt, inp) { for (const p of this.P) { const v = input(inp, p).v; if (typeof v !== 'string') continue; const [w, s, e] = v.split(':').map(Number); if (!(w >= p.w && w <= this.t / 2 + 1 && s >= p.score && s <= w * 10 && e >= 0 && e <= BR)) continue; if (s > p.score) { p.ok++; this.fx('geloest', p.x, p.z, { p: p.i, g: s - p.score }); } if (e > p.e && w === p.w) { p.stun = 0.3; this.fx(e >= BR ? 'platsch' : 'saegt', p.x, p.z, { p: p.i, e }); } p.w = w; p.score = s; p.e = e; } }
-  ext() { return { q: this.seed, c: this.P.map((p) => [p.w, p.e, p.ok]) }; } key(p) { return p.score - p.e * 0.01; } show(id) { const o = this.by(id).ok; return `${o} gelöst`; }
+  ext() { return { q: this.seed, c: this.P.map((p) => [p.w, p.e, p.ok]) }; }
   botInput(id) { const p = this.by(id), b = p.b; if (this.t < 0) return NIX; b.g ??= 0.65 + this.rnd() * 0.17; b.nx ??= 2 + this.rnd() * 2; b.h ??= 0; if (this.t < b.nx) return NIX; b.nx = this.t + 1.1 + this.rnd() * 1.7; if (p.e >= BR) { b.h = 0; return { ...NIX, v: `${p.w + 1}:${p.score}:0` }; } if (this.rnd() < b.g) { if (++b.h >= 8 + (id.length + p.w) % 4) { b.h = 0; return { ...NIX, v: `${p.w + 1}:${p.score + 10 - p.e}:0` }; } return NIX; } return { ...NIX, v: `${p.w}:${p.score}:${p.e + 1}` }; }
 }
 
@@ -113,7 +113,8 @@ class Bluff extends Runde {
 /** s: 2 Vorspiel, 0 erklären, 1 Zwischenstand. e erklärt, z zensiert, c ist die Karte. Texte laufen als Ereignisse */
 export const verboten = (c, t) => { const W = t.split(/[^\p{L}]+/u).map(norm).filter(Boolean), [w, V] = ZENSUR[c]; return [w, ...V].find((x) => { const n = norm(x); return W.some((k) => (n.length < 3 ? k === n : k.startsWith(n) || k.indexOf(n) >= 4)); }) || ''; };
 class Zensur extends Sim {
-  pts = true; get N() { return clamp(this.P.length, 2, 4); } get D() { return this.P.length > 3 ? 42 : 50; } maxT() { return 400; } done() { return this.n >= this.N; }
+  /** Jeder gegen jeden erklären alle genau einmal, bei zwei Seiten beide gleich oft */
+  pts = true; get N() { return this.mode === 'seiten' ? 4 : this.P.length; } get D() { const n = this.P.length; return this.mode === 'seiten' || n === 4 ? 42 : n > 5 ? 32 : n > 4 ? 36 : 50; } maxT() { return 400; } done() { return this.n >= this.N; }
   init() { platz(this.P); this.L = mix(ZENSUR.keys(), this.rnd); this.k = -1; this.O = mix(this.P, this.rnd).map((p) => p.i); this.n = -1; this.next(); }
   /** Der Host meldet, wer ein Bot ist: Menschen erklären und zensieren zuerst */
   bots(f) { this.BB = new Set(this.O.filter((i) => f(this.P[i].id))); this.O = [...this.O.filter((i) => !this.BB.has(i)), ...this.BB]; this.setz(); }
@@ -132,7 +133,7 @@ class Zensur extends Sim {
       else if (a === '!' && p.i === this.z) { if (this.t - this.ts > 1) this.biep(p.i); } else if (a === '=' && t && p.i !== this.z && this.darf(p)) { if (nah(t, ZENSUR[this.c][0])) this.treffer(p); else this.fx('raet', p.x, p.z, { p: p.i, w: t }); } }
     if (this.tm <= 0) { this.s = 1; this.tm = this.d = 3.6; this.fx('aus', 0, 0, { p: this.e, w: this.w }); }
   }
-  ext() { return { n: min(this.n, this.N - 1), N: this.N, s: this.s, t: r2(max(0, this.tm)), d: this.d, e: this.e, z: this.z, c: this.c, w: this.w }; } key(p) { return p.score; } show(id) { return `${this.by(id).score} Punkte`; }
+  ext() { return { n: min(this.n, this.N - 1), N: this.N, s: this.s, t: r2(max(0, this.tm)), d: this.d, e: this.e, z: this.z, c: this.c, w: this.w }; }
   botInput(id) { const p = this.by(id), b = p.b, o = { ...NIX }; if (this.t < 0 || this.s !== 0 || this.t < (this.sperr || 0)) return o; const u = this.t - this.ts;
     if (p.i === this.e) { const T = ZENSUR[this.c][2]; if (this.tp < T.length && u > 1.2 + this.tp * 6) o.v = '~' + T[this.tp++]; else if (u > 24) o.v = '>'; return o; } if (p.i === this.z || !this.darf(p)) return o;
     b.at ??= 7 + this.rnd() * 16; b.q ??= 3 + this.rnd() * 5; if (u > b.at) { b.at = u + 6; o.v = '=' + (this.rnd() < 0.55 ? ZENSUR[this.c][0] : ZENSUR[floor(this.rnd() * ZENSUR.length)][0]); } return o; }

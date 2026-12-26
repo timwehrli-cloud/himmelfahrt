@@ -1,6 +1,6 @@
 // Die neueren Minispiele. Wie in sim.js: reine Logik, läuft nur beim Host.
-import { Sim, TAU, angd } from './sim.js';
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), r2 = (v) => Math.round(v * 100) / 100, { sin, cos, abs, hypot, atan2, PI, min, max, floor } = Math;
+import { Sim, TAU, angd, ein, sek } from './sim.js';
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), r2 = (v) => Math.round(v * 100) / 100, { sin, cos, abs, hypot, atan2, PI, min, max, floor, round } = Math;
 const input = (inp, p) => inp[p.id] || p.b;
 
 // ---------- Alle gegen alle, manche auch in Teams ----------
@@ -81,30 +81,30 @@ class Turm extends Sim {
     }
   }
   ext() { return this.P.map((p) => [r2(p.top), r2(p.w), r2(p.s % TAU), r2(p.sp)]); }
-  key(p) { return p.score; } show(id) { return `${this.by(id).score} Stockwerke`; }
+  wort(v) { return ein(v, 'Stockwerk', 'Stockwerke'); }
   botInput(id) { const p = this.by(id), b = p.b; if (this.t < 0 || p.stun > 0) return { x: 0, y: 0, a: 0, hit: 0 }; if (b.n !== p.score) { b.n = p.score; b.e = (this.rnd() + this.rnd() - 1) * 0.42; b.w = this.t + 0.5 + this.rnd() * 1.1; } const d = this.sx(p) - p.top; return { x: 0, y: 0, a: 0, hit: this.t > b.w && abs(d - b.e) < 0.08 ? 1 : 0 }; }
 }
 /** Seelenangeln: warten, zucken lassen, im richtigen Moment ziehen */
 class Angeln extends Sim {
   pts = true; spawnR() { return 6.9; } maxT() { return 42; } done() { return false; }
   init() { this.P.forEach((p) => { p.f = atan2(-p.x, -p.z); this.cast(p, 0.6); }); }
-  cast(p, d = 0) { p.st = 0; p.tm = d + 1.1 + this.rnd() * 3.2; p.zu = floor(this.rnd() * 3); const r = this.rnd(); p.k = r < 0.12 ? 3 : r < 0.27 ? -2 : r < 0.5 ? 2 : 1; }
+  /** p.ti ist die Wartezeit. p.tm wäre die Teamnummer */
+  cast(p, d = 0) { p.st = 0; p.ti = d + 1.1 + this.rnd() * 3.2; p.zu = floor(this.rnd() * 3); const r = this.rnd(); p.k = r < 0.12 ? 3 : r < 0.27 ? -2 : r < 0.5 ? 2 : 1; }
   update(dt, inp) {
     for (const p of this.P) {
-      p.tm -= dt; const hit = input(inp, p).hit;
-      if (p.st === 3) { if (p.tm <= 0) this.cast(p); continue; }
-      if (hit) { if (p.st === 2) { p.score = max(0, p.score + p.k); this.fx('fang', p.x, p.z, { p: p.i, v: p.k }); p.act = 0.3; } else this.fx('leer', p.x, p.z, { p: p.i }); p.st = 3; p.tm = p.st === 2 ? 0.7 : 1; continue; }
-      if (p.tm <= 0) { if (p.st === 0 && p.zu > 0) { p.zu--; p.st = 1; p.tm = 0.28; this.fx('zupf', p.x, p.z, { p: p.i }); } else if (p.st === 1) { p.st = 0; p.tm = 0.5 + this.rnd() * 1.5; } else if (p.st === 0) { p.st = 2; p.tm = 0.62; this.fx('biss', p.x, p.z, { p: p.i }); } else { this.fx('weg', p.x, p.z, { p: p.i }); this.cast(p, 0.2); } }
+      p.ti -= dt; const hit = input(inp, p).hit;
+      if (p.st === 3) { if (p.ti <= 0) this.cast(p); continue; }
+      if (hit) { if (p.st === 2) { p.score = max(0, p.score + p.k); this.fx('fang', p.x, p.z, { p: p.i, v: p.k }); p.act = 0.3; } else this.fx('leer', p.x, p.z, { p: p.i }); p.st = 3; p.ti = p.st === 2 ? 0.7 : 1; continue; }
+      if (p.ti <= 0) { if (p.st === 0 && p.zu > 0) { p.zu--; p.st = 1; p.ti = 0.28; this.fx('zupf', p.x, p.z, { p: p.i }); } else if (p.st === 1) { p.st = 0; p.ti = 0.5 + this.rnd() * 1.5; } else if (p.st === 0) { p.st = 2; p.ti = 0.62; this.fx('biss', p.x, p.z, { p: p.i }); } else { this.fx('weg', p.x, p.z, { p: p.i }); this.cast(p, 0.2); } }
     }
   }
   ext() { return this.P.map((p) => [p.st, p.k]); }
-  key(p) { return p.score; } show(id) { return `${this.by(id).score} Punkte`; }
   botInput(id) { const p = this.by(id), b = p.b; let hit = 0; if (this.t > 0) { if (p.st !== b.s) { b.s = p.st; b.r = this.t + 0.2 + this.rnd() * 0.42; b.ig = this.rnd() < (p.st === 1 ? 0.92 : p.k < 0 ? 0.6 : 0.08); } if ((p.st === 2 || p.st === 1) && !b.ig && this.t > b.r) hit = 1; } return { x: 0, y: 0, a: 0, hit }; }
 }
 /** Blutbad: den Boden in der eigenen Farbe einsauen */
 export const MN = 26, MS = 0.68;
 class Malen extends Sim {
-  pts = true; spawnR() { return 6.5; } maxT() { return 42; } done() { return false; }
+  pts = true; gemein = true; spawnR() { return 6.5; } maxT() { return 42; } done() { return false; }
   init() { this.G = Array(MN * MN).fill(-1); this.D = new Map(); this.ft = 0; this.full = 1; this.IN = this.G.map((_, i) => hypot(...this.at(i)) < 8.6); this.tot = this.IN.filter(Boolean).length; }
   at(i) { return [(i % MN + 0.5 - MN / 2) * MS, (floor(i / MN) + 0.5 - MN / 2) * MS]; }
   paint(x, z, r, o) { const c = Math.ceil(r / MS), a = floor(x / MS + MN / 2), b = floor(z / MS + MN / 2); for (let j = b - c; j <= b + c; j++) for (let i = a - c; i <= a + c; i++) { if (i < 0 || j < 0 || i >= MN || j >= MN) continue; const k = j * MN + i, [X, Z] = this.at(k); if (this.IN[k] && hypot(X - x, Z - z) < r) this.G[k] = o; } }
@@ -113,17 +113,21 @@ class Malen extends Sim {
       const i = input(inp, p); this.move(p, i, dt, { speed: 6 }); this.round(p, 8.5); p.px ??= p.x; p.pz ??= p.z; if (p.stun <= 0) { this.paint(p.x, p.z, 0.98, p.tm); if (hypot(p.x - p.px, p.z - p.pz) > 0.42) { p.px = p.x; p.pz = p.z; this.fx('pt', p.x, p.z, { o: p.tm, r: 0.98 }); } }
       if (i.hit && p.cd <= 0 && p.stun <= 0) { p.cd = 2.1; p.act = 0.25; const x = p.x + sin(p.f) * 2.6, z = p.z + cos(p.f) * 2.6; this.paint(x, z, 2.05, p.tm); this.fx('klecks', x, z, { o: p.tm, r: 2.05, p: p.i }); for (const q of this.P) if (q.tm !== p.tm && hypot(q.x - x, q.z - z) < 1.9) { q.stun = 1.1; q.vx = q.vz = 0; this.fx('hit', q.x, q.z, { p: q.i }); } }
     }
-    this.collide(); this.ft -= dt; if (this.ft <= 0) { this.ft = 1; this.full++; const n = {}; this.G.forEach((o) => (n[o] = (n[o] || 0) + 1)); this.P.forEach((p) => (p.score = Math.round((n[p.tm] || 0) / this.tot * 100))); }
+    this.collide(); this.ft -= dt; if (this.ft <= 0) { this.ft = 1; this.full++; this.schluss(); }
   }
+  /** Fläche auszählen, am Ende noch ein letztes Mal */
+  schluss() { const n = {}; this.G.forEach((o) => (n[o] = (n[o] || 0) + 1)); this.P.forEach((p) => (p.score = Math.round((n[p.tm] || 0) / this.tot * 100))); }
   ext() { return this.ft > 0.93 ? this.G.map((o) => (o < 0 ? '.' : String.fromCharCode(65 + o))).join('') : 0; }
-  key(p) { return p.score; } show(id) { return `${this.by(id).score} % der Fläche`; }
+  wort(v) { return `${v} % der Fläche`; }
   think(p, b) { if (!b.w || hypot(b.w[0] - p.x, b.w[1] - p.z) < 1 || this.rnd() < 0.03) { let m = -99; for (let k = 0; k < 14; k++) { const i = floor(this.rnd() * this.G.length); if (!this.IN[i]) continue; const [x, z] = this.at(i), s = (this.G[i] === p.tm ? -6 : this.G[i] < 0 ? 1 : 2) - hypot(x - p.x, z - p.z) * 0.35; if (s > m) { m = s; b.w = [x, z]; } } } return { x: b.w[0], z: b.w[1], hit: this.rnd() < 0.3 }; }
 }
 /** Sargrennen: drei Runden um den Friedhof */
 export const TR = { ix: 5, iz: 2.3, ox: 10.2, oz: 7, laps: 4, pud: [[7.6, 0.4, 1], [-1.2, 4.7, 1.05], [-7.4, -1.6, 1], [2.6, -4.6, 1.05]] };
 class Rennen extends Sim {
+  lauf = true;
   maxT() { return 70; }
-  init() { this.pl = 0; this.P.forEach((p, i) => { p.x = -0.6 - floor(i / 4) * 1.5; p.z = 3 + (i % 4) * 1.05; p.f = PI / 2; p.ang = this.an(p); p.pr = 0; p.boo = 0; }); }
+  /** Startplätze werden ausgelost. Gezählt wird ab der gemeinsamen Startlinie, darum starten die hinteren Reihen mit einem kleinen Minus */
+  init() { const L = this.P.map(() => this.rnd()), R = L.map((_, i) => i).sort((a, b) => L[a] - L[b]); this.P.forEach((p, k) => { const i = R[k]; p.x = -0.6 - floor(i / 4) * 1.5; p.z = 3 + (i % 4) * 1.05; p.f = PI / 2; p.ang = this.an(p); p.pr = -angd(PI / 2, p.ang); p.boo = 0; }); }
   an(p) { return atan2(p.z / 4.65, p.x / 7.6); }
   done() { const f = this.P.filter((p) => p.fin).length; return f >= this.P.length - 1 || (this.P.length > 5 && f >= Math.ceil(this.P.length * 0.6)); }
   update(dt, inp) {
@@ -134,24 +138,27 @@ class Rennen extends Sim {
       const e = hypot(p.x / TR.ox, p.z / TR.oz); if (e > 1) { const nx = p.x / TR.ox ** 2, nz = p.z / TR.oz ** 2, l = hypot(nx, nz); p.x /= e; p.z /= e; const d = (p.vx * nx + p.vz * nz) / l; if (d > 0) { p.vx -= nx / l * d * 1.4; p.vz -= nz / l * d * 1.4; } }
       const k = hypot(p.x / TR.ix, p.z / TR.iz); if (k < 1) { const nx = p.x / TR.ix ** 2, nz = p.z / TR.iz ** 2, l = hypot(nx, nz) || 1; p.x /= k || 1; p.z /= k || 1; const d = (p.vx * nx + p.vz * nz) / l; if (d < 0) { p.vx -= nx / l * d * 1.4; p.vz -= nz / l * d * 1.4; } }
       if (p.stun <= 0 && !p.fin && (p.im = max(0, (p.im || 0) - dt)) <= 0) for (const [x, z, r] of TR.pud) if (hypot(x - p.x, z - p.z) < r) { p.stun = 0.8; p.im = 2; this.fx('glut', p.x, p.z, { p: p.i }); }
-      const a = this.an(p); if (!p.fin) { p.pr -= angd(p.ang, a); p.score = clamp(floor(p.pr / TAU) + 1, 1, TR.laps); if (p.pr > TR.laps * TAU) { p.fin = ++this.pl; this.fx('goal', p.x, p.z, { p: p.i }); } } p.ang = a;
+      const a = this.an(p); if (!p.fin) { p.pr -= angd(p.ang, a); p.score = clamp(floor(p.pr / TAU) + 1, 1, TR.laps); if (p.pr > TR.laps * TAU) { p.fin = this.t; this.fx('goal', p.x, p.z, { p: p.i }); } } p.ang = a;
     }
     this.collide(0.62);
   }
   ext() { return this.P.map((p) => (p.fin ? 9 : p.boo > 0 ? 1 : 0)); }
-  key(p) { return p.fin ? 1000 - p.fin : p.pr; } show(id) { const p = this.by(id); return p.fin ? 'im Ziel' : `Runde ${p.score} von ${TR.laps}`; }
+  key(p) { return p.fin ? 9000 - Math.round(p.fin * 10) : this.weg(p); } show(id) { const p = this.by(id); return p.fin ? `im Ziel nach ${sek(p.fin)}` : `${this.weg(p)} % der Strecke`; }
+  weg(p) { return clamp(floor(p.pr / TAU / TR.laps * 100), 0, 99); }
   think(p, b) { b.t = 0.08; b.o ??= (this.rnd() - 0.5) * 0.24; const a = this.an(p) - 0.42; let k = 1 + b.o, x = cos(a) * 7.6 * k, z = sin(a) * 4.65 * k; for (const [u, v, r] of TR.pud) if (hypot(u - x, v - z) < r + 0.7 && b.o < 5) { k = hypot(u / 7.6, v / 4.65) > 1 ? 0.8 : 1.23; x = cos(a) * 7.6 * k; z = sin(a) * 4.65 * k; } return { x, z, hit: this.rnd() < 0.05 }; }
 }
 /** Flatterstunde: mit Stummelflügeln durch die Säulen der Hölle */
 export const FL = { gap: 3.5, w: 1.1 };
 class Flattern extends Sim {
-  maxT() { return 70; }
+  maxT() { return 70; } key(p) { return p.alive ? 1e6 : p.score; } show(id) { const p = this.by(id); return p.alive ? 'überlebt' : ein(p.score, 'Säule', 'Säulen'); }
+  /** Wer weiter hinten fliegt, muss die letzte Säule auch noch schaffen, bevor der Sieg feststeht */
+  done() { const L = this.live; return !L.length || (super.done() && Math.max(...L.map((p) => p.score)) > Math.max(-1, ...this.P.filter((p) => !p.alive).map((p) => p.score))); }
   init() { this.S = []; this.nx = 1.6; this.n = 0; const n = this.P.length; this.P.forEach((p, i) => { p.x = -6.2 + (n > 1 ? i / (n - 1) : 0) * min(7, n * 0.95); p.z = (i % 3 - 1) * 0.6; p.y = 5 + (i % 2) * 0.7; p.f = PI / 2; p.air = true; }); }
   v() { return 4.3 + this.t * 0.055; }
   update(dt, inp) {
     this.nx -= dt; if (this.nx <= 0) { this.nx = max(1.15, 2.05 - this.t * 0.014); this.S.push({ i: this.n++, x: 13.5, g: 2.6 + this.rnd() * 5, m: this.t > 18 && this.rnd() < 0.4 ? 1 : 0, k: this.rnd() * TAU }); }
     for (const s of this.S) { s.x -= this.v() * dt; if (s.m) s.y = s.g + sin(this.t * 2 + s.k) * 1.1; else s.y = s.g; } this.S = this.S.filter((s) => s.x > -14); const G = max(2.5, FL.gap - this.t * 0.012);
-    for (const p of this.live) { if (input(inp, p).hit && p.cd <= 0) { p.vy = 6.6; p.cd = 0.1; p.act = 0.18; this.fx('flap', p.x, p.z, { p: p.i, y: r2(p.y) }); } p.vy = max(-11, p.vy - 19 * dt); p.y += p.vy * dt; if (p.y > 10.4) { p.y = 10.4; p.vy = min(0, p.vy); } if (p.y < 0.1) this.kill(p, 'burn'); else for (const s of this.S) if (abs(s.x - p.x) < FL.w / 2 + 0.36 && abs(p.y + 0.75 - s.y) > G / 2 - 0.42) this.kill(p, 'saw'); }
+    for (const p of this.live) { if (input(inp, p).hit && p.cd <= 0) { p.vy = 6.6; p.cd = 0.1; p.act = 0.18; this.fx('flap', p.x, p.z, { p: p.i, y: r2(p.y) }); } p.vy = max(-11, p.vy - 19 * dt); p.y += p.vy * dt; if (p.y > 10.4) { p.y = 10.4; p.vy = min(0, p.vy); } if (p.y < 0.1) this.kill(p, 'burn'); else for (const s of this.S) if (abs(s.x - p.x) < FL.w / 2 + 0.36 && abs(p.y + 0.75 - s.y) > G / 2 - 0.42) this.kill(p, 'saw'); else if (s.x < p.x - FL.w / 2 - 0.36 && s.i >= p.score) p.score = s.i + 1; }
   }
   ext() { return [this.S.map((s) => [s.i, r2(s.x), r2(s.y)]), r2(max(2.5, FL.gap - this.t * 0.012))]; }
   botInput(id) { const p = this.by(id), b = p.b; if (this.t < 0 || !p.alive) return { x: 0, y: 0, a: 0, hit: 0 }; const s = this.S.filter((s) => s.x > p.x - 1).sort((a, c) => a.x - c.x)[0]; if (b.si !== s?.i) { b.si = s?.i; b.e = (this.rnd() - 0.5) * (0.7 + this.t * 0.03); } const y = (s ? s.y : 5) - 1.05 + (b.e || 0); return { x: 0, y: 0, a: 0, hit: p.y < y && p.vy < 1 ? 1 : 0 }; }
@@ -202,9 +209,9 @@ class Kick extends Sim {
     }
     if (ax > X + 0.45 && this.pa <= 0) { const s = b.x > 0 ? 0 : 1; this.sc[s]++; this.P.forEach((p) => (p.score = this.sc[p.sd])); this.pa = 1.9; this.fx('tor', b.x, b.z, { s, sc: [...this.sc] }); }
   }
-  tkey(t) { return this.sc[this.T.indexOf(t) % 2]; } key(p) { return this.sc[p.sd]; }
+  gemein = true; key(p) { return this.sc[p.sd]; }
   snap() { const o = super.snap(); o.l = max(0, Math.ceil(70 - this.t)); return o; }
-  ext() { const b = this.b; return [r2(b.x), r2(b.y), r2(b.z), ...this.sc, this.pa > 0 ? 1 : 0]; } show(id) { return `${this.sc[this.by(id).sd]} Tore`; }
+  ext() { const b = this.b; return [r2(b.x), r2(b.y), r2(b.z), ...this.sc, this.pa > 0 ? 1 : 0]; } show(id) { return ein(this.sc[this.by(id).sd], 'Tor', 'Tore'); }
   think(p, B) {
     const b = this.b, s = p.sd ? -1 : 1, m = this.P.filter((q) => q.sd === p.sd), me = m.slice().sort((x, y) => hypot(x.x - b.x, x.z - b.z) - hypot(y.x - b.x, y.z - b.z)).indexOf(p), d = hypot(b.x - p.x, b.z - p.z); B.h ??= this.rnd();
     if (me === 0 || (me === 1 && m.length > 3)) {
@@ -226,8 +233,8 @@ class Seil extends Sim {
     this.vel *= 1 - 1.5 * dt; if (abs(this.pos) < 1) this.pos = clamp(this.pos + this.vel * dt, -1, 1); for (const p of this.P) { p.x = p.ox + this.pos * 2.6; if (this.pos >= 1 && !p.sd || this.pos <= -1 && p.sd) { p.vy = (p.vy || 0) - 20 * dt; p.x += (p.sd ? -1 : 1) * min(3.2, (p.fl = (p.fl || 0) + dt * 6)); p.y += p.vy * dt; } }
     if (abs(this.pos) >= 1 && !this.z) { this.z = 1; this.fx('riss', 0, 0, { s: this.pos > 0 ? 1 : 0 }); }
   }
-  tkey(t) { return this.T.indexOf(t) % 2 ? this.pos : -this.pos; } key(p) { return p.sd ? this.pos : -this.pos; }
-  ext() { return [r2(this.pos), r2(this.ph), r2(this.per())]; } show(id) { return `${this.by(id).score} Treffer im Takt`; }
+  gemein = true; key(p) { return round((p.sd ? this.pos : -this.pos) * 100); }
+  ext() { return [r2(this.pos), r2(this.ph), r2(this.per())]; } show(id) { const k = this.key(this.by(id)); return k >= 100 ? 'Gegner versenkt' : k <= -100 ? 'in der Lava' : k > 0 ? `${k} % Vorsprung` : k < 0 ? `${-k} % Rückstand` : 'unentschieden'; }
   botInput(id) { const p = this.by(id), b = p.b; if (this.t < 0) return { x: 0, y: 0, a: 0, hit: 0 }; if (b.n !== this.bt) { b.n = this.bt; b.e = 0.9 + (this.rnd() + this.rnd() - 1) * 0.24 + 0.1; b.d = 0; } const q = this.ph < 0.4 ? this.ph + 1 : this.ph; if (!b.d && q >= b.e) { b.d = 1; return { x: 0, y: 0, a: 0, hit: 1 }; } return { x: 0, y: 0, a: 0, hit: 0 }; }
 }
 
@@ -271,7 +278,7 @@ class Seuche extends Boss {
   init() { const b = this.B0; b.x = b.z = 0; b.hold = 1; this.g = 1.2; }
   touch(p, q) { if (this.g > 0 || !p.hold === !q.hold) return; const v = p.hold ? q : p; v.hold = 1; v.stun = 0.5; v.im = 0.5; this.B0.score++; v.out = this.t; this.fx('ansteck', v.x, v.z, { p: v.i }); }
   update(dt, inp) { this.g -= dt; const n = this.P.length; for (const p of this.P) { this.move(p, input(inp, p), dt, { speed: p.boss ? 5.5 : p.hold ? 4.1 : 6.1, dash: p.hold ? 9.5 : 14 }); this.round(p, 8.5); for (const [x, z, r] of PIL) { const dx = p.x - x, dz = p.z - z, d = hypot(dx, dz), m = r + 0.5; if (d < m) { p.x = x + dx / (d || 1) * m; p.z = z + dz / (d || 1) * m; } } } this.collide(0.5); }
-  ranking() { const h = this.healthy.map((p) => p.id), i = this.crew.filter((p) => p.hold).map((p) => p.id), b = [this.B0.id]; return this.bossWon() ? [b, i] : i.length ? [h, i, b] : [h, b]; }
+  rang() { const h = this.healthy.map((p) => p.id), i = this.crew.filter((p) => p.hold).map((p) => p.id), b = [this.B0.id]; return this.bossWon() ? [b, i] : i.length ? [h, i, b] : [h, b]; }
   show(id) { const p = this.by(id); return p.boss ? `${p.score} angesteckt` : p.hold ? 'angesteckt' : 'gesund'; }
   think(p, b) { if (p.hold) { let q = null, m = 99; for (const o of this.healthy) { const d = hypot(o.x - p.x, o.z - p.z); if (d < m) { m = d; q = o; } } return q ? { x: q.x + q.vx * 0.25, z: q.z + q.vz * 0.25, hit: m < 3 && this.rnd() < 0.3 } : {}; } let fx = -p.x * 0.09, fz = -p.z * 0.09, m = 99; for (const o of this.P) if (o.hold) { const dx = p.x - o.x, dz = p.z - o.z, d = hypot(dx, dz) + 0.01; m = min(m, d); if (d < 6) { fx += dx / d * (6 - d) / 3 + dz / d * 0.5; fz += dz / d * (6 - d) / 3 - dx / d * 0.5; } } return { x: p.x + fx * 4, z: p.z + fz * 4, hit: m < 2 && this.rnd() < 0.35 }; }
 }
@@ -286,7 +293,7 @@ class Laby extends Boss {
     const B = this.B0, I = input(inp, B); this.move(B, { ...I, hit: 0 }, dt, { speed: this.t < 1.2 ? 0.01 : 4.9 + min(0.8, this.t * 0.02) }); this.walls(B, 0.52); if (I.hit && B.cd <= 0) { B.cd = 6; B.act = 0.5; this.fx('bruell', B.x, B.z, { p: B.i }); for (const p of this.crew) if (p.alive && hypot(p.x - B.x, p.z - B.z) < 4.2) { p.stun = 0.85; p.vx = p.vz = 0; } }
     for (const p of this.crew) if (p.alive) { this.move(p, input(inp, p), dt, { speed: 5.2, dash: 10.5 }); p.cd = max(p.cd, p.act > 0.18 ? 2.2 : 0); this.walls(p); const n = this.S.length; this.S = this.S.filter(([, a, b]) => hypot(mid(a) - p.x, mid(b) - p.z) > 0.75); if (this.S.length < n) { p.score += n - this.S.length; this.fx('seele', p.x, p.z, { p: p.i, v: 1 }); } if (hypot(p.x - B.x, p.z - B.z) < 1.05) { this.kill(p, 'shot'); B.score++; } }
   }
-  ext() { return this.S; } show(id) { const p = this.by(id); return p.boss ? `${p.score} erwischt` : `${p.score} Seelen`; }
+  ext() { return this.S; } show(id) { const p = this.by(id); return p.boss ? `${p.score} erwischt` : `Team: ${this.n0 - this.S.length} von ${this.n0} Seelen`; }
   bfs(p, ok, avoid) { const s = [cel(p.x), cel(p.z)], q = [[...s, null]], seen = new Set([s.join()]); while (q.length) { const [a, b, f] = q.shift(); if (ok(a, b)) return f || [a, b]; for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]].sort(() => this.rnd() - 0.5)) { const k = [a + x, b + y]; if (wall(...k) || seen.has(k.join()) || (avoid && avoid(...k))) continue; seen.add(k.join()); q.push([...k, f || k]); } } return null; }
   think(p, b) { b.t = 0.1; const B = this.B0; let g; if (p.boss) { const [q, d] = this.near(p); if (!q) return {}; g = this.bfs(p, (a, c) => a === cel(q.x) && c === cel(q.z)); if (d < 1.6) return { x: q.x, z: q.z }; return g ? { x: mid(g[0]), z: mid(g[1]), hit: d < 4 && this.rnd() < 0.1 } : { x: q.x, z: q.z }; } const d = hypot(p.x - B.x, p.z - B.z), av = (a, c) => hypot(mid(a) - B.x, mid(c) - B.z) < 2.6; if (d < 3.4) { let m = -1; for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = cel(p.x) + x, c = cel(p.z) + y; if (wall(a, c)) continue; const e = hypot(mid(a) - B.x, mid(c) - B.z) + this.rnd(); if (e > m) { m = e; g = [a, c]; } } return g ? { x: mid(g[0]), z: mid(g[1]), hit: d < 2 && this.rnd() < 0.5 } : {}; } const S = new Set(this.S.map(([, a, c]) => a + ',' + c)); g = this.bfs(p, (a, c) => S.has(a + ',' + c), av) || this.bfs(p, (a, c) => S.has(a + ',' + c)); return g ? { x: mid(g[0]), z: mid(g[1]) } : {}; }
 }
@@ -303,7 +310,7 @@ class Drache extends Boss {
     const L = this.P; this.P = this.crew; this.collide(0.5); this.P = L;
   }
   ext() { return [r2(this.a), this.on, r2(this.heat), this.hp, this.mx, this.W, this.crew.map((p) => p.hp), this.lock > 0 ? 1 : 0]; }
-  show(id) { const p = this.by(id); return p.boss ? `${p.score} Treffer` : `${p.score} Flaschen geworfen`; }
+  show(id) { const p = this.by(id); return p.boss ? ein(p.score, 'Treffer', 'Treffer') : this.hp <= 0 ? 'Boss besiegt' : `Team: Boss noch bei ${this.hp} von ${this.mx}`; }
   botInput(id, dt) { const p = this.by(id); if (!p.boss) return super.botInput(id, dt); const b = p.b; if (this.t < 0) return { x: 0, y: 0, a: 0, hit: 0 }; b.q = b.q && b.q.alive && this.rnd() > dt * 0.6 ? b.q : this.crew.filter((q) => q.alive).sort((x, y) => (y.hold - x.hold) || this.rnd() - 0.5)[0]; if (!b.q) return { x: 0, y: 0, a: 0, hit: 0 }; const d = angd(this.a, -atan2(b.q.x + b.q.vx * 0.2, b.q.z + 7.4)); if (this.heat > 0.93) b.c = 1; if (this.heat < 0.35) b.c = 0; return { x: abs(d) < 0.05 ? 0 : d > 0 ? -0.85 : 0.85, y: 0, a: abs(d) < 0.3 && !b.c ? 1 : 0, hit: 0 }; }
   think(p, b) { const B = this.B0, dir = -this.a, dx = p.x - B.x, dz = p.z - B.z - 1.2, e = angd(dir, atan2(dx, dz)); let x, z; if (p.hold) return { x: p.x, z: p.z, hit: this.rnd() < 0.5 }; let m = 99; for (const w of this.W) { const d = hypot(w[1] - p.x, w[2] - p.z) + (abs(angd(dir, atan2(w[1], w[2] + 7.4))) < 0.3 && this.on ? 4 : 0); if (d < m) { m = d; x = w[1]; z = w[2]; } } if (abs(e) < 0.42 && this.on && this.rnd() < 0.85) return { x: p.x + (e >= 0 ? 4 : -4) * (abs(p.x) > 8 ? -1 : 1), z: p.z + 0.5, hit: this.rnd() < 0.2 }; return x === undefined ? { x: p.x + (e > 0 ? 2 : -2), z: 4 } : { x, z }; }
 }
