@@ -10,10 +10,18 @@ Das Partyspiel mit Sterbegarantie. Ein 3D-Brettspiel im Browser für 2 bis 16 Pe
 2. Die anderen scannen den QR-Code oder geben den Raumcode ein.
 3. Spielart wählen:
    - **Jeder am eigenen Gerät:** Alle sehen das ganze Spiel.
-   - **Bühne mit Handys:** Ein grosser Bildschirm zeigt das Spiel, die Handys sind die Controller.
+   - **Fernseher und Handys:** Ein grosser Bildschirm zeigt das Spiel, die Handys sind die Controller.
 4. Figur bearbeiten, fehlende Mitspieler mit Bots auffüllen, **Sterben gehen**.
 
 Das Gerät, das den Raum eröffnet hat, rechnet das Spiel. Der Tab muss offen bleiben, am besten auf einem Laptop. Auf dem Computer darf ihn ein anderes Fenster verdecken, auf dem Handy muss er sichtbar bleiben.
+
+### Am Fernseher spielen
+
+Der Fernseher zeigt alles gross genug, um es vom Sofa aus zu lesen. Die Schrift wächst mit dem Bildschirm mit. Tastatur und Maus braucht es nur, um den Raum zu eröffnen.
+
+Wer sich als Erstes mit dem Handy verbindet, hat die **Leitung**. Diese Person stellt am Handy die Partie ein, füllt mit Bots auf, startet, überspringt Wartezeiten, regelt den Ton am Fernseher und kehrt am Schluss in die Lobby zurück. Die Leitung lässt sich an ein anderes Handy weitergeben.
+
+Alle Handys zeigen ständig den eigenen Stand mit Leben, Münzen, Sternen und Platz.
 
 ## Regeln
 
@@ -28,7 +36,11 @@ Das Gerät, das den Raum eröffnet hat, rechnet das Spiel. Der Tab muss offen bl
 
 ### Länge und Karte
 
-In der Lobby wählst du die Länge: Schnellschuss (8 Runden), Halbe (16), Standard (32), Gutdiese (48) oder Goon-Sesh (64). Die geschätzte Dauer steht daneben. Schliesst die Person, die das Spiel eröffnet hat, ihren Tab, ist die Partie vorbei.
+In der Lobby wählst du die Länge: Schnellschuss (8 Runden), Halbe (16), Standard (32), Gutdiese (48) oder Goon-Sesh (64). Die geschätzte Dauer steht daneben.
+
+Mit **Tempo** stellst du ein, wie lange Aktionen auf dem Brett stehen bleiben: Gemütlich, Normal oder Flott. Der nächste Zug beginnt erst, wenn der Spruch des Todes gelesen sein kann. Ein Verlauf am Rand zeigt, wer zuletzt was getan hat.
+
+Schliesst die Person, die das Spiel eröffnet hat, ihren Tab, ist die Partie vorbei.
 
 | Karte | Besonderheit |
 |---|---|
@@ -71,11 +83,19 @@ Bei «Verbotene Worte» erklärt eine Person laut ein Wort, im selben Raum oder 
 - **Zwei Seiten:** Himmel gegen Hölle, zum Beispiel beim Schädelkick oder Seilziehen
 - **Einer gegen alle:** ab 3 Personen. Eine Person ist der Boss mit eigener Aufgabe, etwa als Teufelsfaust, Kegelkugel, Minotaurus oder Drache. Boss wird zuerst, wer es am seltensten war.
 
-In 4er-Teams bleiben die Teams zusammen. Ist jemand der Boss, schaut das eigene Team zu. Bei Gleichstand teilen sich alle den Schnitt der Belohnungen.
+In 4er-Teams bleiben die Teams zusammen. Ist jemand der Boss, schaut das eigene Team zu.
+
+#### Wer gewinnt
+
+Es zählt immer die Zahl, die im Spiel neben dem Namen steht: Punkte, Meter, Sekunden oder Leben. Wer die bessere Zahl hat, steht weiter vorne. Gleiche Zahl heisst gleicher Platz, und alle auf diesem Platz bekommen den Schnitt der Belohnungen.
+
+In Teams zählt die Summe. Sind die Teams ungleich gross, zählt der Schnitt pro Person. Sobald die Zeit um ist, ändert sich am Ergebnis nichts mehr.
 
 ### Wetten für Ausgeschiedene
 
-Wer im Minispiel tot ist, setzt 1, 3 oder 5 Münzen auf jemanden, der noch lebt. Die Quote ist so hoch wie die Zahl der Überlebenden, höchstens vierfach: Wer früh stirbt, kann mehr gewinnen. Pro Minispiel gilt eine Wette.
+Das Wettbüro öffnet nur in Spielen, in denen man tot bleibt. Steht die Figur wieder auf, bleibt die Steuerung auf dem Handy.
+
+Wer im Minispiel tot ist, setzt 1, 3 oder 5 Münzen auf jemanden, der noch lebt. Die Quote ist so hoch wie die Zahl der Überlebenden, höchstens vierfach: Wer früh stirbt, kann mehr gewinnen. Pro Minispiel gilt eine Wette. Nach dem Spiel steht unter der Rangliste, wer mit seiner Wette wie viel gewonnen oder verloren hat.
 
 ### Bauland
 
@@ -175,6 +195,6 @@ npm run build && npm run bilder && npm run build
 
 Neue Figuren und Items ohne vorgerechnetes Bild funktionieren trotzdem, das Gerät rechnet das Bild dann selbst. `npm run bilder` braucht Playwright.
 
-`node test/robust.cjs` prüft, ob ein Gerät nach einem Absturz zurückfindet.
+`node test/robust.cjs` prüft, ob ein Gerät nach einem Absturz zurückfindet. `node test/fern.cjs` prüft den Fernsehmodus: Leitung, Lesbarkeit, Steuerung und Wetten. `node test/tempo.cjs` prüft, ob Aktionen auf dem Brett lange genug stehen bleiben.
 
 Technik: [three.js](https://threejs.org) für 3D, [PeerJS](https://peerjs.com) für die Verbindung zwischen den Geräten. Es gibt keinen eigenen Server und keine gespeicherten Daten. Flaggen aus [flag-icons](https://github.com/lipis/flag-icons) (MIT-Lizenz), Länderumrisse aus [Natural Earth](https://www.naturalearthdata.com) (gemeinfrei).

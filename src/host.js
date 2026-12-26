@@ -16,7 +16,7 @@ export class Host {
   constructor(io) {
     this.io = io; this.asks = new Map(); this.askN = 0; this.inputs = {}; this.sim = null; this.run = 0; this.last = []; this.lastMode = null; this.bossN = {}; this.ps = {}; this.ex = {};
     // people = echte Personen und Bots, players = Einheiten auf dem Spielfeld (eine Person oder ein Team)
-    this.G = { phase: 'lobby', mode: 'online', opts: { rounds: 32, blood: 2, bonus: true, teams: false, map: 'treppe' }, people: [], players: [], round: 0, order: [], turn: null, actor: null, star: -1, traps: [], loot: [], drops: [], graves: [], own: {}, final: false };
+    this.G = { phase: 'lobby', mode: 'online', opts: { rounds: 32, blood: 2, bonus: true, teams: false, map: 'treppe', tempo: 'normal' }, people: [], players: [], round: 0, order: [], turn: null, actor: null, star: -1, traps: [], loot: [], drops: [], graves: [], own: {}, final: false };
   }
   // ---------- Lobby ----------
   P(id) { return this.G.players.find((p) => p.id === id); }
@@ -466,11 +466,11 @@ export class Host {
     const done = new Promise((ok) => { a.done = ok; });
     const msg = { t: 'ask', id, who, kind, title, opts, ttl, s: this.G }, t0 = Date.now(); this.cur = msg;
     this.io.cast(msg); this.io.play(msg);
-    per.forEach((p, i) => { if (p.bot) this.io.wait(900).then(() => this.answer(p.id, id, this.botAnswer(ps[i], a))); });
+    /* Bots lassen sich Zeit, damit die anderen mitlesen können, worum es geht */ const lang = ['main', 'branch', 'ready'].includes(kind) ? 900 : Math.min(3600, 1300 + (title + opts.map((o) => o.label).join('')).length * 24); per.forEach((p, i) => { if (p.bot) this.io.wait(lang).then(() => this.answer(p.id, id, this.botAnswer(ps[i], a))); });
     this.io.wait(ttl * 1000, true).then(() => { if (this.asks.has(id)) per.forEach((p, i) => { if (!(p.id in a.got)) this.answer(p.id, id, this.botAnswer(ps[i], a, true)); }); });
     await done; this.asks.delete(id); this.cur = null; if (ps.length === 1 && ps[0].members && !per[0].npc) this.z(ps[0], 'zeit', Math.round((Date.now() - t0) / 1000));
     if (r !== this.run) throw STOP;
-    const end = { t: 'askEnd', id }; this.io.cast(end); this.io.play(end);
+    const zeig = who.length === 1 && !['main', 'branch', 'ready'].includes(kind), v = zeig && opts.find((o) => o.id === a.got[who[0]])?.label, end = { t: 'askEnd', id, ...(v ? { v, p: who[0] } : {}) }; this.io.cast(end); this.io.play(end); if (v) await this.io.wait(700);
     return a.got[who[0]];
   }
   answer(pid, id, v) {
