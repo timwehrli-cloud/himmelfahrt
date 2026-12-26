@@ -177,7 +177,10 @@ function grafikWeg() { ui?.toast('Die Grafik ist abgestürzt. Ich hole sie zurü
 const takt = { iv: [], n: 1, z: 0, alt: 0 };
 function dran(t) { const d = t - takt.alt; takt.alt = t; if (d > 1 && d < 60) { takt.iv.push(d); if (takt.iv.length >= 40) { takt.iv.sort((a, b) => a - b); takt.n = Math.max(1, Math.floor(17.2 / takt.iv[4])); takt.iv = []; } } return ++takt.z % (takt.n * (eng.s.halb ? 2 : 1)) === 0; }
 let last = 0;
-export function frame(now, force) { const dt = Math.min(0.1, (now - last) / 1000 || 0.016); last = now; U.time.value += dt; musicTick(); sendInput(now); if (role === 'host') host.tick(dt); if (isCtl() && G.phase !== 'lobby' && !board.map?.on) return; if (scene === 'arena') { arena.update(dt); } else { board.update(dt); if (board.keepCheer && board.tok[board.keepCheer]) board.tok[board.keepCheer].a.mode = 'cheer'; } if (!window.__norender || force) { eng.ruhig = scene === 'board' && !inMini; eng.render(scene === 'arena' ? arena.scene : board.scene, dt); eng.adapt(eng.s.halb ? dt / 2 : dt); } }
+/** Ist das Fenster verdeckt oder im Hintergrund, zeichnet der Browser höchstens einmal pro Sekunde. Beim Gastgeber stünde damit das Spiel für alle still.
+    Darum gibt dann ein Worker den Takt weiter, ohne zu zeichnen */
+function herzschlag() { try { const w = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),33)'], { type: 'text/javascript' }))); w.onmessage = () => { const n = performance.now(); if (role === 'host' && n - takt.alt > 200) frame(n, false, true); }; } catch { /* dann eben nur im Vordergrund */ } }
+export function frame(now, force, blind) { const dt = Math.max(0, Math.min(0.1, (now - last) / 1000 || 0.016)); last = now; U.time.value += dt; musicTick(); sendInput(now); if (role === 'host') host.tick(dt); if (isCtl() && G.phase !== 'lobby' && !board.map?.on) return; if (scene === 'arena') { arena.update(dt); } else { board.update(dt); if (board.keepCheer && board.tok[board.keepCheer]) board.tok[board.keepCheer].a.mode = 'cheer'; } if (!blind && (!window.__norender || force)) { eng.ruhig = scene === 'board' && !inMini; eng.render(scene === 'arena' ? arena.scene : board.scene, dt); eng.adapt(eng.s.halb ? dt / 2 : dt); } }
 const KLEIN = holeKlein();
 async function boot() {
   await Promise.all([document.fonts.load('900 40px "Grenze Gotisch Variable"'), document.fonts.load('500 20px "Alegreya Sans"'), document.fonts.load('800 20px "Alegreya Sans"')]).catch(() => {});
@@ -187,6 +190,6 @@ async function boot() {
   const c = location.hash.slice(1).toUpperCase(); const R = zurueck(c); ui.title({ name: store.get('hf-name') || '', rang: buecher.liste().length, code: R ? R.c : /^[A-Z]{4}$/.test(c) ? c : '', hin: R && !R.auto ? `Du warst eben noch in Raum ${R.c}. Mit «Beitreten» spielst du dort weiter.` : eng.langsam ? LANGSAM : '' });
   if (new URLSearchParams(location.search).has('test')) Object.assign(window, { hf: { ZENSUR, zeichenBild, look: cleanLook, takt, dran, MINIS, felder: NODES, presets: PRESETS, stirb, ARTEN, besitz: NODES.filter((n) => n.type === 'besitz').map((n) => n.i), eng, ui, board, arena, cb, inp, keys, frame, get host() { return host; }, get net() { return net; }, get G() { return G; }, get scene() { return scene; }, THREE } });
   if (!window.__norender) await eng.warm(board.scene);
-  const loop = (t) => { requestAnimationFrame(loop); if (dran(t)) { frame(t); ui.fire.tick(t); } }; requestAnimationFrame(loop); if (R?.auto) wieder(R); const l = document.getElementById('load'); l.classList.add('off'); setTimeout(() => l.remove(), 700); document.body.dataset.ready = 1;
+  const loop = (t) => { requestAnimationFrame(loop); if (dran(t)) { frame(t); ui.fire.tick(t); } }; requestAnimationFrame(loop); herzschlag(); if (R?.auto) wieder(R); const l = document.getElementById('load'); l.classList.add('off'); setTimeout(() => l.remove(), 700); document.body.dataset.ready = 1;
 }
 boot();

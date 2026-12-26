@@ -13,7 +13,7 @@ Das Partyspiel mit Sterbegarantie. Ein 3D-Brettspiel im Browser für 2 bis 16 Pe
    - **Bühne mit Handys:** Ein grosser Bildschirm zeigt das Spiel, die Handys sind die Controller.
 4. Figur bearbeiten, fehlende Mitspieler mit Bots auffüllen, **Sterben gehen**.
 
-Das Gerät, das den Raum eröffnet hat, rechnet das Spiel. Der Tab muss offen und sichtbar bleiben, am besten auf einem Laptop.
+Das Gerät, das den Raum eröffnet hat, rechnet das Spiel. Der Tab muss offen bleiben, am besten auf einem Laptop. Auf dem Computer darf ihn ein anderes Fenster verdecken, auf dem Handy muss er sichtbar bleiben.
 
 ## Regeln
 
