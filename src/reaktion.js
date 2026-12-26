@@ -1,5 +1,5 @@
 // Reaktionen vom Handy auf den Fernseher: Wurfgeschosse klatschen an die Scheibe, Gefühle steigen auf, Zwischenrufe kommen als Sprechblase
-import { el, esc } from './ui.js'; import { snd } from './audio.js';
+import { el, esc } from './ui.js'; import { snd } from './audio.js'; import { WURF, wurfPause } from './data.js';
 const O = `stroke="#2a1216" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`, S = (b) => `<svg viewBox="0 0 64 64" aria-hidden="true">${b}</svg>`;
 // Kürzel: Name, Art (wurf, auf, ruf), Bild, Klang
 export const REAK = {
@@ -17,10 +17,13 @@ export const REAK = {
   tod: ['Ruhe in Frieden', 'auf', S(`<path d="M12 57V27c0-12 9-20 20-20s20 8 20 20v30z" fill="#b8b2c0" ${O}/><path d="M32 18v20M24 25h16" stroke="#5a5462" stroke-width="5" stroke-linecap="round"/><path d="M6 57h52" ${O}/><path d="M14 57c0-6 3-8 3-8M47 57c0-7 4-9 4-9M42 57c1-5-1-7-1-7" fill="none" stroke="#4f9a34" stroke-width="4" stroke-linecap="round"/>`), 'gong'],
   buh: ['Buuuh!', 'ruf', '', 'lose'], knapp: ['War das knapp!', 'ruf', '', 'ding'], schieb: ['Schiebung!', 'ruf', '', 'hupe'], glueck: ['Nur Glück!', 'ruf', '', 'plop'], zugabe: ['Zugabe!', 'ruf', '', 'clap'], mama: ['Mama, schau weg!', 'ruf', '', 'heul'], wart: ['Ich warte …', 'ruf', '', 'gurr'], rache: ['Das gibt Rache!', 'ruf', '', 'evil'],
 };
+/** Wann darf ich wieder werfen? Gilt für alle Wurfgeschosse zusammen und überlebt einen Szenenwechsel */
+const kalt = { von: 0, bis: 0 };
 /** Tablett auf dem Handy */
 export function tablett(ui) {
   const e = el(`<div id="reak"><h4>Ab auf den Fernseher</h4><div class="rg1">${Object.entries(REAK).filter(([, r]) => r[1] !== 'ruf').map(([k, r]) => `<button type="button" data-r="${k}" aria-label="${r[0]}">${r[2]}</button>`).join('')}</div><div class="rg2">${Object.entries(REAK).filter(([, r]) => r[1] === 'ruf').map(([k, r]) => `<button type="button" data-r="${k}">${r[0]}</button>`).join('')}</div></div>`); let z = 0;
-  e.onclick = (v) => { const b = v.target.closest('button'), n = Date.now(); if (!b || n - z < 300) return; z = n; navigator.vibrate?.(18); ui.cb.reak(b.dataset.r); b.animate([{ transform: 'none' }, { transform: 'translateY(-26px) scale(1.25)', opacity: 0.2 }, { transform: 'scale(.6)', opacity: 0 }, { transform: 'none' }], { duration: 420, easing: 'ease-out' }); }; return e;
+  const W = [...e.querySelectorAll('[data-r]')].filter((b) => WURF.has(b.dataset.r)), uhr = () => { const n = Date.now(), r = kalt.bis - n; W.forEach((b) => { b.disabled = r > 0; b.classList.toggle('kalt', r > 0); if (r > 0) { b.style.setProperty('--k', (r / (kalt.bis - kalt.von)).toFixed(3)); b.dataset.s = Math.ceil(r / 1000); } }); if (r > 0) setTimeout(uhr, 100); }; uhr();
+  e.onclick = (v) => { const b = v.target.closest('button'), n = Date.now(); if (!b || b.disabled || n - z < 300) return; z = n; navigator.vibrate?.(18); ui.cb.reak(b.dataset.r); if (WURF.has(b.dataset.r) && ui.S) { kalt.von = n; kalt.bis = n + wurfPause(ui.S.people); setTimeout(uhr, 430); } b.animate([{ transform: 'none' }, { transform: 'translateY(-26px) scale(1.25)', opacity: 0.2 }, { transform: 'scale(.6)', opacity: 0 }, { transform: 'none' }], { duration: 420, easing: 'ease-out' }); }; return e;
 }
 const KLECKS = { tomate: ['#d3201a', '#ff6a4a'], ei: ['#eef0d0', '#b8c83a'], torte: ['#fff6ea', '#f2c4d0'] };
 /** Ein Fleck mit Zungen und Nasen, jedes Mal etwas anders */
@@ -34,13 +37,14 @@ export class Buehne {
   zeig(p, k) {
     const R = REAK[k]; if (!p || !R || document.hidden) return; while (this.el.childElementCount > 46) this.el.firstChild.remove(); const kopf = `<span class="rk0" style="--pc:${p.col || '#e9b949'}">${this.ui.face(p)}</span>`, n = performance.now(), W = innerWidth / this.ui.k, H = innerHeight / this.ui.k, c = (this.z[k] ||= []); c.push(n); while (c[0] < n - 2400) c.shift(); snd(R[3]);
     if (R[1] === 'wurf') {
-      const x = W * (0.14 + Math.random() * 0.72), y = H * (0.2 + Math.random() * 0.42), sx = W * Math.random(), e = el(`<div class="wurf">${R[2]}</div>`); this.el.append(e); const t = 430 + Math.random() * 140;
+      // Höchstens drei Flecken gleichzeitig: Kommt ein neuer, rutscht der älteste ab. Im Minispiel treffen sie nur den Rand
+      const alt = [...this.el.querySelectorAll('.klatsch:not(.ab)')]; while (alt.length > 2) { const o = alt.shift(); o.classList.add('ab'); setTimeout(() => o.remove(), 420); } const rand = this.ui.root.querySelector('#mh'), x = W * (rand ? (Math.random() < 0.5 ? 0.05 : 0.85) + Math.random() * 0.1 : 0.14 + Math.random() * 0.72), y = H * (0.2 + Math.random() * 0.42), sx = W * Math.random(), e = el(`<div class="wurf">${R[2]}</div>`); this.el.append(e); const t = 430 + Math.random() * 140;
       e.animate([{ transform: `translate(${sx}px,${H + 90}px) rotate(0) scale(2.300)` }, { transform: `translate(${(sx + x) / 2}px,${Math.min(y, H * 0.3) - 70}px) rotate(300deg) scale(1.500)`, offset: 0.55 }, { transform: `translate(${x}px,${y}px) rotate(560deg) scale(1)` }], { duration: t, easing: 'cubic-bezier(.3,.1,.7,1)', fill: 'forwards' }).onfinish = () => {
-        e.remove(); const g = Math.min(W, H) * (0.24 + Math.random() * 0.1), f = el(`<div class="klatsch ${k}" style="left:${x - g / 2}px;top:${y - g / 2}px;width:${g}px">${k === 'klo' ? `<div class="bahn">${'<i></i>'.repeat(9)}</div>` : fleck(k)}${kopf}</div>`); this.el.append(f); snd(k === 'klo' ? 'plop' : 'splat'); f.addEventListener('animationend', (v) => v.animationName === 'kl2' && f.remove()); setTimeout(() => f.remove(), 5200);
+        e.remove(); const g = Math.min(W, H) * (0.2 + Math.random() * 0.08), f = el(`<div class="klatsch ${k}" style="left:${x - g / 2}px;top:${y - g / 2}px;width:${g}px">${k === 'klo' ? `<div class="bahn">${'<i></i>'.repeat(9)}</div>` : fleck(k)}${kopf}</div>`); this.el.append(f); snd(k === 'klo' ? 'plop' : 'splat'); f.addEventListener('animationend', (v) => v.animationName === 'kl2' && f.remove()); setTimeout(() => f.remove(), 5200);
       };
     } else if (R[1] === 'ruf') { const s = (this.spur = (this.spur + 1) % 4), e = el(`<div class="ruf" style="top:${H * 0.62 + s * 62}px;--w:${W}px">${kopf}<b>${esc(R[0])}</b></div>`); this.el.append(e); setTimeout(() => e.remove(), 4300); }
     else { const li = Math.random() < 0.5, e = el(`<div class="auf" style="left:${(li ? 3 + Math.random() * 19 : 77 + Math.random() * 10)}%;--h:${-(H * (0.62 + Math.random() * 0.2))}px;--s:${(Math.random() * 60 - 30)}px">${R[2]}${kopf}</div>`); this.el.append(e); setTimeout(() => e.remove(), 3600); }
     // Machen alle mit, wird es gross
-    if (c.length >= 4 && n - (this.gr || 0) > 1600) { this.gr = n; const e = el(`<div class="kette">${R[2] || ''}<b>${R[1] === 'ruf' ? esc(R[0]) : `${c.length} × ${esc(R[0])}`}</b></div>`); this.el.append(e); snd('gong'); setTimeout(() => e.remove(), 1900); this.ui.eng.shake?.(0.4); }
+    if (R[1] !== 'wurf' && c.length >= 4 && n - (this.gr || 0) > 1600) { this.gr = n; const e = el(`<div class="kette">${R[2] || ''}<b>${R[1] === 'ruf' ? esc(R[0]) : `${c.length} × ${esc(R[0])}`}</b></div>`); this.el.append(e); snd('gong'); setTimeout(() => e.remove(), 1900); this.ui.eng.shake?.(0.4); }
   }
 }

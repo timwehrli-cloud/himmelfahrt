@@ -1,6 +1,6 @@
 // Spielleitung: läuft nur auf dem Gerät, das den Raum eröffnet hat, und entscheidet alles.
 import { schuld, mordlast, stufe } from './moral.js';
-import { RULES as Q, ITEMS, ITEM_POOL, SHOPS, RAD, WONDERS, FATES, MINIS, line, ORDEN, obituary, WAFFEN, BOTNAMES, PCOL, TEAMS } from './data.js';
+import { RULES as Q, ITEMS, ITEM_POOL, SHOPS, RAD, WONDERS, FATES, MINIS, line, ORDEN, obituary, WAFFEN, BOTNAMES, PCOL, TEAMS, WURF, wurfPause } from './data.js';
 import { cleanLook, randomLook } from './look.js';
 import { ALL } from './emotes.js'; import { cleanChat } from './data.js';
 import { NODES, ISLES, BRIDGES, START, HEAVEN, HELL, LANDING, STAR_SPOTS, CANNONS, PREV, dist, isleOf, trapKind, lade, grund, wandeln, setzeWelt } from './board.js'; import { KARTEN, KARTEN_IDS } from './maps.js';
@@ -55,7 +55,7 @@ export class Host {
   setLook(id, l) { const p = this.H(id); if (p && this.G.phase === 'lobby') { p.look = cleanLook(l); this.sync(); } }
   /** Emotes gehen in der Lobby, auf dem Brett und am Schluss, aber nicht im Minispiel */
   /** Reaktion vom Handy für den grossen Bildschirm, höchstens 14 in fünf Sekunden */
-  reak(id, r) { const p = this.H(id), n = Date.now(); if (!p || p.npc || !REAK_IDS.has(r) || this.G.phase === 'lobby') return; const L = ((this.rT ||= {})[id] ||= []); while (L.length && L[0] < n - 5000) L.shift(); if (L.length >= 14 || n - (L.at(-1) || 0) < 250) return; L.push(n); this.io.reak?.(p, r); }
+  reak(id, r) { const p = this.H(id), n = Date.now(); if (!p || p.npc || !REAK_IDS.has(r) || this.G.phase === 'lobby') return; const L = ((this.rT ||= {})[id] ||= []); while (L.length && L[0] < n - 5000) L.shift(); if (L.length >= 14 || n - (L.at(-1) || 0) < 250) return; if (WURF.has(r)) { const w = (this.rW ||= {}); if (n - (w[id] || 0) < wurfPause(this.G.people) - 400) return; w[id] = n; } L.push(n); this.io.reak?.(p, r); }
   emote(id, e) { const p = this.H(id), n = Date.now(); if (!p || !ALL.includes(e) || this.G.phase === 'mini' || n - ((this.eT ||= {})[id] || 0) < 900) return; this.eT[id] = n; if (!p.npc) this.z(this.unit(id), 'emotes'); const m = { t: 'emo', p: id, e }; this.io.cast(m); this.io.emo?.(m); }
   /** Chat geht immer. Nachrichten ans Team erhalten nur dessen Mitglieder. Ohne Figur schreibt nur der Host, als Bühne */
   chat(id, x, team) {

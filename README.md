@@ -23,6 +23,8 @@ Wer sich als Erstes mit dem Handy verbindet, hat die **Leitung**. Diese Person s
 
 Alle Handys zeigen ständig den eigenen Stand mit Leben, Münzen, Sternen und Platz.
 
+Wer gerade nichts zu tun hat, schickt Reaktionen auf den Fernseher. Tomate, Ei, Torte und WC-Rolle verdecken das Bild und haben deshalb eine gemeinsame Abklingzeit von mindestens 8 Sekunden, bei vielen Handys länger. Es kleben nie mehr als drei Flecken gleichzeitig, und in Minispielen treffen sie nur den Rand.
+
 ## Regeln
 
 - Pro Zug: bis zu zwei Items einsetzen, würfeln, laufen. Items wirken sofort. Würfel-Items ersetzen den normalen Wurf.
@@ -71,7 +73,9 @@ Ein kleiner Angriff kostet 1 Punkt, ab 3 Schaden 2 und ab 6 Schaden 3. Ein Mord 
 
 ### Minispiele
 
-Vor jedem Minispiel zieht der Schicksalsautomat das Spiel, den Modus und die Teams. Es gibt 75 Spiele und vier Modi, darunter Quiz, Schätzfragen, Wahr oder falsch, Länder am Umriss erkennen, Flaggen, Orte auf der Weltkarte, Bilderrätsel, Memory, Abstimmungen, Lügengeschichten und eine Operation mit der Pinzette. Mehr als zwei Rätsel hintereinander zieht er nicht.
+Vor jedem Minispiel zieht der Schicksalsautomat das Spiel, den Modus und die Teams. Es gibt 76 Spiele und vier Modi, darunter Quiz, Schätzfragen, Wahr oder falsch, Länder am Umriss erkennen, Flaggen, Orte auf der Weltkarte, Bilderrätsel, Memory, Abstimmungen, Lügengeschichten und eine Operation mit der Pinzette. Mehr als zwei Rätsel hintereinander zieht er nicht.
+
+Bei «Zeitmaschine» wird ein absurdes Ereignis genannt, das wirklich passiert ist: ein Hahn auf dem Scheiterhaufen, ein Nashorn im Stadtrat, ein Einmarsch in Liechtenstein. Alle stellen am Regler das Jahr ein. Wer am nächsten dran ist, bekommt 10 Punkte, das genaue Jahr gibt 5 dazu. Wer am weitesten weg ist, landet unter einem Dinosaurier. Die 142 Ereignisse stehen in `src/ereignisse.js`: Satz, Jahr und Nachsatz, vor Christus mit Minus. Neue lassen sich dort einfach anhängen, sortiert nach Jahr.
 
 Bei «Künstlerpech» zeichnet eine Person auf dem eigenen Gerät und alle anderen raten. Bei «Schafspelz» jagt der Boss echte Mitspieler, die sich zwischen Schafen verstecken.
 

@@ -139,6 +139,7 @@ export const MINIS = {
   drache:   { name: 'Drachenzähmen', zone: 'hoelle', ic: 'drache', modes: ['boss'], goal: 'Hol Weihwasser und wirf es auf den Boss. Bei der dritten Verbrennung bist du raus.', act: 'Werfen', bgoal: 'Ziel mit links und rechts. Halte den Knopf, um Feuer zu speien. Überhitz nicht.', bact: 'Feuer', bhold: 1, joke: 'Mundgeruch ist heilbar. Das hier nicht.' },
   quiz:     { name: 'Das Jüngste Quiz', zone: 'himmel', ic: 'jquiz', sc: 1, free: 1, panel: 1, modes: ['ffa', 'duo', 'seiten'], goal: 'Sieben Fragen. Schnell und richtig gibt am meisten Punkte. Falsch gibt Strom.', act: '', joke: 'Es gibt keine dummen Fragen. Nur dumme Antworten.' },
   schaetz:  { name: 'Schätz dich tot', zone: 'hoelle', ic: 'waage', sc: 1, free: 1, panel: 1, modes: ['ffa', 'duo'], goal: 'Stell den Regler. Wer am nächsten liegt, gewinnt. Wer am weitesten daneben liegt, kriegt den Amboss.', act: '', joke: 'Deine Lebenserwartung schätzen wir lieber nicht.' },
+  zeit:     { name: 'Zeitmaschine', zone: 'hoelle', ic: 'zeitm', sc: 1, free: 1, panel: 1, modes: ['ffa', 'duo'], goal: 'Ein absurdes Ereignis wird genannt, und alle sind wahr. Stell mit dem Regler das Jahr ein und drück auf Abreisen. Wer am nächsten dran ist, gewinnt. Wer am weitesten weg ist, landet unter einem Dinosaurier.', act: '', joke: 'Früher war alles besser. Gleich folgen fünf Gegenbeweise.' },
   wahr:     { name: 'Himmel oder Hölle', zone: 'himmel', ic: 'halo2', wieder: 1, sc: 1, free: 1, modes: ['ffa', 'duo', 'seiten'], goal: 'Stimmt der Satz, lauf nach links. Stimmt er nicht, lauf nach rechts. Auf der falschen Seite geht die Klappe auf.', act: 'Schubsen', joke: 'Einfach der Masse nach. Das ging noch nie schief.' },
   umriss:   { name: 'Kreideumriss', zone: 'hoelle', ic: 'umriss', sc: 1, free: 1, panel: 1, modes: ['ffa', 'duo', 'seiten'], goal: 'Welches Land liegt hier am Boden? Erkenne es am Umriss.', act: '', joke: 'Die Spurensicherung hat ganze Arbeit geleistet.' },
   flagge:   { name: 'Halbmast', zone: 'himmel', ic: 'flagge', sc: 1, free: 1, panel: 1, modes: ['ffa', 'duo', 'seiten'], goal: 'Zu welchem Land gehört die Flagge?', act: '', joke: 'Eine Schweigeminute für dein Geografiewissen.' },
@@ -225,3 +226,6 @@ export const WONDERS = [
 export const CHAT_MAX = 140;
 /** Eingehender Text wird immer gekürzt und von Steuerzeichen befreit */
 export const cleanChat = (s) => (typeof s === 'string' ? [...s.replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, (c) => (c === '\u200d' ? c : ' ')).replace(/\s+/g, ' ').trim()].slice(0, CHAT_MAX).join('') : '');
+
+/** Reaktionen, die am Fernseher kleben bleiben und das Bild verdecken. Sie haben eine Abklingzeit, je mehr mitspielen, desto länger */
+export const WURF = new Set(['tomate', 'ei', 'torte', 'klo']), wurfPause = (people) => Math.max(8, 2 * people.filter((p) => !p.npc && !p.bot && p.on && p.id !== 'host').length) * 1000;
