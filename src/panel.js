@@ -31,7 +31,7 @@ export class Tafel {
   now() { return this.t + Math.min(0.5, (performance.now() - this.at) / 1000); }
   daten(d) { this.d = d; if (!this.at || Math.abs(d.t - this.now()) > 0.06) { this.t = d.t; this.at = performance.now(); } this.x = d.x || {}; if (this.k === 'wort' && !this.da && this.me >= 0) { this.da = 1; const n = d.x[this.me][1]; if (n > this.Z.length) { while (this.Z.length < n) this.Z.push({ w: '?????', m: '00000' }); this.mal(); } } }
   frame(n) {
-    if (n - (this.pt || 0) > 400) { this.pt = n; const m = this.ui.mhEl; this.el.style.top = this.ui.ctl ? '' : (m ? Math.round(m.getBoundingClientRect().bottom + 10) : 90) + 'px'; }
+    if (n - (this.pt || 0) > 400) { this.pt = n; const m = this.ui.mhEl; this.el.style.top = this.ui.ctl ? '' : (m ? Math.round((this.ui.lage(m).bottom + 10) / (this.ui.tv ? +getComputedStyle(this.el).zoom || 1 : 1)) : 90) + 'px'; }
     const x = this.x; if (!x) return; if (x.d) this.bar.style.transform = `scaleX(${Math.max(0, Math.min(1, (x.s === 0 || x.s === 4 ? x.t : 0) / x.d))})`; this.el.classList.toggle('auf', x.s === 1); if ((x.s === 3) !== !!this.bang) { this.bang = x.s === 3; this.el.classList.toggle('bang', this.bang); if (this.bang && !this.ui.ctl) snd('drum'); } this['up_' + this.k]?.(x, n);
   }
   kopf(x, t) { return `<header><b>${x.n + 1}/${x.N}</b><h3>${t}</h3></header>`; }
@@ -51,7 +51,7 @@ export class Tafel {
     const z = this.id === 'zaehlen', k = x.n + '|' + x.s; if (k !== this.key0) {
       const neu = !this.key0.startsWith(x.n + '|'); this.key0 = k; const [lo, hi] = x.o, S = z ? null : SCHAETZ[x.q], w = hi - lo, step = z ? 1 : w <= 20 ? 0.1 : w <= 1000 ? 1 : 10 ** Math.floor(Math.log10(w / 400)); this.unit = z ? '' : S[4];
       if (neu) { this.v = null; this.body.innerHTML = this.kopf(x, z ? 'Wie viele Seelen waren es?' : esc(S[0])) + `<div class="rg"><output>${this.me < 0 ? '?' : 'Schieb den Regler'}</output><div class="rs"><button type="button" class="m">−</button><input type="range" min="${lo}" max="${hi}" step="${step}" value="${(lo + hi) / 2}" ${this.me < 0 ? 'disabled' : ''}><button type="button" class="p">+</button></div><div class="ax"></div><div class="lh"><span>${zahl(lo)}</span><span>${zahl(hi)} ${this.unit}</span></div></div>`; const r = (this.r = this.body.querySelector('input')); r.oninput = () => this.stell(+r.value); this.step = step; for (const [c, s] of [['.m', -1], ['.p', 1]]) this.body.querySelector(c).onpointerdown = () => this.stell(+r.value + s * step); }
-      this.el.classList.toggle('zieh', x.s === 2); if (x.s === 2) this.body.querySelector('h3').textContent = this.ui.ctl ? 'Schau auf die Bühne und zähl mit' : 'Zähl die Seelen';
+      this.el.classList.toggle('zieh', x.s === 2); if (x.s === 2) this.body.querySelector('h3').textContent = this.ui.ctl ? 'Schau auf den Fernseher und zähl mit' : 'Zähl die Seelen';
       else if (z) this.body.querySelector('h3').textContent = 'Wie viele Seelen waren es?';
       if (x.s === 1) { const p = (v) => Math.max(0, Math.min(100, (v - lo) / w * 100)); this.r.disabled = true; this.body.querySelector('output').innerHTML = `Richtig: ${zahl(x.r)} ${this.unit}`; this.body.querySelector('.ax').innerHTML = `<b style="left:${p(x.r)}%"></b>` + x.a.map((v, i) => (v === null ? '' : `<span style="left:${p(v)}%;top:${(i % 3) * 13}px">${this.face(i)}<small>${zahl(v)}</small></span>`)).join(''); }
     }

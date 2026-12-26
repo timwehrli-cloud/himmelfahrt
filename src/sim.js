@@ -2,7 +2,7 @@
 export const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), r2 = (v) => Math.round(v * 100) / 100;
 export const angd = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
 /** Zahl mit Einheit in Ein- oder Mehrzahl, Zahl mit einer Stelle nach dem Komma, Zeit */
-export const ein = (v, e, m) => `${v} ${String(v) === '1' ? e : m}`, dez = (v) => (Math.round(v * 10) / 10).toFixed(1).replace('.', ','), sek = (t) => `${dez(t)} Sekunden`;
+export const ein = (v, e, m) => `${v} ${String(v) === '1' ? e : m}`, dez = (v) => (Math.round(v * 10) / 10).toFixed(1).replace('.', ','), mal = (v) => dez(v).replace(',0', ''), sek = (t) => `${dez(t)} Sekunden`;
 export const F = { ALIVE: 1, STUN: 2, ACT: 4, HOLD: 8, AIR: 16 };
 
 /** Grundlage aller Minispiele. o.mode: ffa (alle gegen alle), duo (Zweierteams), seiten (zwei Hälften), boss (o.boss gegen alle) */
@@ -72,16 +72,16 @@ export class Sim {
   show(id) { const p = this.by(id); return this.pts ? this.wort(p.score) : p.alive ? 'überlebt' : sek(p.out); }
   /** Was für das ganze Team dasteht */
   tshow(t) {
-    const M = this.P.filter((p) => p.tm === t); if (M.length === 1 || this.gemein) return this.show(M[0].id); if (this.pts) { const s = M.reduce((a, p) => a + p.score, 0); return this.gleich ? this.wort(s) : `im Schnitt ${this.wort(dez(s / M.length))}`; }
+    const M = this.P.filter((p) => p.tm === t); if (M.length === 1 || this.gemein) return this.show(M[0].id); if (this.pts) { const s = M.reduce((a, p) => a + p.score, 0); return this.gleich ? this.wort(s) : `Ø ${this.wort(mal(s / M.length))}`; }
     const n = M.filter((p) => this.key(p) >= 1e6).length; return n ? `${n} von ${M.length} überlebt` : this.show(M.reduce((a, p) => (this.key(p) > this.key(a) ? p : a)).id);
   }
   /** Text in der Rangliste für ein Team auf dem Brett, mem sind dessen Mitspielende. Im Zweierteam steht dabei, was man selbst beigetragen hat */
   stext(t, mem) {
     const T = this.fix?.txt || Object.fromEntries(this.P.map((p) => [p.id, this.show(p.id)])), A = this.P.filter((p) => p.tm === t); if (this.mode === 'boss') { if (mem.length < 2) return T[mem[0]]; const n = mem.filter((m) => this.by(m).alive).length; return `${n} von ${mem.length} überlebt`; }
-    if (A.length < 2) return T[mem[0]]; const s = this.fix ? this.fix.tt[t] : this.tshow(t); return `Team: ${s}` + (this.pts && !this.gemein && mem.length === 1 ? `, davon ${this.fix ? this.fix.sc[this.by(mem[0]).i] : this.by(mem[0]).score} von dir` : '');
+    if (A.length < 2) return T[mem[0]]; const s = this.fix ? this.fix.tt[t] : this.tshow(t); return `Team: ${s}` + (this.pts && !this.gemein && mem.length === 1 ? `, selbst ${this.fix ? this.fix.sc[this.by(mem[0]).i] : this.by(mem[0]).score}` : '');
   }
   /** Kurzer Stand eines Teams für die Anzeige während des Spiels */
-  tkurz(t) { const S = this.P.filter((p) => p.tm === t).map((p) => p.score); if (this.gemein) return S[0]; if (!this.pts) return Math.max(...S); const s = S.reduce((a, b) => a + b, 0); return this.gleich ? s : 'Ø ' + dez(s / S.length); }
+  tkurz(t) { const S = this.P.filter((p) => p.tm === t).map((p) => p.score); if (this.gemein) return S[0]; if (!this.pts) return Math.max(...S); const s = S.reduce((a, b) => a + b, 0); return this.gleich ? s : 'Ø ' + mal(s / S.length); }
   /** Zwischenstand für alle Geräte, auch bei Wettläufen (lauf). r: Platz pro Person, w: Stand pro Team */
   stand() { if (!this.pts && !this.gemein && !this.lauf || this.mode === 'boss') return {}; const z = this.platz(), o = { r: this.P.map((p) => z[p.id]) }; if (this.team) { o.w = this.fix ? this.fix.w : {}; if (!this.fix) for (const p of this.P) o.w[p.tm] ??= this.tkurz(p.tm); } return o; }
   /** Spielt hier jemand nicht allein? */

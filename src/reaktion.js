@@ -32,7 +32,7 @@ function fleck(k) {
 export class Buehne {
   constructor(ui) { this.ui = ui; this.el = el('<div id="rb" aria-hidden="true"></div>'); ui.root.append(this.el); this.z = {}; this.spur = 0; }
   zeig(p, k) {
-    const R = REAK[k]; if (!p || !R || document.hidden) return; while (this.el.childElementCount > 46) this.el.firstChild.remove(); const kopf = `<span class="rk0" style="--pc:${p.col || '#e9b949'}">${this.ui.face(p)}</span>`, n = performance.now(), W = innerWidth, H = innerHeight, c = (this.z[k] ||= []); c.push(n); while (c[0] < n - 2400) c.shift(); snd(R[3]);
+    const R = REAK[k]; if (!p || !R || document.hidden) return; while (this.el.childElementCount > 46) this.el.firstChild.remove(); const kopf = `<span class="rk0" style="--pc:${p.col || '#e9b949'}">${this.ui.face(p)}</span>`, n = performance.now(), W = innerWidth / this.ui.k, H = innerHeight / this.ui.k, c = (this.z[k] ||= []); c.push(n); while (c[0] < n - 2400) c.shift(); snd(R[3]);
     if (R[1] === 'wurf') {
       const x = W * (0.14 + Math.random() * 0.72), y = H * (0.2 + Math.random() * 0.42), sx = W * Math.random(), e = el(`<div class="wurf">${R[2]}</div>`); this.el.append(e); const t = 430 + Math.random() * 140;
       e.animate([{ transform: `translate(${sx}px,${H + 90}px) rotate(0) scale(2.300)` }, { transform: `translate(${(sx + x) / 2}px,${Math.min(y, H * 0.3) - 70}px) rotate(300deg) scale(1.500)`, offset: 0.55 }, { transform: `translate(${x}px,${y}px) rotate(560deg) scale(1)` }], { duration: t, easing: 'cubic-bezier(.3,.1,.7,1)', fill: 'forwards' }).onfinish = () => {

@@ -28,7 +28,11 @@ export class Host {
     if (on) { L.forEach((p) => { if (!(p.team < nT)) p.team = -1; }); for (let t = 0; t < nT; t++) while (size(t) > 4) L.filter((p) => p.team === t).pop().team = -1; L.filter((p) => p.team < 0).forEach((p) => { p.team = [...Array(nT).keys()].sort((x, y) => size(x) - size(y))[0]; }); }
     L.forEach((p) => { p.col = on ? TEAMS[p.team].col : PCOL[p.slot % 8]; });
   }
-  sync() { if (this.G.phase === 'lobby') this.balance(); this.io.cast({ t: 'state', s: this.G }); }
+  /** Im Fernsehmodus hat eine Person am Handy die Leitung: die erste, die beitritt. Geht sie, rückt die nächste nach */
+  leitung() { const G = this.G, kann = (p) => p && !p.npc && p.on && p.id !== 'host'; if (G.mode !== 'stage') G.chef = ''; else if (!kann(this.H(G.chef))) G.chef = G.people.find(kann)?.id || ''; }
+  /** Wer noch nicht geantwortet hat, wird übergangen. Das Schicksal entscheidet wie nach abgelaufener Zeit */
+  weiter() { const a = this.cur && this.asks.get(this.cur.id); if (!a) return; a.who.forEach((id, i) => { if (!(id in a.got)) this.answer(id, a.id, this.botAnswer(a.ps[i], a, true)); }); }
+  sync() { this.leitung(); if (this.G.phase === 'lobby') this.balance(); this.io.cast({ t: 'state', s: this.G }); }
   /** Gleiche Namen bekommen eine Nummer, sonst wirft die ewige Rangliste zwei Leute in einen Topf */
   einzig(name, id) { const n = (String(name || '').trim() || 'Namenlos').slice(0, 12), S = (x) => x.toLowerCase().replace(/\s+/g, ' '), da = this.G.people.filter((p) => p.id !== id).map((p) => S(p.name)); let k = 2, m = n; while (da.includes(S(m))) m = `${n.slice(0, 10)} ${k++}`; return m; }
   join(id, name, bot = false, look = null) {
@@ -457,7 +461,7 @@ export class Host {
   async ask(ps, kind, title, opts, ttl = 40) {
     const r = this.run, per = ps.map((p) => (p.members ? this.who(p) : p)), who = per.map((p) => p.id), id = ++this.askN;
     if (!who.length) return this.io.wait(1500);
-    const a = { id, who, kind, title, opts, ttl, got: {}, t: 'ask' };
+    const a = { id, who, kind, title, opts, ttl, got: {}, t: 'ask', ps };
     this.asks.set(id, a);
     const done = new Promise((ok) => { a.done = ok; });
     const msg = { t: 'ask', id, who, kind, title, opts, ttl, s: this.G }, t0 = Date.now(); this.cur = msg;

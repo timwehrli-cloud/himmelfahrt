@@ -6,7 +6,7 @@ const ALT = {}, REIHEN = [['alles', 'Alles'], ...GRUPPEN];
 export class Ton {
   constructor(ui) {
     this.ui = ui; this.el = null; this.kn = el(`<button type="button" class="ib tonb" aria-label="Ton und Grafik einstellen"><svg viewBox="0 0 24 24" aria-hidden="true">${IC.regler}</svg></button>`);
-    this.kn.onclick = () => this.toggle(); ui.root.append(this.kn); this.zeig(); addEventListener('keydown', (e) => { if (e.key === 'Escape' && this.el) { e.stopPropagation(); this.toggle(false); } }, true);
+    /* auf dem Handy-Controller führt derselbe Knopf zur Fernbedienung, dort gibt es keinen eigenen Ton */ this.kn.onclick = () => (this.ui.ctl ? this.ui.fb.toggle() : this.toggle()); ui.root.append(this.kn); this.zeig(); addEventListener('keydown', (e) => { if (e.key === 'Escape' && this.el) { e.stopPropagation(); this.toggle(false); } }, true);
   }
   get open() { return !!this.el; }
   /** Durchgestrichener Lautsprecher, wenn man gar nichts mehr hört */
