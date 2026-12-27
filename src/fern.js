@@ -1,8 +1,8 @@
 // Fernbedienung auf dem Handy: Eine Person hat die Leitung und stellt vom Sofa aus alles ein, was sonst nur am Fernseher ginge
-import { el, esc } from './ui.js'; import { snd, GRUPPEN } from './audio.js'; import { LAENGEN, ANZAHLEN, SORTEN, WAHLEN } from './data.js'; import { KARTEN_IDS } from './maps.js';
+import { el, esc } from './ui.js'; import { snd, GRUPPEN } from './audio.js'; import { LAENGEN, ANZAHLEN, WAHLEN } from './data.js'; import { KARTEN_IDS } from './maps.js';
 const $ = (s, r) => r.querySelector(s);
 /** Was die Leitung in der Lobby einstellen darf, und welche Werte gültig sind */
-export const ERLAUBT = { teams: (v) => typeof v === 'boolean', bonus: (v) => typeof v === 'boolean', map: (v) => v === 'zufall' || KARTEN_IDS.includes(v), spiel: (v) => ['brett', 'mini'].includes(v), anzahl: (v) => ANZAHLEN.some(([r]) => r === v), sorte: (v) => Object.hasOwn(SORTEN, v), wahl: (v) => Object.hasOwn(WAHLEN, v), rounds: (v) => LAENGEN.some(([r]) => r === v), blood: (v) => [0, 1, 2].includes(v), tempo: (v) => ['ruhig', 'normal', 'flott'].includes(v) };
+export const ERLAUBT = { teams: (v) => typeof v === 'boolean', bonus: (v) => typeof v === 'boolean', map: (v) => v === 'zufall' || KARTEN_IDS.includes(v), spiel: (v) => ['brett', 'mini'].includes(v), anzahl: (v) => ANZAHLEN.some(([r]) => r === v), wahl: (v) => Object.hasOwn(WAHLEN, v), rounds: (v) => LAENGEN.some(([r]) => r === v), blood: (v) => [0, 1, 2].includes(v), tempo: (v) => ['ruhig', 'normal', 'flott'].includes(v) };
 /** Vibrieren lässt sich abschalten. Alle Aufrufe im Spiel laufen durch diese eine Stelle */
 export const vib = { geht: typeof navigator.vibrate === 'function', an: true };
 { let a = null; try { a = localStorage.getItem('hf-vib'); } catch { /* egal */ } vib.an = a !== 'aus'; if (vib.geht) { const echt = navigator.vibrate.bind(navigator); try { navigator.vibrate = (x) => (vib.an ? echt(x) : false); } catch { /* egal */ } } }

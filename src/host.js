@@ -2,7 +2,7 @@
 import { schuld, mordlast, stufe } from './moral.js';
 import { RULES as Q, ITEMS, ITEM_POOL, SHOPS, RAD, WONDERS, FATES, MINIS, line, ORDEN, obituary, WAFFEN, BOTNAMES, PCOL, TEAMS, WURF, wurfPause } from './data.js';
 import { cleanLook, randomLook } from './look.js';
-import { ALL } from './emotes.js'; import { cleanChat } from './data.js';
+import { ALL } from './emotes.js'; import { cleanPose, RING } from './posen.js'; import { cleanChat } from './data.js';
 import { NODES, ISLES, BRIDGES, START, HEAVEN, HELL, LANDING, STAR_SPOTS, CANNONS, PREV, dist, isleOf, trapKind, lade, grund, wandeln, setzeWelt } from './board.js'; import { KARTEN, KARTEN_IDS } from './maps.js';
 import { SIMS, choices, lots } from './sims.js';
 
@@ -16,7 +16,7 @@ export class Host {
   constructor(io) {
     this.io = io; this.asks = new Map(); this.askN = 0; this.inputs = {}; this.sim = null; this.run = 0; this.last = []; this.lastMode = null; this.bossN = {}; this.ps = {}; this.ex = {};
     // people = echte Personen und Bots, players = Einheiten auf dem Spielfeld (eine Person oder ein Team)
-    this.G = { phase: 'lobby', mode: 'online', opts: { rounds: 32, blood: 2, bonus: true, teams: false, map: 'treppe', tempo: 'normal', spiel: 'brett', anzahl: 10, sorte: 'alle', wahl: 'zufall' }, people: [], players: [], round: 0, order: [], turn: null, actor: null, star: -1, traps: [], loot: [], drops: [], graves: [], own: {}, final: false };
+    this.G = { phase: 'lobby', mode: 'online', opts: { rounds: 32, blood: 2, bonus: true, teams: false, map: 'treppe', tempo: 'normal', spiel: 'brett', anzahl: 10, wahl: 'leitung' }, people: [], players: [], round: 0, order: [], turn: null, actor: null, star: -1, traps: [], loot: [], drops: [], graves: [], own: {}, final: false };
   }
   // ---------- Lobby ----------
   P(id) { return this.G.players.find((p) => p.id === id); }
@@ -40,7 +40,7 @@ export class Host {
     if (old) { delete this.inputs[id]; old.on = true; old.bot = false; if (name) old.name = this.einzig(name, id); this.mark(old); this.sync(); return old; }
     if (G.phase !== 'lobby' || G.people.length >= Q.maxPlayers) return null;
     const slot = [...Array(Q.maxPlayers).keys()].find((i) => !G.people.some((p) => p.slot === i));
-    const p = { id, name: this.einzig(name, id), look: look ? cleanLook(look) : randomLook(), slot, team: -1, col: '#fff', bot, npc: bot, on: true };
+    const p = { id, name: this.einzig(name, id), look: look ? cleanLook(look) : randomLook(), slot, team: -1, col: '#fff', bot, npc: bot, on: true, pose: bot ? pick(['normal', 'normal', 'eigen', 'eigen', 'eigen', ...RING]) : 'normal' };
     G.people.push(p); this.sync(); return p;
   }
   addBot() { const used = this.G.people.map((p) => p.name); return this.join('bot' + ++this.askN + Date.now() % 1000, pick(BOTNAMES.filter((n) => !used.includes(n))), true); }
@@ -53,6 +53,8 @@ export class Host {
   }
   unit(pid) { return this.G.players.find((u) => u.members.includes(pid)); }
   setLook(id, l) { const p = this.H(id); if (p && this.G.phase === 'lobby') { p.look = cleanLook(l); this.sync(); } }
+  /** Pose im Stehen. Sie gilt sofort, in jeder Phase, und bleibt bis zur nächsten */
+  setPose(id, v) { const p = this.H(id); v = cleanPose(v); if (!p || p.pose === v) return; p.pose = v; const m = { t: 'pose', p: id, v }; this.io.cast(m); this.io.pose?.(m); }
   /** Emotes gehen in der Lobby, auf dem Brett und am Schluss, aber nicht im Minispiel */
   /** Reaktion vom Handy für den grossen Bildschirm, höchstens 14 in fünf Sekunden */
   reak(id, r) { const p = this.H(id), n = Date.now(); if (!p || p.npc || !REAK_IDS.has(r) || this.G.phase === 'lobby') return; const L = ((this.rT ||= {})[id] ||= []); while (L.length && L[0] < n - 5000) L.shift(); if (L.length >= 14 || n - (L.at(-1) || 0) < 250) return; if (WURF.has(r)) { const w = (this.rW ||= {}); if (n - (w[id] || 0) < wurfPause(this.G.people) - 400) return; w[id] = n; } L.push(n); this.io.reak?.(p, r); }
@@ -115,23 +117,25 @@ export class Host {
   }
   /** Partie ohne Brett: ein Minispiel nach dem anderen. Das letzte zählt doppelt, am Schluss gewinnen die meisten Münzen */
   async miniPartie() {
-    const G = this.G, N = G.opts.anzahl; G.order = shuffle(G.players.map((p) => p.id)); let alt = null; await this.emit({ t: 'intro', text: line('nur') });
+    const G = this.G, N = G.opts.anzahl; this.gz = {}; G.order = shuffle(G.players.map((p) => p.id)); let alt = null; await this.emit({ t: 'intro', text: line('nur') });
     for (G.round = 1; G.round <= N; G.round++) {
       G.final = N > 2 && G.round === N; G.phase = 'board'; const R = this.rank(), pl = Object.fromEntries(R.map((p) => [p.id, 1 + R.filter((q) => q.coins > p.coins).length])); if (G.final) G.vor = Object.fromEntries(R.map((p) => [p.id, p.coins]));
       await this.emit({ t: 'round', final: G.final, text: line('letztes'), stand: G.round > 1 ? R.map((p) => ({ id: p.id, pl: pl[p.id], auf: alt ? alt[p.id] - pl[p.id] : 0 })) : null }); alt = G.round > 1 ? pl : null;
-      await this.mini(await this.auswahl());
+      await this.mini(...(await this.auswahl()));
     }
     await this.finish();
   }
-  /** Wer das nächste Spiel bestimmt: niemand, die Person auf dem letzten Platz oder die Leitung */
-  async auswahl() {
-    const G = this.G, w = G.opts.wahl, alle = [...new Set(this.topf().map((c) => c[0]))], O = (id) => ({ id, label: MINIS[id].name, icon: MINIS[id].ic });
-    if (w === 'letzte' && G.round > 1) { const alt = new Set(this.last.slice(-Math.floor(alle.length * 0.6))), neu = alle.filter((id) => !alt.has(id)); return this.ask([this.rank().at(-1)], 'spiel', 'Der letzte Platz wählt das Spiel', shuffle(neu.length > 2 ? neu : alle).slice(0, 3).map(O), 30); }
-    if (w !== 'leitung') return undefined; const da = (p) => p && !p.bot && p.on, p = [this.H(G.chef), this.H('host'), ...G.people].find(da); if (!p) return undefined;
-    const a = await this.ask([p], 'spiel', 'Was spielen wir?', [{ id: 'zufall', label: 'Überrasch uns', icon: 'dice' }, ...alle.map(O).sort((x, y) => x.label.localeCompare(y.label, 'de'))], 90); return a === 'zufall' ? undefined : a;
+  /** Wer das nächste Spiel aussucht. Bots nur, wenn sonst niemand da ist */
+  waehler() {
+    const G = this.G, w = G.opts.wahl, da = (p) => p && !p.bot && p.on, L = G.people.filter(da); if (w === 'reihe' && L.length) return L[(G.round - 1) % L.length];
+    if (w === 'letzte' && G.round > 1) for (const u of [...this.rank()].reverse()) { const p = this.who(u); if (da(p)) return p; } return [this.H(G.chef), this.H('host')].find(da) || L[0] || G.people[0];
   }
-  /** Alle Spiele mit Modus, die zur Gruppe und zur gewählten Sorte passen */
-  topf() { const G = this.G, C = choices(G.players.reduce((n, u) => n + u.members.length, 0), G.teamsOn ? G.players.length : 0), s = G.nur ? G.opts.sorte : 'alle', f = C.filter(([id]) => s === 'alle' || !!MINIS[id].panel === (s === 'kopf')); return f.length ? f : C; }
+  /** Aus der Übersicht aller Spiele wählen: Antwort ist «spiel:modus» */
+  async auswahl() { const a = await this.ask([this.waehler()], 'spiel', 'Was spielen wir?', this.topf().map(([id, m]) => ({ id: `${id}:${m}`, label: MINIS[id].name, n: this.gz[id] || 0 })), 180), [id, m] = a.split(':'); this.gz[id] = (this.gz[id] || 0) + 1; return [id, m]; }
+  /** Was sich jemand gerade anschaut, zeigen auch die anderen Bildschirme */
+  zeig(id, v) { const a = this.cur; if (a?.kind !== 'spiel' || !a.who.includes(id) || typeof v !== 'string' || !/^[ag]:[a-z]{2,12}$/.test(v)) return; const m = { t: 'zeig', v }; this.io.cast(m); this.io.zeig?.(v); }
+  /** Alle Paare aus Spiel und Modus, die für diese Gruppe Sinn ergeben */
+  topf() { const G = this.G; return choices(G.players.reduce((n, u) => n + u.members.length, 0), G.teamsOn ? G.players.length : 0); }
   /** Items, die offen auf dem Brett liegen */
   refill() { const G = this.G; for (let t = 0; G.drops.length < Q.drops && t < 60; t++) { const lv = G.drops.filter((d) => NODES[d.n].lv === 0).length < 3 ? 0 : pick([1, -1]), n = pick(NODES.filter((x) => x.lv === lv && ['coin', 'loss', 'gold', 'schatz', 'lava', 'riss', 'loch', 'trap', 'event', 'heart', 'spende', 'steuer'].includes(x.type))).i; if (n !== G.star && dist(START, n) < 99 && ![...G.drops, ...G.traps, ...G.loot].some((d) => d.n === n)) G.drops.push({ n, it: pick(ITEM_POOL) }); } }
   async turn(p) {
@@ -419,7 +423,7 @@ export class Host {
   /** Zieht Spiel, Modus und Teams. Was gerade dran war, kommt so schnell nicht wieder */
   draw(force, fmode) {
     const G = this.G, all = G.players.flatMap((u) => u.members), un = G.teamsOn ? G.players.length : 0; let C = this.topf();
-    if (force) C = C.filter(([id, m]) => id === force && (!fmode || m === fmode)); else { const k = Math.min(this.last.length, Math.floor(new Set(C.map((c) => c[0])).size * 0.7)), old = new Set(this.last.slice(-Math.max(0, k))), f = C.filter((c) => !old.has(c[0])); if (f.length) C = f; if (!(G.nur && G.opts.sorte === 'kopf') && this.last.slice(-2).filter((k) => MINIS[k]?.panel).length === 2) { const g = C.filter((c) => !MINIS[c[0]].panel); if (g.length) C = g; } }
+    if (force) C = C.filter(([id, m]) => id === force && (!fmode || m === fmode)); else { const k = Math.min(this.last.length, Math.floor(new Set(C.map((c) => c[0])).size * 0.7)), old = new Set(this.last.slice(-Math.max(0, k))), f = C.filter((c) => !old.has(c[0])); if (f.length) C = f; if (this.last.slice(-2).filter((k) => MINIS[k]?.panel).length === 2) { const g = C.filter((c) => !MINIS[c[0]].panel); if (g.length) C = g; } }
     const W = { ffa: 4, duo: 2.4, seiten: 1.3, boss: 3 }; if (this.lastMode) W[this.lastMode] *= 0.3; const M = [...new Set(C.map((c) => c[1]))]; let x = rnd() * M.reduce((q, m) => q + W[m], 0), mode = M[0]; for (const m of M) { x -= W[m]; if (x <= 0) { mode = m; break; } }
     const L = C.filter((c) => c[1] === mode), id = L[Math.floor(rnd() * L.length)][0]; this.last.push(id); this.lastMode = mode;
     // Den Boss gibt zuerst, wer es am seltensten war. Dessen Team schaut zu
@@ -430,7 +434,7 @@ export class Host {
   async mini(force, fmode) {
     const G = this.G, d = this.draw(force, fmode), { id, ids, mode, tm, boss } = d, mm = { mode, tm, boss };
     G.phase = 'mini'; G.mini = id; G.mm = mm; this.mids = ids;
-    await this.emit({ t: 'wahl', id, ids, ...mm, fest: force && G.nur ? 1 : 0, reel: shuffle(Object.keys(MINIS).filter((k) => k !== id)).slice(0, 14) });
+    await this.emit({ t: 'wahl', id, ids, ...mm, mo: this.topf().filter((c) => c[0] === id).map((c) => c[1]), fest: force && G.nur ? 1 : 0, reel: shuffle(Object.keys(MINIS).filter((k) => k !== id)).slice(0, 14) });
     await this.emit({ t: 'mini', id, ids, ...mm });
     await this.ask(G.people.filter((p) => !p.bot), 'ready', MINIS[id].name, [{ id: 'ok', label: 'Bereit', icon: 'check' }], 25);
     const r = this.run; this.inputs = {}; this.wetten = {}; this.wettT = {};
@@ -501,7 +505,7 @@ export class Host {
   botAnswer(p, a, lazy) {
     const o = a.opts, G = this.G;
     const lead = this.rank()[0] === p, kind = p.moral >= 0;
-    if (a.kind === 'spiel') return pick(o).id;
+    if (a.kind === 'spiel') { const n = Math.min(...o.map((x) => x.n)); return pick(o.filter((x) => x.n === n)).id; }
     if (a.kind === 'main') {
       if (lazy) return 'roll';
       const no = { koffer: p.hp > 4, kuchen: p.hp > 5, klavier: lead, sarg: lead, express: p.coins < Q.starPrice, umzug: dist(p.pos, G.star) < 8, ablass: p.moral > 3, testament: p.moral > 2, kaktus: p.hp < 4, schnauz: !lead && rnd() < 0.5, blitz: kind && rnd() < 0.5, bankraub: lead, dieb: false };

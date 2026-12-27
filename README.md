@@ -59,8 +59,9 @@ Auf der Erde aller Karten sitzt Bettler-Berti. Er fragt: «Hast du einen Ewro?»
 Wer keine Lust auf das Brett hat, wählt in der Lobby **Nur Minispiele**. Dann folgt ein Minispiel auf das andere, dazwischen kommt ein Zwischenstand. Alle starten mit 10 Münzen, das letzte Spiel zählt doppelt, und am Schluss gewinnen die meisten Münzen. Bei Gleichstand zählen die gewonnenen Spiele. Items, Sterne und Leben gibt es hier nicht, Wetten schon.
 
 - **Wie viele:** 5, 10, 15, 20 oder 30 Spiele
-- **Welche:** bunt gemischt, nur Action oder nur Köpfchen
-- **Wer wählt:** der Zufall, die Person auf dem letzten Platz (aus drei Spielen) oder die Leitung (aus der ganzen Liste)
+- **Wer aussucht:** die Leitung, alle reihum oder die Person auf dem letzten Platz
+
+Einen Zufallsgenerator gibt es hier nicht. Wer an der Reihe ist, sieht eine Übersicht aller Spiele mit Vorschaubild und kurzer Erklärung, gruppiert nach Art: Überleben, Raufen, Sammeln, Rennen, Timing, Seite gegen Seite, Einer gegen alle, Quiz, Rätsel und Reden. Ein Tipp auf das Spiel zeigt es gross, dann wählt man das Format. Die anderen Bildschirme blättern mit, damit alle mitreden können. Was schon dran war, ist markiert.
 
 Diese Partien zählen nicht für die Ewige Rangliste.
 
@@ -83,7 +84,7 @@ Ein kleiner Angriff kostet 1 Punkt, ab 3 Schaden 2 und ab 6 Schaden 3. Ein Mord 
 
 ### Minispiele
 
-Vor jedem Minispiel zieht der Schicksalsautomat das Spiel, den Modus und die Teams. Es gibt 82 Spiele und vier Modi, darunter Quiz, Schätzfragen, Wahr oder falsch, Länder am Umriss erkennen, Flaggen, Orte auf der Weltkarte, Bilderrätsel, Memory, Abstimmungen, Lügengeschichten und eine Operation mit der Pinzette. Mehr als zwei Rätsel hintereinander zieht er nicht.
+Vor jedem Minispiel zieht der Schicksalsautomat das Spiel, den Modus und die Teams. Zur Auswahl stehen nur Formate, die zum Spiel und zur Gruppe passen: Fussball gibt es nur mit zwei Seiten, Zweierteams nur bei gerader Personenzahl und nur dort, wo man sich helfen kann, Abstimmungen erst ab drei Personen. Es gibt 82 Spiele und vier Modi, darunter Quiz, Schätzfragen, Wahr oder falsch, Länder am Umriss erkennen, Flaggen, Orte auf der Weltkarte, Bilderrätsel, Memory, Abstimmungen, Lügengeschichten und eine Operation mit der Pinzette. Mehr als zwei Rätsel hintereinander zieht er nicht.
 
 Bei «Zeitmaschine» wird ein absurdes Ereignis genannt, das wirklich passiert ist: ein Hahn auf dem Scheiterhaufen, ein Nashorn im Stadtrat, ein Einmarsch in Liechtenstein. Alle stellen am Regler das Jahr ein. Wer am nächsten dran ist, bekommt 10 Punkte, das genaue Jahr gibt 5 dazu. Wer am weitesten weg ist, landet unter einem Dinosaurier. Die 142 Ereignisse stehen in `src/ereignisse.js`: Satz, Jahr und Nachsatz, vor Christus mit Minus. Neue lassen sich dort einfach anhängen, sortiert nach Jahr.
 
@@ -103,7 +104,7 @@ Bei «Verbotene Worte» erklärt eine Person laut ein Wort, im selben Raum oder 
 
 
 - **Jeder gegen jeden**
-- **Zweierteams:** ab 4 Personen, ausgelost
+- **Zweierteams:** ab 4 Personen und bei gerader Zahl, ausgelost
 - **Zwei Seiten:** Himmel gegen Hölle, zum Beispiel beim Schädelkick oder Seilziehen
 - **Einer gegen alle:** ab 3 Personen. Eine Person ist der Boss mit eigener Aufgabe, etwa als Teufelsfaust, Kegelkugel, Minotaurus oder Drache. Boss wird zuerst, wer es am seltensten war.
 
@@ -146,6 +147,8 @@ Jede Freundesrunde hat ihr eigenes Buch. Es zählt über alle Abende hinweg Sieg
 
 Es gibt 77 Charaktere, alle von Anfang an wählbar. In der Lobby öffnet «Figur und Emotes» den Editor für Farbe, Gesicht, Garderobe und das Emote-Rad. Mit den Pfeilen neben der Figur blätterst du durch, ohne unten zu suchen. Von 42 gemeinsamen Emotes, darunter 12 Tänze, und dem eigenen Emote deines Charakters legst du neun ins Rad. Sie funktionieren in der Lobby und auf dem Brett, aber nicht im Minispiel.
 
+**Posen:** Die Pose ist die Haltung, die deine Figur im Stehen einnimmt. Zur Wahl stehen «Normal», die Spezialpose deines Charakters (alle 77 haben eine eigene) und zwölf gemeinsame: 67, Absolute Cinema, Sigma, Mewing, NPC, Facepalm, Sus, JoJo-Pose, T-Pose, Aura Farming, Peak und Brainrot. Öffne das Emote-Rad und klicke in die Mitte. Die Pose läuft ohne Ton weiter, bis du eine andere wählst, und bleibt auf deinem Gerät gespeichert. Bei Bewegung, Emotes und Todesfällen macht sie Pause. In Spielen, in denen die Haltung zählt oder etwas verraten würde (zum Beispiel «Luzifer sagt»), ist sie ausgeschaltet.
+
 ## Chat
 
 Nachrichten gehen an alle oder, wenn in Teams gespielt wird, nur an das eigene Team. Der Verlauf umfasst die letzten 60 Nachrichten und ist weg, sobald der Host den Raum schliesst. Der Code dazu steht in `src/chat.js`.
@@ -168,6 +171,7 @@ Nachrichten gehen an alle oder, wenn in Teams gespielt wird, nur an das eigene T
 | Inventar | Taste I | Rucksack-Knopf |
 | Chat | Taste T, Enter sendet, Escape schliesst | Sprechblasen-Knopf |
 | Emote-Rad | Taste E, dann 1 bis 9 oder Klick | Smiley-Knopf |
+| Posen-Rad | Taste P, oder Taste E und Klick in die Mitte | Smiley-Knopf, dann in die Mitte tippen |
 
 Ein Gamepad funktioniert in den Minispielen auch.
 
@@ -189,7 +193,11 @@ Ein Gamepad funktioniert in den Minispielen auch.
 | Aussehen der Minispiele | `src/view/arena.js`, `arena2.js` bis `arena7.js` und `kit.js` |
 | Quizfragen, Schätzfragen, Wörter | `src/fragen.js` |
 | Akten und Weisungen der Bürokratie | `src/amt.js` |
-| Länge und Auswahl bei «Nur Minispiele» | `src/data.js` (`ANZAHLEN`, `SORTEN`, `WAHLEN`) |
+| Länge und Auswahl bei «Nur Minispiele» | `src/data.js` (`ANZAHLEN`, `WAHLEN`) |
+| Gruppen und Kurzsätze der Übersicht | `src/arten.js` |
+| Erlaubte Formate pro Spiel | `src/data.js` (`modes`) und `src/sims.js` (`passt`, `MIND`) |
+| Namen der Posen, Reihenfolge im Rad | `src/posen.js` |
+| Bewegungen der Posen | `src/view/posen.js` |
 | Tafeln für Quiz, Wörter, Operation | `src/panel.js` |
 | Sprüche des Todes, Todesanzeigen, Bonussterne | `src/sprueche.js` |
 | Todesanimationen | `src/view/tod.js` |
@@ -219,8 +227,10 @@ Die Symbole, die Figuren im Editor und das Feuer am unteren Rand sind vorgerechn
 npm run build && npm run bilder && npm run build
 ```
 
+Die Vorschaubilder der Minispiele (`public/spiele`) entstehen mit `npm run vorschau`, einzelne mit `npm run vorschau -- kick,seil`.
+
 Neue Figuren und Items ohne vorgerechnetes Bild funktionieren trotzdem, das Gerät rechnet das Bild dann selbst. `npm run bilder` braucht Playwright.
 
-`node test/robust.cjs` prüft, ob ein Gerät nach einem Absturz zurückfindet. `node test/fern.cjs` prüft den Fernsehmodus: Leitung, Lesbarkeit, Steuerung und Wetten. `node test/tempo.cjs` prüft, ob Aktionen auf dem Brett lange genug stehen bleiben.
+`node test/robust.cjs` prüft, ob ein Gerät nach einem Absturz zurückfindet. `node test/fern.cjs` prüft den Fernsehmodus: Leitung, Lesbarkeit, Steuerung und Wetten. `node test/tempo.cjs` prüft, ob Aktionen auf dem Brett lange genug stehen bleiben. `node test/modus.cjs` spielt «Nur Minispiele» mit der Übersicht durch, `node test/posen.cjs` prüft alle Posen und das Posen-Rad.
 
 Technik: [three.js](https://threejs.org) für 3D, [PeerJS](https://peerjs.com) für die Verbindung zwischen den Geräten. Es gibt keinen eigenen Server und keine gespeicherten Daten. Flaggen aus [flag-icons](https://github.com/lipis/flag-icons) (MIT-Lizenz), Länderumrisse aus [Natural Earth](https://www.naturalearthdata.com) (gemeinfrei).

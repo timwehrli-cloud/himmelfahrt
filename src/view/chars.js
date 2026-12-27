@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { Q, Build, sph, cyl, cone, cap, tor, rbox, dome, flat, starGeo, sawGeo } from './build.js';
 import { BODIES } from '../look.js';
 import more from './bodies2.js'; import more3 from './bodies3.js'; import more4 from './bodies4.js'; import more5 from './bodies5.js'; import more6 from './bodies6.js'; import more7 from './bodies7.js';
-import { poseEmote } from './emo.js'; import { Aura } from './aura.js';
+import { poseEmote } from './emo.js'; import { haltung } from './posen.js'; import { Aura } from './aura.js';
 const RED = '#8f0317', BONE = '#ece0c4', STEEL = '#cfd6e0', INK = '#1a1220', WOOD = '#6b3f22', PI = Math.PI;
 const mix = (a, b, k) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), k).getHexString();
 const dark = (c, k = 0.25) => mix(c, '#2a0f1c', k), light = (c, k = 0.35) => mix(c, '#fff6ea', k);
@@ -213,6 +213,8 @@ export class Actor extends THREE.Group {
     this.hs = this.J.head.scale.clone(); this.hp = this.J.head.position.clone(); this.rig.scale.set(...this.base); this.rest = { L: p.armL.rest, R: p.armR.rest }; this.phase = Math.random() * 9; this.sp = 0; this.mode = 'idle'; this.t = 0; this.squash = 0; this.hitT = 0; this.actT = 0; this.flatK = 1;
   }
   parts() { return KEYS.map((k) => this.J[k]); }
+  /** Pose im Stehen, siehe posen.js */
+  steh(L) { this.stand = L[0]; }
   /** Hörner, Heiligenschein und alles dazwischen, −10 bis 10 */
   moral(m, sofort) { if (!m && !this.aura) return; (this.aura ||= new Aura(this)).setze(m, sofort); }
   anim(dt) {
@@ -233,7 +235,7 @@ export class Actor extends THREE.Group {
     if (this.hitT > 0) R.rotation.x -= 0.5 * Math.sin(this.hitT * 8);
     if (this.mode === 'flat') { this.flatK = 0.16; this.squash = 0.4; } else this.flatK += (1 - this.flatK) * Math.min(1, dt * 14);
     this.squash *= Math.exp(-dt * 7); const s = this.mode === 'flat' ? 0 : this.squash * Math.cos(this.t * 22), f = this.flatK, wd = 1 + (1 - f) * 0.45; R.scale.set(B[0] * (1 + s * 0.6) * wd, B[1] * (1 - s) * f, B[2] * (1 + s * 0.6) * wd);
-    J.legL.rotation.z = J.legR.rotation.z = 0; if (this.emo) { if (this.mode === 'idle' || this.mode === 'cheer') poseEmote(this, dt); else this.stopEmote(); } else { R.position.x = R.position.z = 0; }
+    J.legL.rotation.z = J.legR.rotation.z = 0; if (!this.emo) R.position.x = R.position.z = 0; haltung(this, dt); if (this.emo) { if (this.mode === 'idle' || this.mode === 'cheer') poseEmote(this, dt); else this.stopEmote(); }
     if (this.schwebt && this.mode !== 'flat' && this.mode !== 'sit') R.position.y += this.schwebt + Math.sin(t * 2.1) * 0.05; this.aura?.tick(dt);
   }
   /** Leuchtender Umriss, damit man die eigene Figur sofort findet */
@@ -249,6 +251,7 @@ export class Squad extends THREE.Group {
   get mode() { return this._s.mode; } set mode(v) { this._s.mode = v; this.m.forEach((a) => (a.mode = v)); }
   get sp() { return this._s.sp; } set sp(v) { this._s.sp = v; this.m.forEach((a) => (a.sp = v)); }
   set squash(v) { this.m.forEach((a) => (a.squash = v)); } set hitT(v) { this.m.forEach((a) => (a.hitT = v)); } set actT(v) { this.m.forEach((a) => (a.actT = v)); }
+  steh(L) { this.m.forEach((a, i) => (a.stand = L[i])); }
   parts() { return this.m.flatMap((a) => a.parts()); }
   moral(m, sofort) { this.m.forEach((a) => a.moral(m, sofort)); if (this.tag) { this.tagY ??= this.tag.position.y; this.tag.position.y = this.tagY + (this.m[0].aura?.hoch || 0) * 0.68; } }
   anim(dt) { this.m.forEach((a) => a.anim(dt)); }
