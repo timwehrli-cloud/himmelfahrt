@@ -16,7 +16,7 @@ export class Host {
   constructor(io) {
     this.io = io; this.asks = new Map(); this.askN = 0; this.inputs = {}; this.sim = null; this.run = 0; this.last = []; this.lastMode = null; this.bossN = {}; this.ps = {}; this.ex = {};
     // people = echte Personen und Bots, players = Einheiten auf dem Spielfeld (eine Person oder ein Team)
-    this.G = { phase: 'lobby', mode: 'online', opts: { rounds: 32, blood: 2, bonus: true, teams: false, map: 'treppe', tempo: 'normal' }, people: [], players: [], round: 0, order: [], turn: null, actor: null, star: -1, traps: [], loot: [], drops: [], graves: [], own: {}, final: false };
+    this.G = { phase: 'lobby', mode: 'online', opts: { rounds: 32, blood: 2, bonus: true, teams: false, map: 'treppe', tempo: 'normal', spiel: 'brett', anzahl: 10, sorte: 'alle', wahl: 'zufall' }, people: [], players: [], round: 0, order: [], turn: null, actor: null, star: -1, traps: [], loot: [], drops: [], graves: [], own: {}, final: false };
   }
   // ---------- Lobby ----------
   P(id) { return this.G.players.find((p) => p.id === id); }
@@ -89,12 +89,12 @@ export class Host {
     const G = this.G; const r = ++this.run; this.ps = {}; this.ex = {}; this.wetten = null; this.beginn = Date.now();
     this.units();
     G.map = KARTEN[G.opts.map] ? G.opts.map : pick(KARTEN_IDS); G.welt = grund(G.map); lade(G.map, G.welt);
-    Object.assign(G, { phase: 'board', round: 0, bettler: null, traps: [], loot: [], drops: [], graves: [], own: {}, final: false, turn: null, star: pick(STAR_SPOTS.slice(1)) });
-    try { await this.game(); } catch (e) { if (e !== STOP) throw e; } finally { if (r === this.run) this.sim = null; }
+    Object.assign(G, { phase: 'board', round: 0, bettler: null, traps: [], loot: [], drops: [], graves: [], own: {}, final: false, turn: null, star: pick(STAR_SPOTS.slice(1)), nur: G.opts.spiel === 'mini', geheim: false, vor: null });
+    try { await (G.nur ? this.miniPartie() : this.game()); } catch (e) { if (e !== STOP) throw e; } finally { if (r === this.run) this.sim = null; }
   }
   toLobby() {
     this.run++; this.sim = null; this.asks.clear();
-    const G = this.G; G.phase = 'lobby'; G.people = G.people.filter((p) => p.on || p.npc); G.people.forEach((p) => { if (!p.npc) p.bot = false; }); G.players = []; G.turn = G.actor = null; G.final = false; this.sync();
+    const G = this.G; G.phase = 'lobby'; G.people = G.people.filter((p) => p.on || p.npc); G.people.forEach((p) => { if (!p.npc) p.bot = false; }); G.players = []; G.turn = G.actor = null; G.final = G.nur = G.geheim = false; this.sync();
   }
   async game() {
     const G = this.G, vals = shuffle([...Array(Q.die)].map((_, i) => i + 1)).slice(0, G.players.length);
@@ -113,6 +113,25 @@ export class Host {
     }
     await this.finish();
   }
+  /** Partie ohne Brett: ein Minispiel nach dem anderen. Das letzte zählt doppelt, am Schluss gewinnen die meisten Münzen */
+  async miniPartie() {
+    const G = this.G, N = G.opts.anzahl; G.order = shuffle(G.players.map((p) => p.id)); let alt = null; await this.emit({ t: 'intro', text: line('nur') });
+    for (G.round = 1; G.round <= N; G.round++) {
+      G.final = N > 2 && G.round === N; G.phase = 'board'; const R = this.rank(), pl = Object.fromEntries(R.map((p) => [p.id, 1 + R.filter((q) => q.coins > p.coins).length])); if (G.final) G.vor = Object.fromEntries(R.map((p) => [p.id, p.coins]));
+      await this.emit({ t: 'round', final: G.final, text: line('letztes'), stand: G.round > 1 ? R.map((p) => ({ id: p.id, pl: pl[p.id], auf: alt ? alt[p.id] - pl[p.id] : 0 })) : null }); alt = G.round > 1 ? pl : null;
+      await this.mini(await this.auswahl());
+    }
+    await this.finish();
+  }
+  /** Wer das nächste Spiel bestimmt: niemand, die Person auf dem letzten Platz oder die Leitung */
+  async auswahl() {
+    const G = this.G, w = G.opts.wahl, alle = [...new Set(this.topf().map((c) => c[0]))], O = (id) => ({ id, label: MINIS[id].name, icon: MINIS[id].ic });
+    if (w === 'letzte' && G.round > 1) { const alt = new Set(this.last.slice(-Math.floor(alle.length * 0.6))), neu = alle.filter((id) => !alt.has(id)); return this.ask([this.rank().at(-1)], 'spiel', 'Der letzte Platz wählt das Spiel', shuffle(neu.length > 2 ? neu : alle).slice(0, 3).map(O), 30); }
+    if (w !== 'leitung') return undefined; const da = (p) => p && !p.bot && p.on, p = [this.H(G.chef), this.H('host'), ...G.people].find(da); if (!p) return undefined;
+    const a = await this.ask([p], 'spiel', 'Was spielen wir?', [{ id: 'zufall', label: 'Überrasch uns', icon: 'dice' }, ...alle.map(O).sort((x, y) => x.label.localeCompare(y.label, 'de'))], 90); return a === 'zufall' ? undefined : a;
+  }
+  /** Alle Spiele mit Modus, die zur Gruppe und zur gewählten Sorte passen */
+  topf() { const G = this.G, C = choices(G.players.reduce((n, u) => n + u.members.length, 0), G.teamsOn ? G.players.length : 0), s = G.nur ? G.opts.sorte : 'alle', f = C.filter(([id]) => s === 'alle' || !!MINIS[id].panel === (s === 'kopf')); return f.length ? f : C; }
   /** Items, die offen auf dem Brett liegen */
   refill() { const G = this.G; for (let t = 0; G.drops.length < Q.drops && t < 60; t++) { const lv = G.drops.filter((d) => NODES[d.n].lv === 0).length < 3 ? 0 : pick([1, -1]), n = pick(NODES.filter((x) => x.lv === lv && ['coin', 'loss', 'gold', 'schatz', 'lava', 'riss', 'loch', 'trap', 'event', 'heart', 'spende', 'steuer'].includes(x.type))).i; if (n !== G.star && dist(START, n) < 99 && ![...G.drops, ...G.traps, ...G.loot].some((d) => d.n === n)) G.drops.push({ n, it: pick(ITEM_POOL) }); } }
   async turn(p) {
@@ -298,7 +317,7 @@ export class Host {
     await this.emit({ t: 'die', why, p: p.id, by: killer?.id || null, node, lost, heir, up, moral: p.moral, ad: obituary(why, p.name) }); if (killer && rnd() < 0.6) this.komm('mord', p.name, killer.name, 1, 0); else this.komm(up ? 'himmel' : 'hoelle', p.name, '', 0.8, 0);
     if (erbin) await this.emit({ t: 'coins', p: erbin.id, d: lost - heir, why: 'Gefälschtes Testament' });
   }
-  rank() { return [...this.G.players].sort((a, b) => b.stars - a.stars || b.coins - a.coins || b.hp - a.hp); }
+  rank() { return [...this.G.players].sort((a, b) => b.stars - a.stars || b.coins - a.coins || b.hp - a.hp || b.wins - a.wins); }
   async starOffer(p) {
     const G = this.G;
     if (p.coins < Q.starPrice) return this.emit({ t: 'say', text: line('noStar', p.name), at: G.star });
@@ -399,8 +418,8 @@ export class Host {
   // ---------- Minispiel ----------
   /** Zieht Spiel, Modus und Teams. Was gerade dran war, kommt so schnell nicht wieder */
   draw(force, fmode) {
-    const G = this.G, all = G.players.flatMap((u) => u.members), un = G.teamsOn ? G.players.length : 0; let C = choices(all.length, un);
-    if (force) C = C.filter(([id, m]) => id === force && (!fmode || m === fmode)); else { const k = Math.min(this.last.length, Math.floor(new Set(C.map((c) => c[0])).size * 0.7)), old = new Set(this.last.slice(-Math.max(0, k))), f = C.filter((c) => !old.has(c[0])); if (f.length) C = f; if (this.last.slice(-2).filter((k) => MINIS[k]?.panel).length === 2) { const g = C.filter((c) => !MINIS[c[0]].panel); if (g.length) C = g; } }
+    const G = this.G, all = G.players.flatMap((u) => u.members), un = G.teamsOn ? G.players.length : 0; let C = this.topf();
+    if (force) C = C.filter(([id, m]) => id === force && (!fmode || m === fmode)); else { const k = Math.min(this.last.length, Math.floor(new Set(C.map((c) => c[0])).size * 0.7)), old = new Set(this.last.slice(-Math.max(0, k))), f = C.filter((c) => !old.has(c[0])); if (f.length) C = f; if (!(G.nur && G.opts.sorte === 'kopf') && this.last.slice(-2).filter((k) => MINIS[k]?.panel).length === 2) { const g = C.filter((c) => !MINIS[c[0]].panel); if (g.length) C = g; } }
     const W = { ffa: 4, duo: 2.4, seiten: 1.3, boss: 3 }; if (this.lastMode) W[this.lastMode] *= 0.3; const M = [...new Set(C.map((c) => c[1]))]; let x = rnd() * M.reduce((q, m) => q + W[m], 0), mode = M[0]; for (const m of M) { x -= W[m]; if (x <= 0) { mode = m; break; } }
     const L = C.filter((c) => c[1] === mode), id = L[Math.floor(rnd() * L.length)][0]; this.last.push(id); this.lastMode = mode;
     // Den Boss gibt zuerst, wer es am seltensten war. Dessen Team schaut zu
@@ -411,7 +430,7 @@ export class Host {
   async mini(force, fmode) {
     const G = this.G, d = this.draw(force, fmode), { id, ids, mode, tm, boss } = d, mm = { mode, tm, boss };
     G.phase = 'mini'; G.mini = id; G.mm = mm; this.mids = ids;
-    await this.emit({ t: 'wahl', id, ids, ...mm, reel: shuffle(Object.keys(MINIS).filter((k) => k !== id)).slice(0, 14) });
+    await this.emit({ t: 'wahl', id, ids, ...mm, fest: force && G.nur ? 1 : 0, reel: shuffle(Object.keys(MINIS).filter((k) => k !== id)).slice(0, 14) });
     await this.emit({ t: 'mini', id, ids, ...mm });
     await this.ask(G.people.filter((p) => !p.bot), 'ready', MINIS[id].name, [{ id: 'ok', label: 'Bereit', icon: 'check' }], 25);
     const r = this.run; this.inputs = {}; this.wetten = {}; this.wettT = {};
@@ -422,11 +441,11 @@ export class Host {
     this.sim = null;
     // Die Wertung kommt fertig aus dem Spiel: Was dort angezeigt wurde, entscheidet über Platz, Münzen und Items. In 4er-Teams zählt das Team
     const rk = sim.ranking(), Z = sim.platz(rk), zwei = mode === 'boss' || mode === 'seiten', wo = (u) => Math.min(...u.members.map((m) => Z[m] ?? Infinity));
-    const us = [...G.players].sort((x, y) => wo(x) - wo(y)), rows = [], order = [];
-    for (let i = 0; i < us.length;) { const g = us.filter((u) => wo(u) === wo(us[i])), place = wo(us[i]) - 1, alle = us.length > 1 && g.length === us.length; let c = Math.ceil(g.reduce((x, _, j) => x + (Q.rewards[i + j] ?? 1), 0) / g.length); if (zwei && !alle) c = place ? Math.min(c, Q.zweiter) : Math.max(c, Q.erster); /* gewinnt eine ganze Seite, soll sich das für alle lohnen */ for (const u of shuffle(g)) { const mem = u.members.filter((m) => m in Z), tm = sim.by(mem[0]).tm; u.coins += c; if (place === 0) u.wins++; if (us.length > 1 && i + g.length === us.length && place > 0) this.z(u, 'letzt'); const it = [], n2 = alle ? 1 : Q.miniItems[place] || 0; let pf = 0; for (let k = 0; k < n2; k++) { if (u.items.length < Q.maxItems) { const x = pick(ITEM_POOL); u.items.push(x); it.push(x); } else pf += 3; } u.coins += pf; rows.push({ id: u.id, place: place + 1, c, it, pf, sc: sim.stext(tm, mem) }); order.push(u.id); } i += g.length; }
-    G.order = order; delete G.mini; delete G.mm; const wetten = this.auszahlen(rk);
+    const us = [...G.players].sort((x, y) => wo(x) - wo(y)), rows = [], order = [], mal = G.nur && G.final ? 2 : 1;
+    for (let i = 0; i < us.length;) { const g = us.filter((u) => wo(u) === wo(us[i])), place = wo(us[i]) - 1, alle = us.length > 1 && g.length === us.length; let c = Math.ceil(g.reduce((x, _, j) => x + (Q.rewards[i + j] ?? 1), 0) / g.length); if (zwei && !alle) c = place ? Math.min(c, Q.zweiter) : Math.max(c, Q.erster); /* gewinnt eine ganze Seite, soll sich das für alle lohnen */ c *= mal; for (const u of shuffle(g)) { const mem = u.members.filter((m) => m in Z), tm = sim.by(mem[0]).tm; u.coins += c; if (place === 0) u.wins++; if (us.length > 1 && i + g.length === us.length && place > 0) this.z(u, 'letzt'); const it = [], n2 = G.nur ? 0 : alle ? 1 : Q.miniItems[place] || 0; let pf = 0; for (let k = 0; k < n2; k++) { if (u.items.length < Q.maxItems) { const x = pick(ITEM_POOL); u.items.push(x); it.push(x); } else pf += 3; } u.coins += pf; rows.push({ id: u.id, place: place + 1, c, it, pf, sc: sim.stext(tm, mem) }); order.push(u.id); } i += g.length; }
+    G.order = order; if (G.nur) G.geheim = G.final; delete G.mini; delete G.mm; const wetten = this.auszahlen(rk);
     await this.emit({ t: 'miniEnd', rows, wetten, id, mode, win: rk[0].map((pid) => ids.indexOf(pid)), bw: mode === 'boss' && rk[0].includes(ids[boss]) });
-    if (rnd() < 0.5) this.komm('sieg', this.P(order[0]).name, '', 0.9, 0); else this.komm('letzt', this.P(order.at(-1)).name, '', 0.9, 0);
+    if (G.nur && (G.final || rnd() < 0.5)) return; if (rnd() < 0.5) this.komm('sieg', this.P(order[0]).name, '', 0.9, 0); else this.komm('letzt', this.P(order.at(-1)).name, '', 0.9, 0);
   }
   // ---------- Wetten: Wer im Minispiel ausgeschieden ist, setzt auf die, die noch leben ----------
   /** Seiten, auf die man noch setzen kann: im Teamspiel das Team, im Bossspiel der Boss oder die Meute */
@@ -482,6 +501,7 @@ export class Host {
   botAnswer(p, a, lazy) {
     const o = a.opts, G = this.G;
     const lead = this.rank()[0] === p, kind = p.moral >= 0;
+    if (a.kind === 'spiel') return pick(o).id;
     if (a.kind === 'main') {
       if (lazy) return 'roll';
       const no = { koffer: p.hp > 4, kuchen: p.hp > 5, klavier: lead, sarg: lead, express: p.coins < Q.starPrice, umzug: dist(p.pos, G.star) < 8, ablass: p.moral > 3, testament: p.moral > 2, kaktus: p.hp < 4, schnauz: !lead && rnd() < 0.5, blitz: kind && rnd() < 0.5, bankraub: lead, dieb: false };
@@ -513,11 +533,11 @@ export class Host {
   }
   /** Zahlen der Partie für die ewige Rangliste. Bots zählen nicht, und allein zählt es auch nicht */
   ergebnis(rank) {
-    const G = this.G, L = G.people.filter((p) => !p.npc); if (L.length < 2) return null; const t = Date.now(), d = new Date(t - 6 * 3600e3), z = (n) => String(n).padStart(2, '0');
+    const G = this.G, L = G.people.filter((p) => !p.npc); if (L.length < 2 || G.nur) return null; const t = Date.now(), d = new Date(t - 6 * 3600e3), z = (n) => String(n).padStart(2, '0');
     return { id: t.toString(36) + Math.random().toString(36).slice(2, 12).padEnd(10, '0'), t, tag: `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`, runden: G.opts.rounds, n: rank.length, team: G.players.some((u) => u.team), p: L.map((h) => { const u = this.unit(h.id), s = u.st, w = this.ps[h.id] || {}, x = this.extrem(u); return { n: h.name, l: h.look, pl: rank.indexOf(u.id) + 1, s: { tode: u.deaths, opfer: u.kills, sterne: u.stars, mini: u.wins, letzte: s.letzt, verlust: s.verlust, einsen: s.pech, fallen: s.fallen, zeit: s.zeit, emotes: s.emotes, bettler: s.bettler, ...w, tief: x.tief, hoch: x.hoch, reich: u.coins }, art: x.art }; }) };
   }
   async finish() {
-    const G = this.G, bonus = G.opts.bonus ? this.orden() : []; G.phase = 'end'; const rank = this.rank().map((p) => p.id), N = (id) => this.P(id).name;
+    const G = this.G, bonus = G.opts.bonus && !G.nur ? this.orden() : []; G.phase = 'end'; const rank = this.rank().map((p) => p.id), N = (id) => this.P(id).name;
     let buch = null; try { buch = this.io.ende?.(this.ergebnis(rank)) || null; } catch (e) { console.error(e); } await this.emit({ t: 'end', bonus, rank, buch, text: { an: line('finale'), urteil: line('urteil'), weg: rank.slice(1).map((id) => line('weg', N(id))), zwei: line('letzte2'), krone: line('krone', N(rank[0])) } }); this.io.cast({ t: 'aus' });
   }
 }

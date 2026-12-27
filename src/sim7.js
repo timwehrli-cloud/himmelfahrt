@@ -25,9 +25,12 @@ class Heilig extends Sim {
   ext() { return { n: this.P.map((p) => p.n), s: this.P.map((p) => (p.sch > 0 ? 1 : 0)), l: this.L.map((l) => [l.id, r2(l.x), r2(l.z), r2(l.y)]) }; }
   think(p, b) {
     const [e, d] = this.near(p), l = this.L.find((q) => q.y < 3 && hypot(q.x - p.x, q.z - p.z) < 5), mich = e && d < 2.1 && p.n > 0 && this.rnd() < 0.16; if (l) return { x: l.x, z: l.z, hit: mich };
-    let z = null, m = -1e9; for (const q of this.P) if (q.tm !== p.tm && q.sch <= 0.3 && q.n > 0) { const w = q.n * 1.6 - hypot(q.x - p.x, q.z - p.z) * 0.5; if (w > m) { m = w; z = q; } }
-    if (z && (p.n < 3 || this.rnd() < 0.5)) { const f = hypot(z.x - p.x, z.z - p.z); return { x: z.x + z.vx * 0.2, z: z.z + z.vz * 0.2, hit: (f < 2.1 && abs(angd(p.f, atan2(z.x - p.x, z.z - p.z))) < 0.8 && this.rnd() < 0.4) || mich }; }
-    if (e) return { x: p.x - (e.x - p.x) / d * 3 - p.x * 0.5 + p.z * 0.3, z: p.z - (e.z - p.z) / d * 3 - p.z * 0.5 - p.x * 0.3, hit: mich }; return {};
+    let z = null, m = -1e9; for (const q of this.P) if (q.tm !== p.tm && q.sch <= 0.3 && q.n > 0) { const w = q.n * 1.1 - hypot(q.x - p.x, q.z - p.z) * 0.6 + (p.i * 7 + q.i * 13 + floor(this.t / 6) * 5) % 7 * 0.8; /* nicht alle auf dieselbe Person */ if (w > m) { m = w; z = q; } }
+    // Ein Drittel der Zeit in Sicherheit bringen, was man hat. So verteilen sich alle, statt einen Klumpen zu bilden
+    const u = floor(this.t / 2.8 + p.i * 0.37), weg = (u + p.i) % 3 === 0; if (weg && (!e || d > 1.8)) { const g = hash(p.i * 31 + u) * TAU, r = 3 + hash(p.i * 17 + u) * 4; return { x: sin(g) * r, z: cos(g) * r, hit: mich }; }
+    if (z && (p.n < 3 || this.rnd() < 0.5)) { const f = hypot(z.x - p.x, z.z - p.z); let ax = 0, az = 0; for (const q of this.P) if (q !== p && q !== z) { const g = hypot(p.x - q.x, p.z - q.z) || 0.1; if (g < 2.2) { ax += (p.x - q.x) / g; az += (p.z - q.z) / g; } } return { x: z.x + z.vx * 0.2 + ax * min(1, f * 0.4), z: z.z + z.vz * 0.2 + az * min(1, f * 0.4), hit: (f < 2.1 && abs(angd(p.f, atan2(z.x - p.x, z.z - p.z))) < 0.8 && this.rnd() < 0.4) || mich }; }
+    // Fliehen im Bogen quer übers Feld, statt sich am Rand in die Enge treiben zu lassen
+    if (e) { const a = atan2(p.x, p.z), k = a - atan2(e.x, e.z), g = a + (sin(k) >= 0 ? 1.15 : -1.15); return { x: sin(g) * 4.4, z: cos(g) * 4.4, hit: mich }; } return {};
   }
 }
 
@@ -89,7 +92,7 @@ class Wunsch extends Sim {
   }
   ext() { return this.W.map((o) => [o.id, r2(o.x), r2(o.z), o.a, r2(o.t), r2(o.w)]); }
   think(p, b) {
-    let z = null, m = -1e9, fx = 0, fz = 0; for (const o of this.W) { const d = hypot(o.x - p.x, o.z - p.z); if (o.a === 3) { if (d < 1.9 && o.t < 0.8) { fx += (p.x - o.x) / (d || 0.1) * 3; fz += (p.z - o.z) / (d || 0.1) * 3; } continue; } if (d / 6.3 > o.t + 0.25) continue; const w = WUNSCHWERT[o.a] * 2 - d * 0.6 - o.t * 0.8 + hash(o.id * 7 + p.i) * 2; if (w > m) { m = w; z = o; } }
+    let z = null, m = -1e9, fx = 0, fz = 0; for (const o of this.W) { const d = hypot(o.x - p.x, o.z - p.z); if (o.a === 3) { if (d < 1.9 && o.t < 0.8) { fx += (p.x - o.x) / (d || 0.1) * 3; fz += (p.z - o.z) / (d || 0.1) * 3; } continue; } if (d / 6.3 > o.t + 0.25) continue; const w = WUNSCHWERT[o.a] * 2 - d * 0.6 - o.t * 0.8 + hash(o.id * 7 + p.i) * 2 - min(4, this.P.filter((q) => q !== p && hypot(o.x - q.x, o.z - q.z) < d).length) * 1.1; /* wo schon andere stehen, lohnt es sich nicht */ if (w > m) { m = w; z = o; } }
     b.schl ??= 0.55 + this.rnd() * 0.35; if (this.rnd() > b.schl) { fx = fz = 0; } return z ? { x: z.x + fx, z: z.z + fz, hit: hypot(z.x - p.x, z.z - p.z) > 3 && z.t < 0.6 && this.rnd() < 0.3 } : { x: p.x * 0.8 + fx, z: p.z * 0.8 + fz };
   }
 }

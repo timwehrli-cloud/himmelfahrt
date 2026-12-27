@@ -1,6 +1,13 @@
 // Alle Texte, Figuren, Items und Zahlen des Spiels. Hier lässt sich am einfachsten schrauben.
 /** Rundenzahl, Name, Spruch in der Lobby */
 export const LAENGEN = [[8, 'Schnellschuss', 'Kurz und schmerzhaft.'], [16, 'Halbe', 'Reicht für ein paar Tote und ein Bier.'], [32, 'Standard', 'Ein ganz normaler Abend im Jenseits.'], [48, 'Gutdiese', 'Sagt vorher jemandem, wo ihr seid.'], [64, 'Goon-Sesh', 'Vorräte, Windeln und Testament bereitlegen.']];
+/** Nur Minispiele: Anzahl Spiele, Name, Spruch in der Lobby */
+export const ANZAHLEN = [[5, 'Kurzgrab', 'Reicht für eine Znünipause.'], [10, 'Reihengrab', 'Gut für eine Runde vor dem Ausgang.'], [15, 'Familiengruft', 'Danach redet ihr eine Weile nicht mehr miteinander.'], [20, 'Friedhof', 'Zwischendurch lüften.'], [30, 'Weltuntergang', 'Nur für Leute ohne Termine und ohne Daumenschmerzen.']];
+/** Welche Spiele in den Topf kommen, und wer das nächste bestimmt */
+export const SORTEN = { alle: ['Bunt gemischt', 'Alles, was wir haben.'], action: ['Action', 'Rennen, rammen, ausweichen. Denken stört nur.'], kopf: ['Köpfchen', 'Quiz, Rätsel, Zeichnen und Schätzen. Am schönsten mit Handys.'] };
+export const WAHLEN = { zufall: ['Zufall', 'Das Schicksal zieht. Es hat einen schlechten Geschmack.'], letzte: ['Letzter Platz', 'Wer hinten liegt, darf aus drei Spielen wählen.'], leitung: ['Leitung', 'Wer das Spiel leitet, sucht jedes Mal aus der ganzen Liste aus.'] };
+/** Wie weit ist die Partie: [Wort, jetzt, von] */
+export const lauf = (s) => { const n = s.nur ? s.opts.anzahl : s.opts.rounds; return [s.nur ? 'Spiel' : 'Runde', Math.max(1, Math.min(s.round, n)), n]; };
 /** Superwaffen der neuen Karten, eine je Ebene. target: ein Opfer aussuchen */
 export const WAFFEN = {
   rummel: {

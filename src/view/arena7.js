@@ -11,7 +11,7 @@ const hornGeo = (s) => geo((b) => { for (let i = 0; i < 15; i++) { const t = i /
 
 export const more7 = ({ lerp, disc, Pool }) => ({
   // ---------- Heiligenschein-Diebstahl ----------
-  heilig: { hw: 9.2, cam: [16.4, 12.2], zone: 'himmel', r: 9, gf: disc(9),
+  heilig: { hw: 9.2, cam: [17.4, 13, -0.8], zone: 'himmel', r: 9, gf: disc(9),
     build(c) {
       const b = new Build(); heavenStage(b, 9); island(b, 8.7, { flat: true, depth: 9, seed: 12, ...HEAV }, [0, -0.55, 0], 'snow'); b.add(cyl(7.5, 7.5, 0.05, 64), '#2b4a92', [0, 0.012, 0], [0, 0, 0], 1, 'gloss'); b.add(tor(7.5, 0.07, TAU, 64), GOLD, [0, 0.03, 0], [PI / 2, 0, 0], [1, 1, 0.4], 'metal'); for (let i = 0; i < 26; i++) b.add(starGeo(0.2 + (i % 3) * 0.08, 0.09, 0.03), '#ffe9a0', [sin(i * 2.4) * sqrt(i / 26) * 7, 0.045, cos(i * 2.4) * sqrt(i / 26) * 7], [PI / 2, 0, i], 1, 'gloss'); c.g.add(b.mesh());
       this.h = inst(c.g, geo((q) => { q.add(tor(0.42, 0.075, TAU, 34), '#ffc21a', [0, 0, 0], [PI / 2, 0, 0], 1, 'glow', 1.25); }), vert({ emissive: '#ffa800', emissiveIntensity: 0.55, roughness: 0.3 }), 80, false); this.n = c.ids.map(() => 1);
@@ -64,7 +64,7 @@ export const more7 = ({ lerp, disc, Pool }) => ({
     } },
 
   // ---------- Der letzte Wunsch ----------
-  wunsch: { hw: 9, cam: [16.8, 12.2], zone: 'himmel', r: 9, gf: disc(9),
+  wunsch: { hw: 9, cam: [17.6, 13, -0.8], zone: 'himmel', r: 9, gf: disc(9),
     build(c) {
       const b = new Build(); heavenStage(b, 9); island(b, 8.7, { flat: true, depth: 9, seed: 31, ...HEAV }, [0, -0.55, 0], 'snow'); b.add(cyl(8.55, 8.55, 0.05, 64), '#4a3578', [0, 0.012, 0], [0, 0, 0], 1, 'slab'); for (const q of [3, 6]) b.add(tor(q, 0.05, TAU, 60), '#c8a0f0', [0, 0.04, 0], [PI / 2, 0, 0], [1, 1, 0.4], 'glow', 0.7); for (let i = 0; i < 30; i++) b.add(starGeo(0.16 + (i % 3) * 0.07, 0.07, 0.03), '#e8d8ff', [sin(i * 2.4) * sqrt(i / 30) * 8, 0.045, cos(i * 2.4) * sqrt(i / 30) * 8], [PI / 2, 0, i], 1, 'gloss'); c.g.add(b.mesh());
       const M = [(q) => { q.add(starGeo(0.46, 0.22, 0.16), '#ffe9a0', [0, 0, 0], [0, 0, 0], 1, 'glow', 1.15); }, (q) => { q.add(rbox(0.72, 0.58, 0.72, 0.06), '#5fb8e8', [0, 0, 0], [0, 0, 0], 1, 'gloss'); q.add(rbox(0.16, 0.6, 0.74, 0.02), '#fff7e2', [0, 0.01, 0], [0, 0, 0], 1, 'cloth'); q.add(rbox(0.74, 0.6, 0.16, 0.02), '#fff7e2', [0, 0.01, 0], [0, 0, 0], 1, 'cloth'); for (const s of [-1, 1]) q.add(tor(0.13, 0.05, TAU, 16), '#fff7e2', [s * 0.14, 0.38, 0], [0, 0.4 * s, s * 0.6], 1, 'cloth'); }, (q) => { q.add(sph(1, 26, 18), GOLD, [0, -0.02, 0], [0, 0, 0], [0.62, 0.3, 0.36], 'metal'); q.add(cone(0.12, 0.62, 12), GOLD, [0.68, 0.1, 0], [0, 0, -1.1], 1, 'metal'); q.add(tor(0.2, 0.05, TAU, 20), GOLD, [-0.66, 0.05, 0], [0, 0, 0], 1, 'metal'); q.add(dome(0.2), GOLD, [0, 0.24, 0], [0, 0, 0], 1, 'metal'); q.add(sph(0.08), '#ff4a6a', [0, 0.46, 0], [0, 0, 0], 1, 'glow', 1.3); q.add(cyl(0.2, 0.3, 0.14, 18), GOLD, [0, -0.33, 0], [0, 0, 0], 1, 'metal'); }, (q) => { skull(q, 0, -0.35, 0, 1.25, 0, '#9a6ad0'); for (const s of [-1, 1]) q.add(sph(0.075), '#7dff5a', [s * 0.15, 0.08, 0.42], [0, 0, 0], 1, 'glow', 1.6); for (const s of [-1, 1]) q.add(cone(0.1, 0.42, 9), '#2a1236', [s * 0.3, 0.42, 0], [0, 0, -s * 0.5], 1, 'gloss'); }].map(geo);
@@ -103,7 +103,7 @@ export const more7 = ({ lerp, disc, Pool }) => ({
     } },
 
   // ---------- Hörner wachsen ----------
-  hoerner: { hw: 9.2, cam: [17, 12.4], zone: 'hoelle', r: 9, gf: disc(9),
+  hoerner: { hw: 9.2, cam: [17.8, 13.2, -0.8], zone: 'hoelle', r: 9, gf: disc(9),
     build(c) {
       const b = new Build(); hellStage(b, 9, { col: '#7a5a5e' }); island(b, 8.7, { flat: true, depth: 10, seed: 41, ...HELL }, [0, -0.6, 0], 'rock'); c.g.add(b.mesh()); const mat = vert({ roughness: 0.35 }), H = [-1, 1].map(hornGeo);
       this.ho = c.act.map((A) => { const M = A.A, K = M.on ? A.J[M.on] : A.J.head, o = M.off || [0, 0, 0], g = new THREE.Group(); H.forEach((q) => { const m = new THREE.Mesh(q, mat); m.castShadow = true; g.add(m); }); g.position.set(o[0], o[1] + M.top[0] - 0.24 * M.top[2], o[2] + M.top[1]); K.add(g); g.k = 0.6; return g; });

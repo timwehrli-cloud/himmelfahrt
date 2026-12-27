@@ -7,7 +7,7 @@ import { Q, Build, sph, cyl, cone, cap, tor, rbox, canvasTex, MAT, sawGeo } from
 import { P, reaper, waterfall, saw, sign, FONT, henMesh, foliage } from './props.js';
 import { FX } from './fx.js'; import { Actor, Squad } from './chars.js'; import { model } from './items.js';
 import { NODES, ISLES, BRIDGES, HEAVEN, HELL, KARTE, lade } from '../board.js'; import { bruecke } from './bruecken.js'; import { Welt2 } from './welt2.js'; import { feuerWaffe, bettler, Berti } from './waffen.js';
-import { SPACES, ITEMS } from '../data.js'; import { redet } from '../audio.js';
+import { SPACES, ITEMS, lauf } from '../data.js'; import { redet } from '../audio.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), ease = (k) => k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
 
 const waterMat = () => { const m = new THREE.MeshStandardMaterial({ color: '#1f6f8f', roughness: 0.05, metalness: 0.35 }); m.onBeforeCompile = (s) => { s.uniforms.t = U.time; s.vertexShader = 'varying vec2 wp;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nwp=position.xz;'); s.fragmentShader = 'uniform float t;varying vec2 wp;\n' + s.fragmentShader.replace('#include <normal_fragment_maps>', 'vec2 g=vec2(cos(wp.x*5.+t*1.6)+.7*cos(wp.y*9.-t*2.1+wp.x*3.),cos(wp.y*6.-t*1.3)+.7*cos(wp.x*8.+t*1.9))*.055;normal=normalize(normal+normalize(vNormal.yzx+vec3(.001))*g.x+cross(normal,normalize(vNormal.yzx+vec3(.001)))*g.y);').replace('#include <color_fragment>', 'diffuseColor.rgb=mix(vec3(.02,.13,.2),vec3(.2,.55,.6),smoothstep(2.1,3.3,length(wp)));'); }; return m; };
@@ -196,9 +196,13 @@ export class BoardView {
     if (['turn', 'round', 'fair', 'welt', 'starMove', 'die', 'fate'].includes(e.t)) { await this.lies(); if (e.t === 'turn' || e.t === 'round') await this.wait(450); }
     if (s) { this.S = s; this.trail(s); } const pos = () => k.a.position.clone(); ui.prot?.zeig(e, s);
     switch (e.t) {
-      case 'intro': { this.place(s); hud(); this.fx.wipe(); this.overview(9); this.eng.snapCam(); this.say(e.text); snd('gong'); await this.wait(3000); const r = this.reaper.position; this.eng.aim(r.x + 2, r.y + 5, r.z + 13 * this.eng.zoom, r.x, r.y + 3, r.z, 1.4); await this.wait(2400); break; }
+      case 'intro': { this.place(s); hud(); this.fx.wipe(); s.nur ? this.focus(NODES[0], 1.2) : this.overview(9); this.eng.snapCam(); this.say(e.text); snd('gong'); await this.wait(3000); if (s.nur) { await this.wait(900); break; } const r = this.reaper.position; this.eng.aim(r.x + 2, r.y + 5, r.z + 13 * this.eng.zoom, r.x, r.y + 3, r.z, 1.4); await this.wait(2400); break; }
       case 'order': { this.focus(NODES[0], 1.15); ui.order(e.rolls, s); snd('drum'); await this.wait(3800); ui.closeOrder(); hud(); break; }
-      case 'round': { hud(); this.berti.stell(s.bettler ?? -1); this.overview(); ui.banner(`Runde ${s.round}`, `von ${s.opts.rounds}`); snd('gong'); await this.wait(1500); if (e.final) { snd('doom'); this.eng.shake(0.7); const v0 = U.doom.value; X.tween(2, (q) => setDoom(this.scene, v0 + (1 - v0) * q)); this.say(e.text); ui.banner('Schlussverkauf', 'Münzfelder zählen doppelt', 'red'); await this.wait(3600); } break; }
+      case 'round': if (s.nur) {
+        hud(); this.settle(s); this.focus(NODES[0], 1.2); const vorn = e.stand?.filter((x) => x.pl === 1) || [], [w, i, n] = lauf(s); if (vorn.length && vorn.length < s.players.length) vorn.forEach((x) => (this.tok[x.id].a.mode = 'cheer'));
+        if (e.stand) { ui.zwischen(e.stand, s); snd('drum'); await this.wait(2300 + e.stand.length * 330); ui.closeOrder(); } s.players.forEach((q) => (this.tok[q.id].a.mode = 'idle'));
+        if (e.final) { snd('doom'); this.eng.shake(0.7); const v0 = U.doom.value; X.tween(2, (q) => setDoom(this.scene, v0 + (1 - v0) * q)); this.say(e.text); ui.banner('Letztes Spiel', 'Alles zählt doppelt', 'red', 2600); await this.wait(3000); } else { ui.banner(`${w} ${i}`, `von ${n}`); snd('gong'); await this.wait(1400); } break;
+      } else { hud(); this.berti.stell(s.bettler ?? -1); this.overview(); ui.banner(`Runde ${s.round}`, `von ${s.opts.rounds}`); snd('gong'); await this.wait(1500); if (e.final) { snd('doom'); this.eng.shake(0.7); const v0 = U.doom.value; X.tween(2, (q) => setDoom(this.scene, v0 + (1 - v0) * q)); this.say(e.text); ui.banner('Schlussverkauf', 'Münzfelder zählen doppelt', 'red'); await this.wait(3600); } break; }
       case 'turn': { hud(); this.tags(true); this.settle(s); this.focus(NODES[p.pos], 0.88); ui.turn(p); snd('turn'); if (Math.random() < 0.4) this.say(e.text); await this.wait(1000); break; }
       case 'say': this.say(e.text); await this.wait(1500); break;
       case 'roll': {

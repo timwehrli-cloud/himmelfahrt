@@ -54,6 +54,16 @@ Die zwei neuen Karten bauen sich alle 3 Runden um, bei kurzen Partien alle 2. We
 
 Auf der Erde aller Karten sitzt Bettler-Berti. Er fragt: «Hast du einen Ewro?» Ja kostet 5 Münzen und gibt 1 Moral. Nein kostet 1 Leben, denn Berti beisst.
 
+### Nur Minispiele
+
+Wer keine Lust auf das Brett hat, wählt in der Lobby **Nur Minispiele**. Dann folgt ein Minispiel auf das andere, dazwischen kommt ein Zwischenstand. Alle starten mit 10 Münzen, das letzte Spiel zählt doppelt, und am Schluss gewinnen die meisten Münzen. Bei Gleichstand zählen die gewonnenen Spiele. Items, Sterne und Leben gibt es hier nicht, Wetten schon.
+
+- **Wie viele:** 5, 10, 15, 20 oder 30 Spiele
+- **Welche:** bunt gemischt, nur Action oder nur Köpfchen
+- **Wer wählt:** der Zufall, die Person auf dem letzten Platz (aus drei Spielen) oder die Leitung (aus der ganzen Liste)
+
+Diese Partien zählen nicht für die Ewige Rangliste.
+
 ### Drei Ebenen
 
 | Ebene | Was dich erwartet | Wie du hinkommst |
@@ -73,9 +83,19 @@ Ein kleiner Angriff kostet 1 Punkt, ab 3 Schaden 2 und ab 6 Schaden 3. Ein Mord 
 
 ### Minispiele
 
-Vor jedem Minispiel zieht der Schicksalsautomat das Spiel, den Modus und die Teams. Es gibt 76 Spiele und vier Modi, darunter Quiz, Schätzfragen, Wahr oder falsch, Länder am Umriss erkennen, Flaggen, Orte auf der Weltkarte, Bilderrätsel, Memory, Abstimmungen, Lügengeschichten und eine Operation mit der Pinzette. Mehr als zwei Rätsel hintereinander zieht er nicht.
+Vor jedem Minispiel zieht der Schicksalsautomat das Spiel, den Modus und die Teams. Es gibt 82 Spiele und vier Modi, darunter Quiz, Schätzfragen, Wahr oder falsch, Länder am Umriss erkennen, Flaggen, Orte auf der Weltkarte, Bilderrätsel, Memory, Abstimmungen, Lügengeschichten und eine Operation mit der Pinzette. Mehr als zwei Rätsel hintereinander zieht er nicht.
 
 Bei «Zeitmaschine» wird ein absurdes Ereignis genannt, das wirklich passiert ist: ein Hahn auf dem Scheiterhaufen, ein Nashorn im Stadtrat, ein Einmarsch in Liechtenstein. Alle stellen am Regler das Jahr ein. Wer am nächsten dran ist, bekommt 10 Punkte, das genaue Jahr gibt 5 dazu. Wer am weitesten weg ist, landet unter einem Dinosaurier. Die 142 Ereignisse stehen in `src/ereignisse.js`: Satz, Jahr und Nachsatz, vor Christus mit Minus. Neue lassen sich dort einfach anhängen, sortiert nach Jahr.
+
+Bei «Bürokratie der Unterwelt» kommen verstorbene Seelen mit ihrer Akte. Wer gut war, gehört in den Himmel, wer böse war, in die Hölle. Richtig gibt 2 Punkte, falsch kostet 2. Nach fünf Akten kommt die erste Weisung, zum Beispiel «Zahnärzte kommen immer in die Hölle». Sie geht immer vor. Personen, Berufe, Taten und Weisungen stehen in `src/amt.js`.
+
+Fünf weitere Spiele laufen über Joystick und Knopf:
+
+- **Heiligenschein-Diebstahl:** Alle tragen einen Heiligenschein. Klau den anderen ihren. Jeder Schein auf deinem Kopf bringt einen Punkt pro Sekunde. Wer im gleichen Moment zugreift, wehrt ab.
+- **Göttlicher Zorn:** Eine wütende Gewitterwolke schleudert Blitze. Der Boden leuchtet kurz vorher auf. Die Abstände werden immer kürzer. Der erste Treffer versengt, der zweite ist das Ende.
+- **Der letzte Wunsch:** Fang fallende Wünsche. Goldene zählen 5 Punkte, verfluchte kosten 3.
+- **Himmlische Baustelle:** Lass Wolken vom Kran fallen und bau den höchsten Turm. Wer schief baut, dem kippt er um.
+- **Hörner wachsen:** Friss Glut und Chilis. Mit jedem Bissen wachsen die Hörner, und das Ausweichen wird schwieriger. Trifft dich eine Feuerkugel, bricht ein Drittel ab.
 
 Bei «Künstlerpech» zeichnet eine Person auf dem eigenen Gerät und alle anderen raten. Bei «Schafspelz» jagt der Boss echte Mitspieler, die sich zwischen Schafen verstecken.
 
@@ -165,9 +185,11 @@ Ein Gamepad funktioniert in den Minispielen auch.
 | Animationen der Felder und Fallen | `src/view/fields.js` |
 | Animationen der Items | `src/view/use.js` |
 | Modelle der Items und Symbole | `src/view/items.js`, `items2.js`, `items3.js` und `items4.js` |
-| Regeln der Minispiele | `src/sim.js`, `src/sim2.js`, `src/sim3.js` und `src/sim4.js`, Auslosung in `src/sims.js` |
-| Aussehen der Minispiele | `src/view/arena.js`, `arena2.js`, `arena3.js`, `arena4.js` und `kit.js` |
+| Regeln der Minispiele | `src/sim.js` bis `src/sim7.js`, Auslosung in `src/sims.js` |
+| Aussehen der Minispiele | `src/view/arena.js`, `arena2.js` bis `arena7.js` und `kit.js` |
 | Quizfragen, Schätzfragen, Wörter | `src/fragen.js` |
+| Akten und Weisungen der Bürokratie | `src/amt.js` |
+| Länge und Auswahl bei «Nur Minispiele» | `src/data.js` (`ANZAHLEN`, `SORTEN`, `WAHLEN`) |
 | Tafeln für Quiz, Wörter, Operation | `src/panel.js` |
 | Sprüche des Todes, Todesanzeigen, Bonussterne | `src/sprueche.js` |
 | Todesanimationen | `src/view/tod.js` |
