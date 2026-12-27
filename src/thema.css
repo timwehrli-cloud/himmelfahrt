@@ -158,3 +158,4 @@ small.wt{display:inline-block;margin-left:6px;padding:1px 9px 2px;border-radius:
 @media (max-width:820px) and (orientation:portrait){#ui:has(.opts.viele) #top{visibility:hidden}}
 @media (max-height:520px) and (orientation:landscape){#ui:not(.ctl) #ask:has(.viele){width:auto;left:16px;right:88px;transform:none;max-width:none}#ui:not(.ctl) .opts.spiele.viele{width:100%}.ctl:has(.heim) #reak{display:none!important}.zwi h2{font-size:30px;padding:7px}.zwi .sub{margin:4px 0}.zwi .rk{gap:4px;grid-template-columns:1fr 1fr}.zwi .rk li{font-size:16px}}
 @media (max-height:520px) and (orientation:landscape){#lobby.chef .panel{width:calc(var(--bw)*39)}.mefig>img{max-width:64px;height:76px}.mefig .btn{font-size:14px;padding-inline:8px}}
+@media (max-height:520px) and (orientation:landscape){#ui[data-m=lobby]:has(#lobby.chef)>.tonb{right:50%;transform:translateX(50%)}}
