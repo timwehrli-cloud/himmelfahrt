@@ -1,5 +1,5 @@
 // Spielt ganze Partien nur mit Bots durch: `npm test`
-import { Host } from '../src/host.js'; import { SIMS, lots, choices, passt } from '../src/sims.js'; import { ART, KURZ } from '../src/arten.js'; import { ITEMS, MINIS } from '../src/data.js'; import { NODES, START, dist, STAR_SPOTS, lade, ganz, grund, wandeln, setzeWelt, BRIDGES } from '../src/board.js';
+import { Host } from '../src/host.js'; import { todesart, TODE } from '../src/tode.js'; import { SIMS, lots, choices, passt } from '../src/sims.js'; import { ART, KURZ } from '../src/arten.js'; import { ITEMS, MINIS } from '../src/data.js'; import { NODES, START, dist, STAR_SPOTS, lade, ganz, grund, wandeln, setzeWelt, BRIDGES } from '../src/board.js';
 let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('FEHLER', m); } };
 NODES.forEach((n) => { ok(n.next.length, 'Sackgasse ' + n.i); ok(dist(START, n.i) < 99, 'unerreichbar ' + n.i); ok(dist(n.i, START) < 99, 'kein Rückweg ' + n.i); });
 // Karten, die sich verändern: Nach jedem Umbau muss alles erreichbar bleiben und kein Feld auf einem anderen liegen
@@ -46,4 +46,7 @@ console.log('pro Person: Sterne', (st.stars / st.n).toFixed(2), 'Tode', (st.deat
 console.log('Items', Object.keys(used).length, JSON.stringify(used)); console.log('Felder', JSON.stringify(land));  ok(sp.up && sp.down, 'Auferstehung nur auf einer Seite');
 console.log('Wetten', nw); ok(nw > 20, 'kaum Wetten');
 console.log('Bauland je Partie', Object.entries(own).map(([k, v]) => k + ' ' + (v / 60).toFixed(1)).join(', '), '| Bonussterne je Partie', (nb / 60).toFixed(1)); console.log(Object.entries(bon).sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ' ' + v).join(', '));
+// Todesarten: Jede kommt dran, bevor sich viel wiederholt, und jede Ursache kennt nur echte Namen
+{ const W = ['event', 'miete', 'saege', 'klavier', 'rakete', 'gift', 'trap', 'bump', 'rad', 'loch'], G = new Set(), l = []; for (let i = 0; i < 90; i++) { const k = todesart(W[i % 10], { b: 'schwein', blut: 2, brett: true }); if (l.slice(-12).includes(k)) { bad++; console.log('Todesart zu früh wieder:', k); } l.push(k); G.add(k); if (!TODE[k]) { bad++; console.log('Todesart ohne Namen:', k); } } if (G.size < 52) { bad++; console.log('Nur', G.size, 'Todesarten in 90 Toden'); }
+  for (const b of ['noa', 'kwame']) for (let i = 0; i < 300; i++) for (const q of [{ brett: true }, { team: true, brett: true }, {}]) { const k = todesart([...W, 'burn', 'shot', 'boom', 'saw', 'mix', 'schluck'][i % 16], { b, blut: 2, ...q }); if (/asche|schmelz|wolf|wurst|raclette|toaster|haut|paket|kolben|waschmaschine|rest|guillotine|umgestuelpt/.test(k)) { bad++; console.log('Unpassend für', b, k); } } console.log('Todesarten in 90 Toden:', G.size); }
 console.log(bad ? bad + ' Fehler' : 'Alles in Ordnung'); process.exit(bad ? 1 : 0);

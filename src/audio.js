@@ -36,6 +36,7 @@ const S = {
 };
 // Welches Geräusch zu welchem Regler gehört. Was hier fehlt, zählt zum Spiel
 const ZU = {}; for (const [k, t] of [['ui', 'click chat tick turn beep go'], ['blut', 'splat die scream hit punch boom thud crack grind saw chop spikes shot zap strom screech sting fire thunder knall klatsch bohr gift zisch fall strike fuse laser wuerg klirr guss abfluss'], ['emo', 'schluck boing furz ruelps kotz mampf lach heul schnarch kuss wut zitter clap klapper robo quak muh sau cluck blubb gurr herzton pfeif telefon wecker hupe foehn spuel sirene tanz riff beat hat chor quietsch hochzieh hatschi spuck summ piep mixen']]) for (const n of t.split(' ')) ZU[n] = k;
+export const TOENE = () => Object.keys(S);
 export const snd = (n) => { if (!A || !S[n] || A.state !== 'running') return; const k = ZU[n] || 'spiel'; if (!pegel(k)) return; out = bus[k]; try { S[n](); } catch { /* Ton ist nie wichtig genug für einen Absturz */ } out = bus.spiel; };
 /** Redet der Tod gerade? */
 export const redet = () => { try { return !!window.speechSynthesis?.speaking; } catch { return false; } };

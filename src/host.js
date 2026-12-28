@@ -1,6 +1,6 @@
 // Spielleitung: läuft nur auf dem Gerät, das den Raum eröffnet hat, und entscheidet alles.
 import { schuld, mordlast, stufe } from './moral.js';
-import { RULES as Q, ITEMS, ITEM_POOL, SHOPS, RAD, WONDERS, FATES, MINIS, line, ORDEN, obituary, WAFFEN, BOTNAMES, PCOL, TEAMS, WURF, wurfPause } from './data.js';
+import { todesart } from './tode.js'; import { RULES as Q, ITEMS, ITEM_POOL, SHOPS, RAD, WONDERS, FATES, MINIS, line, ORDEN, obituary, WAFFEN, BOTNAMES, PCOL, TEAMS, WURF, wurfPause } from './data.js';
 import { cleanLook, randomLook } from './look.js';
 import { ALL } from './emotes.js'; import { cleanPose, RING } from './posen.js'; import { cleanChat } from './data.js';
 import { NODES, ISLES, BRIDGES, START, HEAVEN, HELL, LANDING, STAR_SPOTS, CANNONS, PREV, dist, isleOf, trapKind, lade, grund, wandeln, setzeWelt } from './board.js'; import { KARTEN, KARTEN_IDS } from './maps.js';
@@ -309,6 +309,8 @@ export class Host {
     p.hp = Math.max(0, p.hp - d); this.z(p, 'aua', d); if (by && by !== p) this.z(by, 'hieb', d); await this.emit({ t: 'hurt', p: p.id, d, why, w }); if (p.hp > 0) this.komm('aua', p.name, '', 0.4);
     if (p.hp <= 0) await this.die(p, why, by);
   }
+  /** Der Host wählt, damit alle Bildschirme denselben Tod zeigen. In Teams stirbt jede Figur auf ihre Art */
+  todesart(p, why) { const M = p.members || [p.id]; return M.map((id) => todesart(why, { b: this.G.people.find((q) => q.id === id)?.look?.b, blut: this.G.opts.blood, brett: true, team: M.length > 1 })); }
   async die(p, why, by) {
     if (p.engel) { p.engel = false; p.hp = 3; return this.emit({ t: 'engel', p: p.id }); }
     const G = this.G, lost = Math.ceil(p.coins * Q.deathShare), killer = by && by !== p ? by : null, heir = killer ? Math.floor(lost / 2) : 0, node = p.pos;
@@ -318,7 +320,7 @@ export class Host {
     G.graves.push({ n: node, name: p.name }); if (G.graves.length > 12) G.graves.shift();
     // Das Jüngste Gericht: Wer fair war, steht im Himmel wieder auf, alle anderen in der Hölle
     const up = p.moral >= 0; p.hp = Q.maxHp; p.pos = up ? HEAVEN : HELL; this.react(['lachen', 'klatschen', 'runter', 'eigen', 'po', 'geld'], p.members);
-    await this.emit({ t: 'die', why, p: p.id, by: killer?.id || null, node, lost, heir, up, moral: p.moral, ad: obituary(why, p.name) }); if (killer && rnd() < 0.6) this.komm('mord', p.name, killer.name, 1, 0); else this.komm(up ? 'himmel' : 'hoelle', p.name, '', 0.8, 0);
+    await this.emit({ t: 'die', why, p: p.id, by: killer?.id || null, node, lost, heir, up, moral: p.moral, art: this.todesart(p, why), ad: obituary(why, p.name) }); if (killer && rnd() < 0.6) this.komm('mord', p.name, killer.name, 1, 0); else this.komm(up ? 'himmel' : 'hoelle', p.name, '', 0.8, 0);
     if (erbin) await this.emit({ t: 'coins', p: erbin.id, d: lost - heir, why: 'Gefälschtes Testament' });
   }
   rank() { return [...this.G.players].sort((a, b) => b.stars - a.stars || b.coins - a.coins || b.hp - a.hp || b.wins - a.wins); }

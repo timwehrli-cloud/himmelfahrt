@@ -116,6 +116,10 @@ Es zählt immer die Zahl, die im Spiel neben dem Namen steht: Punkte, Meter, Sek
 
 In Teams zählt die Summe. Sind die Teams ungleich gross, zählt der Schnitt pro Person. Sobald die Zeit um ist, ändert sich am Ergebnis nichts mehr.
 
+### Todesarten
+
+Es gibt 60 Arten zu sterben. 32 grosse mit Requisiten kommen nur auf dem Brett vor, zum Beispiel Landhai, Raclette, Waschmaschine bei 90 Grad oder eine sehr langsame Killerschnecke. Die kleinen laufen auch in den Minispielen. Der Host wählt die Todesart, damit alle Bildschirme dieselbe zeigen. Was lange nicht dran war, kommt zuerst, so wiederholt sich fast nichts, bis alles einmal gezeigt wurde. Die Todesanzeige nennt die Todesart. Mit der Blut-Einstellung «Konfetti» fliessen Himbeersirup und Konfetti.
+
 ### Wetten für Ausgeschiedene
 
 Das Wettbüro öffnet nur in Spielen, in denen man tot bleibt. Steht die Figur wieder auf, bleibt die Steuerung auf dem Handy.
@@ -200,7 +204,8 @@ Ein Gamepad funktioniert in den Minispielen auch.
 | Bewegungen der Posen | `src/view/posen.js` |
 | Tafeln für Quiz, Wörter, Operation | `src/panel.js` |
 | Sprüche des Todes, Todesanzeigen, Bonussterne | `src/sprueche.js` |
-| Todesanimationen | `src/view/tod.js` |
+| Todesarten: Namen, Ursachen, Auswahl | `src/tode.js` |
+| Todesarten: Bewegungen | `src/view/tod.js` bis `tod5.js`, Bausteine in `todhilfe.js` |
 | Siegerehrung | `src/finale.js` |
 | Schicksalsautomat | `src/draw.js` |
 | Musikstücke | `src/songs.js`, gespielt von `src/music.js` |
@@ -231,6 +236,6 @@ Die Vorschaubilder der Minispiele (`public/spiele`) entstehen mit `npm run vorsc
 
 Neue Figuren und Items ohne vorgerechnetes Bild funktionieren trotzdem, das Gerät rechnet das Bild dann selbst. `npm run bilder` braucht Playwright.
 
-`node test/robust.cjs` prüft, ob ein Gerät nach einem Absturz zurückfindet. `node test/fern.cjs` prüft den Fernsehmodus: Leitung, Lesbarkeit, Steuerung und Wetten. `node test/tempo.cjs` prüft, ob Aktionen auf dem Brett lange genug stehen bleiben. `node test/modus.cjs` spielt «Nur Minispiele» mit der Übersicht durch, `node test/posen.cjs` prüft alle Posen und das Posen-Rad.
+`node test/robust.cjs` prüft, ob ein Gerät nach einem Absturz zurückfindet. `node test/fern.cjs` prüft den Fernsehmodus: Leitung, Lesbarkeit, Steuerung und Wetten. `node test/tempo.cjs` prüft, ob Aktionen auf dem Brett lange genug stehen bleiben. `node test/modus.cjs` spielt «Nur Minispiele» mit der Übersicht durch, `node test/posen.cjs` prüft alle Posen und das Posen-Rad. `node test/tode.cjs` spielt jede Todesart mit mehreren Figuren und mit und ohne Blut durch.
 
 Technik: [three.js](https://threejs.org) für 3D, [PeerJS](https://peerjs.com) für die Verbindung zwischen den Geräten. Es gibt keinen eigenen Server und keine gespeicherten Daten. Flaggen aus [flag-icons](https://github.com/lipis/flag-icons) (MIT-Lizenz), Länderumrisse aus [Natural Earth](https://www.naturalearthdata.com) (gemeinfrei).
