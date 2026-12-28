@@ -136,7 +136,17 @@ Am Schluss verleiht der Tod bis zu 11 Bonussterne, gezogen aus 32 Preisen vom Or
 
 ### Items
 
-Es gibt 40 Items. Du findest sie auf Item-Feldern, offen auf dem Brett und in den Läden. Jede Ebene hat einen Laden mit eigenem Angebot, der Schwarzmarkt in der Hölle ist 25 % günstiger. Fünf Items passen ins Inventar.
+Es gibt 45 Items. Du findest sie auf Item-Feldern, offen auf dem Brett und in den Läden. Jede Ebene hat einen Laden mit eigenem Angebot, der Schwarzmarkt in der Hölle ist 25 % günstiger. Fünf Items passen ins Inventar.
+
+Die neusten fünf:
+
+| Item | Preis | Wirkung |
+| --- | --- | --- |
+| Kampfgans | 15 | Verfolgt jemanden und frisst zu Beginn jedes Zugs 1 Leben und 2 Münzen. Läuft jemand vorbei, wechselt sie das Opfer. Das kann auch die Person sein, die sie losgeschickt hat. Nach sechs Bissen ist sie satt. |
+| Tanzender Sarg | 10 | Vier Sargträger tanzen mit jemandem 1 bis 6 Felder rückwärts. Das Feld am Schluss löst nichts aus. |
+| Ein-Stern-Bewertung | 6 | Der nächste Stern kostet die Person 25 statt 20 Münzen. |
+| Aluhut | 8 | Zwei Runden lang trifft dich kein Item, auch keine Bärenfalle. Was dich schon vorher erwischt hat, wirkt weiter. Schicksalskarten wirken bei dir doppelt. Superwaffen treffen weiterhin. |
+| Chemtrails | 20 | Alle anderen auf deiner Ebene bekommen eine Nebenwirkung: 2 Leben weniger, einen Zug lang rückwärts laufen, ein Riesenkopf oder 4 Münzen. |
 
 ## Ewige Rangliste
 
@@ -191,8 +201,8 @@ Ein Gamepad funktioniert in den Minispielen auch.
 | Felder und Wege der drei Ebenen | `src/board.js` |
 | Aussehen von Himmel und Hölle | `src/view/world.js` |
 | Animationen der Felder und Fallen | `src/view/fields.js` |
-| Animationen der Items | `src/view/use.js` |
-| Modelle der Items und Symbole | `src/view/items.js`, `items2.js`, `items3.js` und `items4.js` |
+| Animationen der Items | `src/view/use.js`, `use2.js` und `use3.js` |
+| Modelle der Items und Symbole | `src/view/items.js` und `items2.js` bis `items8.js` |
 | Regeln der Minispiele | `src/sim.js` bis `src/sim7.js`, Auslosung in `src/sims.js` |
 | Aussehen der Minispiele | `src/view/arena.js`, `arena2.js` bis `arena7.js` und `kit.js` |
 | Quizfragen, Schätzfragen, Wörter | `src/fragen.js` |

@@ -47,9 +47,9 @@ const scheibe = () => einmal('scheibe', () => new THREE.PlaneGeometry(2, 2).rota
 export const zeichen = (m) => { const g = new THREE.Group(); if (m < 0) g.add(hoerner(-m)); if (m > 0) { const s = schein(m); s.rotation.x = 0.42; s.position.y = 0.22; g.add(s); } return g; };
 
 /** Oberkante der Figur samt Hut, in Kopfkoordinaten. Der Heiligenschein sitzt darüber und nicht darin */
-function oben(a) {
+export function oben(a) {
   const A = a.A; if (A.oben !== undefined) return A.oben; const K = A.on ? a.J[A.on] : a.J.head, o = A.off || [0, 0, 0]; let h = A.top[0]; const miss = (g, x0, z0, dy) => g.traverse((m) => { const P = m.isMesh && !m.isInstancedMesh && m.geometry.attributes.position; if (P && !m.userData.nu) for (let i = 0; i < P.count; i += 2) if (abs(P.getX(i) - x0) < 0.24 && abs(P.getZ(i) - z0) < 0.34) h = max(h, P.getY(i) - dy); });
-  miss(K, o[0], o[2] + A.top[1], o[1]); if (!A.on) miss(a.J.body, 0, A.top[1] + a.hp.z, a.hp.y); return (A.oben = min(h, A.top[0] + 1.15));
+  miss(K, o[0], o[2] + A.top[1], o[1]); if (!A.on) { const hp = a.k0?.p || a.hp; miss(a.J.body, 0, A.top[1] + hp.z, hp.y); } return (A.oben = min(h, A.top[0] + 1.15));
 }
 /** Hängt an einer Figur und wächst mit ihr mit */
 export class Aura {
@@ -71,7 +71,7 @@ export class Aura {
     for (const k in T) if (k !== 'horn') T[k].traverse((o) => { o.userData.nu = 1; }); a.schwebt = m >= 9 ? 0.1 + (m - 9) * 0.08 : 0; if (a.tag) { a.tagY ??= a.tag.position.y; a.tag.position.y = a.tagY + this.hoch; } if (sofort) this.tick(0);
   }
   /** Platz über dem Kopf, den Hörner und Schein brauchen */
-  get hoch() { const n = abs(this.m); return n < 4 ? 0 : (n - 3) * (this.m < 0 ? 0.1 : 0.07); }
+  get hoch() { const n = abs(this.m); return (this.a.mehr || 0) + (n < 4 ? 0 : (n - 3) * (this.m < 0 ? 0.1 : 0.07)); }
   tick(dt) {
     if (!this.m) return; this.t += dt; this.pop = min(1, this.pop + dt * 1.5); const t = this.t, T = this.T, n = abs(this.m), k = this.pop, e = k >= 1 ? 1 : this.mehr ? max(0.02, 1 - exp(-6 * k) * cos(k * 13)) : 1 + sin(k * PI * 3) * 0.12 * (1 - k); FUNKEN(this.m < 0 ? 1 : 0).uniforms.t.value = performance.now() / 1000;
     for (const q of ['horn', 'schein', 'kranz', 'schwanz']) if (T[q]) T[q].scale.setScalar(T[q].userData.s * e);

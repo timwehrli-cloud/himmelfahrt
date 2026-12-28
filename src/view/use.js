@@ -1,7 +1,8 @@
 // Items wirken sofort: kurzer Auftritt, dann passiert es
 import * as THREE from 'three';
 import { model } from './items.js'; import { Build, cone, cyl, tor } from './build.js';
-import { ITEMS } from '../data.js'; import { NODES } from '../board.js'; import { tools, fly, travel, beam } from './fields.js'; import { NEU } from './use2.js';
+import { ITEMS } from '../data.js'; import { NODES } from '../board.js'; import { tools, fly, travel, beam } from './fields.js'; import { NEU } from './use2.js'; import { NEU3 } from './use3.js';
+Object.assign(NEU, NEU3);
 const v3 = (x, y, z) => new THREE.Vector3(x, y, z), ease = (k) => (k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2), out = (k) => 1 - (1 - k) ** 3;
 export async function useItem(V, e, s, p, k, q, hud) {
   const T = tools(V), { X, S, ui, tw, wait, add, rm } = T, a = k.a.position, it = e.item, m = model(it), H = (e.hits || []).map((id) => V.tok[id]).filter(Boolean), pos = (g) => g.a.position, chest = (g) => pos(g).clone().add(v3(0, 1, 0));

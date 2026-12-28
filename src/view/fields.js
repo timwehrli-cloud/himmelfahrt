@@ -1,5 +1,5 @@
 // Was auf den Feldern passiert: Fallen, Lifte, Löcher, Glücksrad, Teufel und alles andere, was sich bewegt
-import { stufe, moralName, moralSpruch } from '../moral.js';
+import { KLEINE, anhang } from './use3.js'; import { stufe, moralName, moralSpruch } from '../moral.js';
 import * as THREE from 'three';
 import { Build, sph, cyl, cone, cap, tor, rbox } from './build.js';
 import { model } from './items.js'; import { Actor } from './chars.js'; import { PRESETS } from '../look.js';
@@ -84,6 +84,7 @@ export async function playField(V, e, s, p, k) { const n = NODES[p.pos], T = too
 // ---------- Kleine Ereignisse zwischen Figuren ----------
 export async function small(V, e, s, p, k, q) {
   const T = tools(V), { X, S, ui, tw, wait, add, rm } = T, a = k?.a.position;
+  if (KLEINE[e.t]) return KLEINE[e.t](V, e, s, k, q, T);
   switch (e.t) {
     case 'moral': {
       const up = e.d > 0, m = p.moral, n = Math.abs(stufe(m)), sub = e.neu ? moralName(m) : '', nah = e.neu && n >= 3, q = V.world(e.p).project(V.eng.cam); if (nah || q.z > 1 || Math.abs(q.x) > 0.85 || Math.abs(q.y) > 0.85) { V.focus(a, nah ? 0.72 : 0.88, 7); await wait(450); } k.a.moral(m);
@@ -108,6 +109,6 @@ export function status(V, s, saw = null) {
   for (const p of s.players) {
     const k = V.tok[p.id]; if (!k || p.moral === undefined) continue; if (k.attA !== k.a) { k.attA = k.a; k.att = {}; } const T = k.att, h = (k.a.tagY ?? k.a.tag.position.y) - 0.42;
     const set = (id, on, mk) => { if (on && !T[id]) { T[id] = mk(); k.a.add(T[id]); } if (T[id]) T[id].visible = !!on; }, M = (id, sc, x, y, z) => () => { const m = model(id); m.scale.setScalar(sc); m.position.set(x, y, z); return m; };
-    k.a.moral(p.moral, V.sofort); set('engel', p.engel, M('engel', 0.32, 0.95, h - 0.2, -0.1)); set('zement', p.slow, M('zement', 0.42, 0, 0.34, 0.12)); set('gift', p.gift > 0, M('gift', 0.26, -0.8, h - 0.1, 0.1)); set('schnauz', p.tarn, M('schnauz', 0.5, 0, h * 0.62, 0.62)); set('formular', p.skip, M('formular', 0.34, 0.72, 0.35, 0.35)); set('abfuehr', p.otto, M('abfuehr', 0.24, 0.8, h - 0.35, 0.15)); set('wuerze', p.wuerze, M('wuerze', 0.26, 0.8, h - 0.85, 0.2)); set('testament', p.erbe, M('testament', 0.28, -0.78, 0.35, 0.35)); set('voodoo', p.voodoo, M('voodoo', 0.28, -0.75, 0.75, 0.3)); set('saege', saw === p.id, M('saege', 0.55, 0.72, 0.95, 0.35));
+    k.a.moral(p.moral, V.sofort); set('engel', p.engel, M('engel', 0.32, 0.95, h - 0.2, -0.1)); set('zement', p.slow, M('zement', 0.42, 0, 0.34, 0.12)); set('gift', p.gift > 0, M('gift', 0.26, -0.8, h - 0.1, 0.1)); set('schnauz', p.tarn, M('schnauz', 0.5, 0, h * 0.62, 0.62)); set('formular', p.skip, M('formular', 0.34, 0.72, 0.35, 0.35)); set('abfuehr', p.otto, M('abfuehr', 0.24, 0.8, h - 0.35, 0.15)); set('wuerze', p.wuerze, M('wuerze', 0.26, 0.8, h - 0.85, 0.2)); set('testament', p.erbe, M('testament', 0.28, -0.78, 0.35, 0.35)); set('voodoo', p.voodoo, M('voodoo', 0.28, -0.75, 0.75, 0.3)); anhang(V, k, p, set); set('bewertung', p.teuer, M('bewertung', 0.26, -0.82, h - 0.45, 0.2)); set('chemtrails', p.rueck, M('chemtrails', 0.3, 0.7, h + 0.05, -0.1)); set('saege', saw === p.id, M('saege', 0.55, 0.72, 0.95, 0.35));
   }
 }

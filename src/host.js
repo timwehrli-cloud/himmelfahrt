@@ -1,6 +1,6 @@
 // Spielleitung: läuft nur auf dem Gerät, das den Raum eröffnet hat, und entscheidet alles.
 import { schuld, mordlast, stufe } from './moral.js';
-import { todesart } from './tode.js'; import { RULES as Q, ITEMS, ITEM_POOL, SHOPS, RAD, WONDERS, FATES, MINIS, line, ORDEN, obituary, WAFFEN, BOTNAMES, PCOL, TEAMS, WURF, wurfPause } from './data.js';
+import { todesart } from './tode.js'; import { RULES as Q, ITEMS, ITEM_POOL, SHOPS, RAD, WONDERS, FATES, MINIS, line, ORDEN, obituary, WAFFEN, BOTNAMES, PCOL, TEAMS, WURF, wurfPause, REZENSION } from './data.js';
 import { cleanLook, randomLook } from './look.js';
 import { ALL } from './emotes.js'; import { cleanPose, RING } from './posen.js'; import { cleanChat } from './data.js';
 import { NODES, ISLES, BRIDGES, START, HEAVEN, HELL, LANDING, STAR_SPOTS, CANNONS, PREV, dist, isleOf, trapKind, lade, grund, wandeln, setzeWelt } from './board.js'; import { KARTEN, KARTEN_IDS } from './maps.js';
@@ -139,9 +139,10 @@ export class Host {
   /** Items, die offen auf dem Brett liegen */
   refill() { const G = this.G; for (let t = 0; G.drops.length < Q.drops && t < 60; t++) { const lv = G.drops.filter((d) => NODES[d.n].lv === 0).length < 3 ? 0 : pick([1, -1]), n = pick(NODES.filter((x) => x.lv === lv && ['coin', 'loss', 'gold', 'schatz', 'lava', 'riss', 'loch', 'trap', 'event', 'heart', 'spende', 'steuer'].includes(x.type))).i; if (n !== G.star && dist(START, n) < 99 && ![...G.drops, ...G.traps, ...G.loot].some((d) => d.n === n)) G.drops.push({ n, it: pick(ITEM_POOL) }); } }
   async turn(p) {
-    const G = this.G; G.turn = p.id; G.actor = this.who(p).id; p.dead = false; p.tarn = false; this.z(p, NODES[p.pos].lv < 0 ? 'hoelle' : NODES[p.pos].lv > 0 ? 'himmel' : 'erde');
+    const G = this.G; G.turn = p.id; G.actor = this.who(p).id; p.dead = false; p.tarn = false; if (p.alu) p.alu--; if (p.kopf) p.kopf--; this.z(p, NODES[p.pos].lv < 0 ? 'hoelle' : NODES[p.pos].lv > 0 ? 'himmel' : 'erde');
     await this.emit({ t: 'turn', p: p.id, text: line('turn', p.team ? this.who(p).name : p.name) }); if (p.coins < 3) this.komm('arm', p.name, '', 0.35, 2); else if (p.coins > 38) this.komm('reich', p.name, '', 0.35, 2);
     if (p.gift > 0) { p.gift--; const by = this.P(p.giftBy); await this.emit({ t: 'gift', p: p.id }); await this.hurt(p, 2, 'gift', by); if (p.dead) return; }
+    if (p.gans) { const g = p.gans, c = Math.min(2, p.coins); g.n--; p.coins -= c; this.z(p, 'verlust', c); await this.emit({ t: 'gans', how: 'biss', p: p.id, c, n: g.n }); await this.hurt(p, 1, 'gans', this.P(g.by)); if (p.dead) return; if (g.n < 1) { p.gans = null; await this.emit({ t: 'gans', how: 'satt', p: p.id }); } }
     if (p.skip) { p.skip = false; this.z(p, 'amt'); return this.emit({ t: 'skip', p: p.id }); }
     const mod = { dice: 0, fix: 0, saw: false };
     for (let used = 0; ;) {
@@ -156,42 +157,49 @@ export class Host {
       if (mod.dice || mod.fix) break; // Würfel-Items rollen sofort
     }
     const vals = mod.fix ? [mod.fix] : [...Array(mod.dice || 1)].map(() => 1 + Math.floor(rnd() * Q.die));
-    let total = vals.reduce((x, y) => x + y, 0); const slow = p.slow; if (slow) { total = Math.min(3, total); p.slow = false; } if (p.otto) { p.otto = false; mod.otto = 10; if (!slow) total += 3; }
-    if (!mod.fix) for (const v of vals) { if (v === 1) this.z(p, 'pech'); if (v === Q.die) this.z(p, 'dusel'); } await this.emit({ t: 'roll', p: p.id, vals, total, slow, otto: mod.otto ? 1 : 0, voll: mod.voll ? 1 : 0 });
-    await this.move(p, total, mod);
+    let total = vals.reduce((x, y) => x + y, 0); const slow = p.slow; if (slow) { total = Math.min(3, total); p.slow = false; } if (p.otto) { p.otto = false; mod.otto = 10; if (!slow) total += 3; } if (p.rueck) mod.rueck = 1;
+    if (!mod.fix) for (const v of vals) { if (v === 1) this.z(p, 'pech'); if (v === Q.die) this.z(p, 'dusel'); } await this.emit({ t: 'roll', p: p.id, vals, total, slow, otto: mod.otto ? 1 : 0, voll: mod.voll ? 1 : 0, rueck: mod.rueck || 0 });
+    await this.move(p, total, mod); if (mod.rueck) p.rueck = false;
   }
   /** Lohnt sich ein Item gerade überhaupt? */
-  usable(p, it) { const O = this.G.players.filter((q) => q !== p); if (ITEMS[it].target) return O.some((q) => this.ziel(q, it)); if (it === 'fluegel') return NODES[p.pos].lv < 1; if (it === 'ruestung') return !p.armor; if (it === 'engel') return !p.engel; if (it === 'koffer') return p.hp < Q.maxHp; if (it === 'gebiss') return !!this.vorn(p); if (it === 'schnauz') return !p.tarn; if (it === 'testament') return !p.erbe; if (it === 'fondue') return O.some((q) => NODES[q.pos].lv === NODES[p.pos].lv); if (it === 'klavier' || it === 'bankraub') return O.some((q) => !q.tarn); if (it === 'dynamit' || it === 'stink') return O.some((q) => this.near(p, q)); if (it === 'dreizack' || it === 'magnet') return O.some((q) => NODES[q.pos].lv === NODES[p.pos].lv); return true; }
-  /** Kommt eine Person als Ziel in Frage? Wer getarnt ist, nie */
-  ziel(q, it) { return !q.tarn && ({ dieb: q.stars > 0, falltuer: NODES[q.pos].lv >= 0, finger: q.items.length > 0, formular: !q.skip, abfuehr: !q.otto, wuerze: !q.wuerze }[it] ?? true); }
+  usable(p, it) { const O = this.G.players.filter((q) => q !== p && !q.alu); if (it === 'aluhut') return !p.alu; if (it === 'blitz') return !p.alu || O.some((q) => !q.tarn); if (ITEMS[it].target) return O.some((q) => this.ziel(q, it)); if (it === 'fluegel') return NODES[p.pos].lv < 1; if (it === 'ruestung') return !p.armor; if (it === 'engel') return !p.engel; if (it === 'koffer') return p.hp < Q.maxHp; if (it === 'gebiss') return !!this.vorn(p); if (it === 'schnauz') return !p.tarn; if (it === 'testament') return !p.erbe; if (it === 'fondue') return O.some((q) => NODES[q.pos].lv === NODES[p.pos].lv); if (it === 'klavier' || it === 'bankraub') return O.some((q) => !q.tarn); if (it === 'dynamit' || it === 'stink') return O.some((q) => this.near(p, q)); if (it === 'dreizack' || it === 'magnet' || it === 'chemtrails') return O.some((q) => NODES[q.pos].lv === NODES[p.pos].lv); return true; }
+  /** Kommt eine Person als Ziel in Frage? Wer getarnt ist oder einen Aluhut trägt, nie */
+  ziel(q, it) { return !q.tarn && !q.alu && ({ gans: !q.gans, bewertung: !q.teuer, dieb: q.stars > 0, falltuer: NODES[q.pos].lv >= 0, finger: q.items.length > 0, formular: !q.skip, abfuehr: !q.otto, wuerze: !q.wuerze }[it] ?? true); }
   /** Die nächste Person in Laufrichtung */
-  vorn(p) { return this.G.players.filter((q) => q !== p && !q.tarn && q.pos !== p.pos && dist(p.pos, q.pos) < 99).sort((a, b) => dist(p.pos, a.pos) - dist(p.pos, b.pos))[0]; }
+  vorn(p) { return this.G.players.filter((q) => q !== p && !q.tarn && !q.alu && q.pos !== p.pos && dist(p.pos, q.pos) < 99).sort((a, b) => dist(p.pos, a.pos) - dist(p.pos, b.pos))[0]; }
   near(p, q) { return NODES[q.pos].type !== 'start' && Math.min(dist(p.pos, q.pos), dist(q.pos, p.pos)) <= 3; }
   async move(p, steps, mod) {
     const G = this.G;
     while (steps > 0) {
-      const n = NODES[p.pos]; let to = n.next[0];
-      if (n.next.length > 1 && mod.voll) to = pick(n.next); else if (n.next.length > 1) {
-        const opts = n.next.map((m) => ({ id: 'n' + m, node: m, label: this.where(m), lv: isleOf(m).lv - isleOf(p.pos).lv, sub: `${dist(m, G.star) + 1} Felder bis zum Stern`, icon: 'arrow', dir: Math.atan2(NODES[m].x - n.x, -(NODES[m].z - n.z)) }));
+      const n = NODES[p.pos], W = (mod.rueck && this.zurueck(p.pos)) || n.next; let to = W[0];
+      if (W.length > 1 && mod.voll) to = pick(W); else if (W.length > 1) {
+        const opts = W.map((m) => ({ id: 'n' + m, node: m, label: this.where(m), lv: isleOf(m).lv - isleOf(p.pos).lv, sub: `${dist(m, G.star) + 1} Felder bis zum Stern`, icon: 'arrow', dir: Math.atan2(NODES[m].x - n.x, -(NODES[m].z - n.z)) }));
         to = +(await this.ask([p], 'branch', `Wohin? Noch ${steps}`, opts)).slice(1);
       }
       // Abführmittel: Beim Weiterrennen bleibt auf dem alten Feld etwas liegen
       let otto = 0; if (mod.otto > 0 && p.coins > 0 && p.pos !== G.star) { mod.otto--; p.coins--; otto = 1; this.z(p, 'verlust'); const h = G.loot.find((l) => l.n === p.pos && l.kot); if (h) h.c++; else G.loot.push({ n: p.pos, c: 1, kot: 1 }); }
       p.pos = to; steps--; this.z(p, 'schritte');
-      await this.emit({ t: 'step', p: p.id, to, left: steps, saw: mod.saw, otto, voll: mod.voll ? 1 : 0 });
+      await this.emit({ t: 'step', p: p.id, to, left: steps, saw: mod.saw, otto, voll: mod.voll ? 1 : 0, rueck: mod.rueck || 0 });
       const lo = G.loot.filter((l) => l.n === to);
       if (lo.length) { G.loot = G.loot.filter((l) => l.n !== to); const c = lo.reduce((a, l) => a + l.c, 0); await this.coins(p, c, lo.every((l) => l.kot) ? 'Geld stinkt nicht' : 'Leichenfledderei'); }
       const dr = G.drops.find((d) => d.n === to);
       if (dr && p.items.length < Q.maxItems) { G.drops = G.drops.filter((d) => d !== dr); p.items.push(dr.it); await this.emit({ t: 'pick', p: p.id, item: dr.it, n: to }); }
-      if (mod.saw) for (const q of G.players) if (q !== p && q.pos === to) { await this.emit({ t: 'sawhit', p: p.id, q: q.id }); await this.hurt(q, 5, 'saege', p); }
-      const tr = G.traps.find((x) => x.n === to && x.by !== p.id);
-      if (tr) { G.traps = G.traps.filter((x) => x !== tr); this.z(p, 'fallen'); await this.emit({ t: 'snap!', p: p.id }); await this.hurt(p, 5, 'falle', this.P(tr.by)); return; }
+      if (mod.saw) for (const q of G.players) if (q !== p && q.pos === to) { if (q.alu) { await this.emit({ t: 'alu', p: q.id }); continue; } await this.emit({ t: 'sawhit', p: p.id, q: q.id }); await this.hurt(q, 5, 'saege', p); }
+      await this.schnattern(p); const tr = G.traps.find((x) => x.n === to && x.by !== p.id);
+      if (tr && p.alu) await this.emit({ t: 'alu', p: p.id }); else if (tr) { G.traps = G.traps.filter((x) => x !== tr); this.z(p, 'fallen'); await this.emit({ t: 'snap!', p: p.id }); await this.hurt(p, 5, 'falle', this.P(tr.by)); return; }
       if (to === G.bettler) { await this.betteln(p); if (p.dead) return; }
       if (to === G.star) await this.starOffer(p);
       if (NODES[to].type === 'start') { await this.coins(p, 5, 'Grundeinkommen'); await this.heal(p, 3); }
       if (NODES[to].type === 'shop') await this.shop(p);
     }
     await this.land(p);
+  }
+  /** Die Felder dahinter. In eine gesperrte Brücke läuft auch rückwärts niemand */
+  zurueck(i) { const L = PREV[i].filter((m) => !(NODES[m].bridge && BRIDGES.some((b) => b.zu && b.n.slice(1, -1).includes(m)))); return L.length ? L : null; }
+  /** Kommen sich zwei nahe, sucht sich die Kampfgans die andere Person aus. Am Start und in den Ruhezonen nicht */
+  async schnattern(p) {
+    if ([START, HEAVEN, HELL].includes(p.pos)) return; const L = this.G.players.filter((q) => q !== p && q.pos === p.pos), frei = (q) => !q.gans && !q.alu && !q.tarn, von = p.gans ? p : frei(p) && L.find((q) => q.gans), zu = p.gans ? L.find(frei) : p; if (!von || !zu) return;
+    zu.gans = von.gans; von.gans = null; await this.emit({ t: 'gans', how: 'hopp', p: von.id, q: zu.id });
   }
   where(n) { const a = NODES[n], I = isleOf(n); return a.bridge && I.lv > a.lv ? `Hinauf: ${I.name}` : a.bridge && I.lv < a.lv ? `Hinab: ${I.name}` : I.name; }
   async land(p) {
@@ -303,7 +311,7 @@ export class Host {
   /** Schaden. by ist, wer schuld ist: Das kostet Moral */
   async hurt(p, d, why, by = null) {
     if (by && by !== p) await this.moral(by, -schuld(Math.min(d, p.hp)));
-    if (p.voodoo) { const q = this.P(p.voodoo); p.voodoo = null; if (q && q !== p) { await this.emit({ t: 'voodoo', p: p.id, q: q.id }); return this.hurt(q, d, 'voodoo', p); } }
+    if (p.voodoo) { const q = this.P(p.voodoo); p.voodoo = null; if (q && q !== p && !q.alu) { await this.emit({ t: 'voodoo', p: p.id, q: q.id }); return this.hurt(q, d, 'voodoo', p); } }
     if (p.armor && why !== 'miete') { p.armor = false; return this.emit({ t: 'block', p: p.id }); }
     let w = 0; if (p.wuerze && why !== 'miete') { p.wuerze = false; d *= 2; w = 1; }
     p.hp = Math.max(0, p.hp - d); this.z(p, 'aua', d); if (by && by !== p) this.z(by, 'hieb', d); await this.emit({ t: 'hurt', p: p.id, d, why, w }); if (p.hp > 0) this.komm('aua', p.name, '', 0.4);
@@ -314,7 +322,7 @@ export class Host {
   async die(p, why, by) {
     if (p.engel) { p.engel = false; p.hp = 3; return this.emit({ t: 'engel', p: p.id }); }
     const G = this.G, lost = Math.ceil(p.coins * Q.deathShare), killer = by && by !== p ? by : null, heir = killer ? Math.floor(lost / 2) : 0, node = p.pos;
-    p.coins -= lost; p.deaths++; { const a = this.extrem(p).art; a[why] = (a[why] || 0) + 1; } p.dead = true; p.gift = 0; p.slow = p.skip = p.otto = p.wuerze = false; p.voodoo = null; const erbin = lost - heir > 0 && G.players.find((o) => o !== p && o.erbe);
+    p.coins -= lost; p.deaths++; { const a = this.extrem(p).art; a[why] = (a[why] || 0) + 1; } p.dead = true; p.gift = p.kopf = 0; p.gans = null; p.slow = p.skip = p.otto = p.wuerze = p.rueck = false; p.voodoo = null; const erbin = lost - heir > 0 && G.players.find((o) => o !== p && o.erbe);
     if (killer) { killer.coins += heir; killer.kills++; killer.moral = Math.max(-Q.moralMax, killer.moral - mordlast(p.moral)); this.extrem(killer); }
     if (erbin) { erbin.erbe = false; erbin.coins += lost - heir; this.z(erbin, 'gewinn', lost - heir); } else if (lost - heir > 0) G.loot.push({ n: node, c: lost - heir });
     G.graves.push({ n: node, name: p.name }); if (G.graves.length > 12) G.graves.shift();
@@ -326,12 +334,14 @@ export class Host {
   rank() { return [...this.G.players].sort((a, b) => b.stars - a.stars || b.coins - a.coins || b.hp - a.hp || b.wins - a.wins); }
   async starOffer(p) {
     const G = this.G;
-    if (p.coins < Q.starPrice) return this.emit({ t: 'say', text: line('noStar', p.name), at: G.star });
-    const a = await this.ask([p], 'star', `Ein Stern für ${Q.starPrice} Münzen?`, [{ id: 'y', label: 'Kaufen', icon: 'star' }, { id: 'n', label: 'Weitergehen', icon: 'arrow' }]);
+    const c = this.preis(p); if (p.coins < c) return this.emit({ t: 'say', text: p.teuer && p.coins >= Q.starPrice ? `${p.name}, mit dieser Bewertung kostet der Stern ${c} Münzen. Ich habe auch meinen Stolz.` : line('noStar', p.name), at: G.star });
+    const a = await this.ask([p], 'star', `Ein Stern für ${c} Münzen?${p.teuer ? ' Das liegt an deiner Bewertung.' : ''}`, [{ id: 'y', label: 'Kaufen', icon: 'star' }, { id: 'n', label: 'Weitergehen', icon: 'arrow' }]);
     if (a !== 'y') return;
-    p.coins -= Q.starPrice; p.stars++; this.react(['wut', 'weinen', 'klatschen', 'drohen', 'facepalm'], p.members, 0.6);
+    p.coins -= c; p.teuer = false; p.stars++; this.react(['wut', 'weinen', 'klatschen', 'drohen', 'facepalm'], p.members, 0.6);
     await this.emit({ t: 'star', p: p.id, text: line('star', p.name) }); await this.moveStar();
   }
+  /** Was ein Stern diese Person kostet */
+  preis(p) { return Q.starPrice + (p.teuer ? Q.teurer : 0); }
   async moveStar() { const G = this.G; G.star = pick(STAR_SPOTS.filter((n) => NODES[n].isle !== NODES[G.star].isle)); await this.emit({ t: 'starMove' }); }
   async shop(p) {
     this.komm('laden', p.name, '', 0.3, 8); const S = SHOPS[NODES[p.pos].lv], goods = [], cost = (g) => Math.max(1, Math.round(ITEMS[g].cost * S.f)); while (goods.length < 4) { const x = pick(S.goods); if (!goods.includes(x)) goods.push(x); }
@@ -355,7 +365,7 @@ export class Host {
       mod.fix = +a.slice(1);
     }
     p.items.splice(p.items.indexOf(it), 1); this.z(p, 'items');
-    const show = (x = {}) => this.emit({ t: 'use', p: p.id, item: it, q: q?.id, ...x }), lv = NODES[p.pos].lv, others = G.players.filter((o) => o !== p), ids = (l) => l.map((o) => o.id);
+    const show = (x = {}) => this.emit({ t: 'use', p: p.id, item: it, q: q?.id, ...x }), lv = NODES[p.pos].lv, others = G.players.filter((o) => o !== p && !o.alu), ids = (l) => l.map((o) => o.id);
     if (it === 'doppel') { mod.dice = 2; await show(); }
     if (it === 'dreifach') { mod.dice = 3; await show(); }
     if (it === 'zinken') await show();
@@ -367,13 +377,13 @@ export class Host {
     if (it === 'rakete') { await show(); const near = others.filter((o) => o !== q && o.pos === q.pos && ![START, HEAVEN, HELL].includes(q.pos)); await this.hurt(q, 6, 'rakete', p); for (const o of near) await this.hurt(o, 2, 'rakete', p); }
     if (it === 'niere') { const c = Math.min(8, q.coins); q.coins -= c; p.coins += c; await show({ c }); await this.hurt(q, 3, 'niere', p); }
     if (it === 'sarg') { [p.pos, q.pos] = [q.pos, p.pos]; await show(); }
-    if (it === 'klavier') { q = this.rank().find((o) => !o.tarn); await show(); await this.hurt(q, 6, 'klavier', q === p ? null : p); }
+    if (it === 'klavier') { q = this.rank().find((o) => !o.tarn && !o.alu); await show(); await this.hurt(q, 6, 'klavier', q === p ? null : p); }
     if (it === 'express') { p.pos = PREV[G.star][0]; await show(); }
     if (it === 'fluegel') { const from = p.pos; p.pos = HEAVEN; await show({ from }); }
     if (it === 'falltuer') { const from = q.pos; q.pos = HELL; await show({ from }); await this.hurt(q, 2, 'loch', p); }
     if (it === 'magnet') { const L = others.filter((o) => NODES[o.pos].lv === lv); let c = 0; for (const o of L) { const x = Math.min(4, o.coins); o.coins -= x; c += x; } p.coins += c; await show({ hits: ids(L), c }); }
     if (it === 'dynamit') { const L = others.filter((o) => this.near(p, o)); await show({ hits: ids(L) }); for (const o of L) await this.hurt(o, 4, 'dynamit', p); }
-    if (it === 'blitz') { q = pick(G.players.filter((o) => o === p || !o.tarn)); await show(); await this.hurt(q, 7, 'blitz', q === p ? null : p); }
+    if (it === 'blitz') { q = pick(G.players.filter((o) => !o.alu && (o === p || !o.tarn))); await show(); await this.hurt(q, 7, 'blitz', q === p ? null : p); }
     if (it === 'gift') { q.gift = 3; q.giftBy = p.id; await show(); }
     if (it === 'voodoo') { p.voodoo = q.id; await show(); }
     if (it === 'zement') { q.slow = true; await show(); }
@@ -386,7 +396,7 @@ export class Host {
     if (it === 'sonde') { const from = q.pos; q.pos = pick(NODES.filter((n) => n.lv === NODES[from].lv && !n.bridge && n.i !== from && n.i !== G.star && n.type !== 'start')).i; await show({ from }); await this.hurt(q, 2, 'sonde', p); }
     if (it === 'abfuehr') { q.otto = true; await show(); }
     if (it === 'wuerze') { q.wuerze = true; await show(); }
-    if (it === 'fondue') { const L = G.players.filter((o) => NODES[o.pos].lv === lv); q = pick(L.filter((o) => o !== p)); const c = Math.min(6, q.coins); L.forEach((o) => (o.hp = Math.min(Q.maxHp, o.hp + 2))); q.coins -= c; p.coins += c; this.z(q, 'verlust', c); this.z(p, 'gewinn', c); await show({ hits: ids(L), c }); }
+    if (it === 'fondue') { const L = G.players.filter((o) => NODES[o.pos].lv === lv); q = pick(L.filter((o) => o !== p && !o.alu)); const c = Math.min(6, q.coins); L.forEach((o) => (o.hp = Math.min(Q.maxHp, o.hp + 2))); q.coins -= c; p.coins += c; this.z(q, 'verlust', c); this.z(p, 'gewinn', c); await show({ hits: ids(L), c }); }
     if (it === 'kaktus') { await show(); await this.hurt(q, 4, 'kaktus', p); if (!p.dead) await this.hurt(p, 1, 'kaktus'); }
     if (it === 'formular') { q.skip = true; await show(); }
     if (it === 'schnaps') { mod.dice = 2; mod.voll = true; await show(); }
@@ -395,14 +405,22 @@ export class Host {
     if (it === 'gebiss') { q = this.vorn(p); await show(); await this.hurt(q, 4, 'gebiss', p); }
     if (it === 'testament') { p.erbe = true; await show(); }
     if (it === 'finger') { const x = pick(q.items); q.items.splice(q.items.indexOf(x), 1); p.items.push(x); await show({ raub: x }); }
+    if (it === 'gans') { q.gans = { n: Q.gans, by: p.id }; await show(); }
+    if (it === 'tanzsarg') { const weg = [], n = 1 + Math.floor(rnd() * 6); for (let i = 0, a = q.pos; i < n; i++) { const L = this.zurueck(a); if (!L) break; weg.push((a = pick(L))); } const from = q.pos; q.pos = weg.at(-1) ?? from; await show({ from, weg }); }
+    if (it === 'bewertung') { q.teuer = true; await show({ text: pick(REZENSION) }); }
+    if (it === 'aluhut') { p.alu = 2; await show(); }
+    if (it === 'chemtrails') {
+      const L = others.filter((o) => NODES[o.pos].lv === lv), W = shuffle(['leben', 'rueck', 'kopf', 'coins']), wirk = L.map((_, i) => W[i % 4]); L.forEach((o, i) => { if (wirk[i] === 'rueck') o.rueck = true; if (wirk[i] === 'kopf') o.kopf = 3; if (wirk[i] === 'coins') { o.coins += 4; this.z(o, 'gewinn', 4); } });
+      await show({ hits: ids(L), wirk }); for (const [i, o] of L.entries()) if (wirk[i] === 'leben') await this.hurt(o, 2, 'chemtrails', p);
+    }
     if (it === 'dieb') { q.stars--; p.stars++; await show(); }
     if (I.gut) await this.moral(p, I.gut); if (I.boese) await this.moral(p, -I.boese);
     return true;
   }
   async fate(p, deck = FATES) {
-    const G = this.G, c = pick(deck), f = c.fx, others = G.players.filter((q) => q !== p);
+    const G = this.G, c = pick(deck), others = G.players.filter((q) => q !== p), m = p.alu ? 2 : 1, f = { ...c.fx }; if (m > 1) for (const k of ['coins', 'moral', 'collect', 'item', 'hp']) if (f[k]) f[k] *= 2;
     let swap = null; if (f.swap) swap = pick(others); this.z(p, 'karten');
-    await this.emit({ t: 'fate', p: p.id, card: { t: c.t, d: swap ? c.d.replace('den Platz', `den Platz mit ${swap.name}`) : c.d } });
+    await this.emit({ t: 'fate', p: p.id, card: { t: c.t, d: swap ? c.d.replace('den Platz', `den Platz mit ${swap.name}`) : c.d, ...(m > 1 ? { x: 'Du glaubst jedes Wort: wirkt doppelt.' } : {}) } });
     if (f.coins) await this.coins(p, f.coins);
     if (f.moral) await this.moral(p, f.moral);
     if (f.collect) {
@@ -415,11 +433,11 @@ export class Host {
     for (let i = 0; i < (f.item || 0); i++) await this.gain(p, pick(ITEM_POOL));
     if (f.star) await this.moveStar();
     if (swap) { [p.pos, swap.pos] = [swap.pos, p.pos]; await this.emit({ t: 'use', p: p.id, item: 'sarg', q: swap.id }); }
-    if (f.lv) { await this.travel(p, f.lv > 0 ? HEAVEN : HELL, f.lv > 0 ? 'lift' : 'loch'); if (f.lv < 0) await this.hurt(p, 2, 'loch'); }
+    if (f.lv) { await this.travel(p, f.lv > 0 ? HEAVEN : HELL, f.lv > 0 ? 'lift' : 'loch'); if (f.lv < 0) await this.hurt(p, 2 * m, 'loch'); }
     if (f.tele) { p.pos = pick(NODES.filter((n) => n.i !== p.pos && n.i !== G.star && !n.bridge)).i; await this.emit({ t: 'cannon', p: p.id, to: p.pos, bird: true }); }
     if (f.hp > 0) await this.heal(p, f.hp);
     if (f.hp < 0) await this.hurt(p, -f.hp, 'event');
-    if (f.all) for (const q of [...G.players]) await this.hurt(q, -f.all, 'klavier');
+    if (f.all) for (const q of [...G.players]) await this.hurt(q, -f.all * (q === p ? m : 1), 'klavier');
   }
   // ---------- Minispiel ----------
   /** Zieht Spiel, Modus und Teams. Was gerade dran war, kommt so schnell nicht wieder */
@@ -510,14 +528,14 @@ export class Host {
     if (a.kind === 'spiel') { const n = Math.min(...o.map((x) => x.n)); return pick(o.filter((x) => x.n === n)).id; }
     if (a.kind === 'main') {
       if (lazy) return 'roll';
-      const no = { koffer: p.hp > 4, kuchen: p.hp > 5, klavier: lead, sarg: lead, express: p.coins < Q.starPrice, umzug: dist(p.pos, G.star) < 8, ablass: p.moral > 3, testament: p.moral > 2, kaktus: p.hp < 4, schnauz: !lead && rnd() < 0.5, blitz: kind && rnd() < 0.5, bankraub: lead, dieb: false };
+      const no = { koffer: p.hp > 4, kuchen: p.hp > 5, klavier: lead, sarg: lead, express: p.coins < this.preis(p), aluhut: rnd() < 0.5, chemtrails: kind && rnd() < 0.4, umzug: dist(p.pos, G.star) < 8, ablass: p.moral > 3, testament: p.moral > 2, kaktus: p.hp < 4, schnauz: !lead && rnd() < 0.5, blitz: kind && rnd() < 0.5, bankraub: lead, dieb: false };
       if (o.some((x) => x.id === 'waffe' && !x.dis) && rnd() < (p.coins > 55 ? 0.8 : 0.5)) return 'waffe'; const use = o.filter((x) => x.item && !x.dis && !no[x.item]);
       return use.length && rnd() < 0.55 ? pick(use).id : 'roll';
     }
-    if (a.kind === 'branch') { const rich = p.coins >= Q.starPrice - 6; return rich || rnd() < 0.55 ? [...o].sort((x, y) => dist(x.node, G.star) - dist(y.node, G.star))[0].id : pick(o).id; }
+    if (a.kind === 'branch') { const rich = p.coins >= this.preis(p) - 6; return rich || rnd() < 0.55 ? [...o].sort((x, y) => dist(x.node, G.star) - dist(y.node, G.star))[0].id : pick(o).id; }
     if (a.kind === 'star') return 'y'; if (a.kind === 'bettel') return !o[0].dis && !lazy && rnd() < (p.moral < 0 ? 0.75 : 0.55) ? 'y' : 'n';
     if (a.kind === 'bump') return !lazy && rnd() < (kind ? 0.4 : 0.8) ? 'y' : 'n';
-    if (a.kind === 'land') return !lazy && p.coins >= Q.land + (p.coins >= Q.starPrice && p.coins < Q.starPrice + Q.land ? 99 : 2) && rnd() < 0.75 ? 'y' : 'n';
+    if (a.kind === 'land') return !lazy && p.coins >= Q.land + (p.coins >= this.preis(p) && p.coins < this.preis(p) + Q.land ? 99 : 2) && rnd() < 0.75 ? 'y' : 'n';
     if (a.kind === 'spende') return !lazy && !o[0].dis && (p.moral < 0 || rnd() < 0.4) ? 'y' : 'n';
     if (a.kind === 'pakt') { if (lazy) return 'n'; if (p.coins >= 10 && p.hp > 6 && rnd() < 0.7) return 's'; return p.hp > 4 && rnd() < 0.4 ? 'i' : rnd() < 0.6 ? 'c' : 'n'; }
     if (a.kind === 'wette') { const c = o.filter((x) => !x.dis && x.id !== 'n' && (x.id !== 'wa' || rnd() < 0.2)); return !lazy && c.length && rnd() < 0.7 ? pick(c).id : 'n'; }

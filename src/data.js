@@ -21,7 +21,7 @@ export const WAFFEN = {
   },
 };
 export const RULES = {
-  maxHp: 8, startCoins: 10, starPrice: 20, coin: 3, loss: 3, heart: 3, trap: 4, bump: 4,
+  maxHp: 8, startCoins: 10, starPrice: 20, teurer: 5, gans: 6, coin: 3, loss: 3, heart: 3, trap: 4, bump: 4,
   deathShare: 0.4, maxItems: 5, itemsPerTurn: 2, drops: 6, moralMax: 10, die: 10, minPlayers: 2, maxPlayers: 16, soloMax: 8,
   rewards: [10, 7, 5, 4, 3, 2, 1, 1], miniItems: [2, 1], /** Mindestens und höchstens, wenn eine ganze Seite gewinnt oder verliert */ erster: 7, zweiter: 4, einsatz: [1, 3, 5], quoteMax: 4, land: 10, waffe: 40, ewro: 5,
 };
@@ -71,16 +71,21 @@ export const ITEMS = {
   gebiss:    { name: 'Grossmutters Gebiss', txt: 'Klappert los und beisst die nächste Person vor dir: 4 Schaden.', cost: 7 },
   testament: { name: 'Gefälschtes Testament', txt: 'Stirbt als Nächstes jemand anderes, erbst du die verlorenen Münzen.', cost: 6, boese: 1 },
   finger:    { name: 'Klebrige Finger', txt: 'Klau jemandem ein zufälliges Item.', cost: 8, target: true, boese: 1 },
+  gans:      { name: 'Kampfgans', txt: 'Verfolgt jemanden und frisst pro Zug 1 Leben und 2 Münzen. Läuft jemand vorbei, wechselt sie das Opfer. Nach 6 Bissen ist sie satt.', cost: 15, target: true },
+  tanzsarg:  { name: 'Tanzender Sarg', txt: 'Vier Sargträger tanzen mit jemandem davon, 1 bis 6 Felder rückwärts.', cost: 10, target: true, boese: 1 },
+  bewertung: { name: 'Ein-Stern-Bewertung', txt: '«Unfreundlich, roch komisch.» Der nächste Stern kostet die Person 5 Münzen mehr.', cost: 6, target: true, boese: 1 },
+  aluhut:    { name: 'Aluhut', txt: 'Zwei Runden lang kann dich kein Item treffen. Dafür glaubst du alles: Schicksalskarten wirken bei dir doppelt.', cost: 8 },
+  chemtrails: { name: 'Chemtrails', txt: 'Ein Flugzeug besprüht deine Ebene. Alle anderen dort bekommen eine Nebenwirkung: 2 Leben weniger, rückwärts laufen, ein Riesenkopf oder 4 Münzen.', cost: 20, boese: 1 },
   dieb:      { name: 'Seelenfänger', txt: 'Stiehl jemandem einen Stern.', cost: 28, target: true, boese: 4 },
 };
 /** Zustände an einer Figur: Item, Bedingung, kurzer Text */
-export const STATUS = [['ruestung', (p) => p.armor, () => 'Rüstung'], ['engel', (p) => p.engel, () => 'Schutzengel'], ['schnauz', (p) => p.tarn, () => 'Getarnt'], ['testament', (p) => p.erbe, () => 'Erbt beim nächsten Todesfall'], ['zement', (p) => p.slow, () => 'Zementschuhe'], ['formular', (p) => p.skip, () => 'Setzt einen Zug aus'], ['abfuehr', (p) => p.otto, () => 'Muss dringend'], ['wuerze', (p) => p.wuerze, () => 'Gut gewürzt: nächster Schaden doppelt'], ['gift', (p) => p.gift > 0, (p) => `Gift, noch ${p.gift}×`], ['voodoo', (p) => p.voodoo, () => 'Voodoo']];
-export const ITEM_POOL = ['doppel', 'doppel', 'doppel', 'dreifach', 'zinken', 'zinken', 'rakete', 'rakete', 'falle', 'falle', 'koffer', 'koffer', 'koffer', 'niere', 'niere', 'ruestung', 'ruestung', 'sarg', 'saege', 'saege', 'klavier', 'express', 'fluegel', 'falltuer', 'magnet', 'magnet', 'dynamit', 'dynamit', 'blitz', 'blitz', 'gift', 'gift', 'voodoo', 'zement', 'zement', 'engel', 'kuchen', 'kuchen', 'ablass', 'bankraub', 'umzug', 'los', 'los', 'dreizack', 'sonde', 'sonde', 'abfuehr', 'abfuehr', 'wuerze', 'wuerze', 'fondue', 'fondue', 'kaktus', 'kaktus', 'formular', 'schnaps', 'schnaps', 'schnauz', 'schnauz', 'stink', 'stink', 'gebiss', 'gebiss', 'testament', 'testament', 'finger', 'finger'];
+export const STATUS = [['ruestung', (p) => p.armor, () => 'Rüstung'], ['engel', (p) => p.engel, () => 'Schutzengel'], ['schnauz', (p) => p.tarn, () => 'Getarnt'], ['testament', (p) => p.erbe, () => 'Erbt beim nächsten Todesfall'], ['zement', (p) => p.slow, () => 'Zementschuhe'], ['formular', (p) => p.skip, () => 'Setzt einen Zug aus'], ['abfuehr', (p) => p.otto, () => 'Muss dringend'], ['wuerze', (p) => p.wuerze, () => 'Gut gewürzt: nächster Schaden doppelt'], ['gift', (p) => p.gift > 0, (p) => `Gift, noch ${p.gift}×`], ['voodoo', (p) => p.voodoo, () => 'Voodoo'], ['aluhut', (p) => p.alu > 0, (p) => (p.alu > 1 ? `Aluhut, noch ${p.alu} Runden` : 'Aluhut, letzte Runde')], ['gans', (p) => p.gans, (p) => `Kampfgans, noch ${p.gans.n} ${p.gans.n === 1 ? 'Biss' : 'Bisse'}`], ['bewertung', (p) => p.teuer, () => 'Schlecht bewertet: Stern kostet 5 mehr'], ['chemtrails', (p) => p.rueck || p.kopf > 0, (p) => (p.rueck ? 'Läuft einen Zug lang rückwärts' : 'Riesenkopf')]];
+export const ITEM_POOL = ['doppel', 'doppel', 'doppel', 'dreifach', 'zinken', 'zinken', 'rakete', 'rakete', 'falle', 'falle', 'koffer', 'koffer', 'koffer', 'niere', 'niere', 'ruestung', 'ruestung', 'sarg', 'saege', 'saege', 'klavier', 'express', 'fluegel', 'falltuer', 'magnet', 'magnet', 'dynamit', 'dynamit', 'blitz', 'blitz', 'gift', 'gift', 'voodoo', 'zement', 'zement', 'engel', 'kuchen', 'kuchen', 'ablass', 'bankraub', 'umzug', 'los', 'los', 'dreizack', 'sonde', 'sonde', 'abfuehr', 'abfuehr', 'wuerze', 'wuerze', 'fondue', 'fondue', 'kaktus', 'kaktus', 'formular', 'schnaps', 'schnaps', 'schnauz', 'schnauz', 'stink', 'stink', 'gebiss', 'gebiss', 'testament', 'testament', 'finger', 'finger', 'gans', 'tanzsarg', 'tanzsarg', 'bewertung', 'bewertung', 'aluhut', 'aluhut', 'chemtrails'];
 /** Läden je Ebene. f ist der Preisfaktor */
 export const SHOPS = {
-  1: { name: 'Himmlische Boutique', f: 1, goods: ['zinken', 'doppel', 'dreifach', 'koffer', 'ruestung', 'engel', 'kuchen', 'ablass', 'fluegel', 'umzug', 'express', 'los', 'blitz', 'fondue', 'schnauz', 'formular', 'testament'] },
-  0: { name: 'Laden «Zum letzten Hemd»', f: 1, goods: ['doppel', 'dreifach', 'zinken', 'rakete', 'falle', 'koffer', 'niere', 'ruestung', 'sarg', 'saege', 'klavier', 'express', 'fluegel', 'falltuer', 'magnet', 'dynamit', 'gift', 'zement', 'kuchen', 'engel', 'umzug', 'los', 'voodoo', 'sonde', 'abfuehr', 'wuerze', 'fondue', 'kaktus', 'formular', 'schnaps', 'schnauz', 'stink', 'gebiss', 'testament', 'finger'] },
-  '-1': { name: 'Schwarzmarkt', f: 0.75, goods: ['rakete', 'saege', 'dreizack', 'gift', 'voodoo', 'falltuer', 'dynamit', 'niere', 'klavier', 'bankraub', 'dieb', 'dieb', 'fluegel', 'magnet', 'falle', 'sonde', 'abfuehr', 'wuerze', 'kaktus', 'schnaps', 'stink', 'gebiss', 'finger'] },
+  1: { name: 'Himmlische Boutique', f: 1, goods: ['zinken', 'doppel', 'dreifach', 'koffer', 'ruestung', 'engel', 'kuchen', 'ablass', 'fluegel', 'umzug', 'express', 'los', 'blitz', 'fondue', 'schnauz', 'formular', 'testament', 'aluhut', 'bewertung', 'chemtrails'] },
+  0: { name: 'Laden «Zum letzten Hemd»', f: 1, goods: ['doppel', 'dreifach', 'zinken', 'rakete', 'falle', 'koffer', 'niere', 'ruestung', 'sarg', 'saege', 'klavier', 'express', 'fluegel', 'falltuer', 'magnet', 'dynamit', 'gift', 'zement', 'kuchen', 'engel', 'umzug', 'los', 'voodoo', 'sonde', 'abfuehr', 'wuerze', 'fondue', 'kaktus', 'formular', 'schnaps', 'schnauz', 'stink', 'gebiss', 'testament', 'finger', 'gans', 'tanzsarg', 'bewertung', 'aluhut', 'chemtrails'] },
+  '-1': { name: 'Schwarzmarkt', f: 0.75, goods: ['rakete', 'saege', 'dreizack', 'gift', 'voodoo', 'falltuer', 'dynamit', 'niere', 'klavier', 'bankraub', 'dieb', 'dieb', 'fluegel', 'magnet', 'falle', 'sonde', 'abfuehr', 'wuerze', 'kaktus', 'schnaps', 'stink', 'gebiss', 'finger', 'gans', 'tanzsarg', 'chemtrails'] },
 };
 
 export const SPACES = {
@@ -235,6 +240,8 @@ export const WONDERS = [
   { t: 'Heiligsprechung', d: 'Aus Versehen. Alle zahlen dir 3 Münzen Eintritt.', fx: { collect: 3 } },
   { t: 'Schutzweste', d: 'Petrus räumt den Keller auf. Rüstung, kaum gebraucht.', fx: { armor: 1, coins: 4 } },
 ];
+/** Texte der Ein-Stern-Bewertung */
+export const REZENSION = ['Unfreundlich, roch komisch.', 'War tot. Hat trotzdem nicht aufgehört zu reden.', 'Ein Stern, weil null nicht geht.', 'Kam zu spät zur eigenen Beerdigung.', 'Mein Hund hat geweint. Ich habe keinen Hund.', 'Nie wieder. Letztes Mal war auch schon nie wieder.', 'Sah auf dem Foto lebendiger aus.', 'Würde ich nicht einmal meiner Schwiegermutter empfehlen.', 'Der Service war kalt. Die Person auch.'];
 export const CHAT_MAX = 140;
 /** Eingehender Text wird immer gekürzt und von Steuerzeichen befreit */
 export const cleanChat = (s) => (typeof s === 'string' ? [...s.replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, (c) => (c === '\u200d' ? c : ' ')).replace(/\s+/g, ' ').trim()].slice(0, CHAT_MAX).join('') : '');

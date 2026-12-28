@@ -5,7 +5,7 @@ const ein = (n, a, b) => `${Math.abs(n)} ${Math.abs(n) === 1 ? a : b}`, WAFFE = 
 export function satz(e, s) {
   const N = (id) => s?.players.find((p) => p.id === id)?.name, p = N(e.p), q = N(e.q), it = ITEMS[e.item]?.name; if (!p) return null;
   switch (e.t) {
-    case 'use': return [e.p, `setzt «${it}» ein${q ? ` gegen ${q}` : ''}`, e.item];
+    case 'use': if (e.item === 'tanzsarg') return [e.p, `lässt ${q} ${ein(e.weg.length, 'Feld', 'Felder')} rückwärts tanzen`, e.item]; if (e.item === 'bewertung') return [e.p, `bewertet ${q} mit einem Stern`, e.item]; return [e.p, `setzt «${it}» ein${q ? ` gegen ${q}` : ''}`, e.item];
     case 'gain': return [e.p, `${e.buy ? 'kauft' : 'bekommt'} «${it}»`, e.item];
     case 'pick': return [e.p, `findet «${it}»`, e.item];
     case 'coins': return e.d ? [e.p, `${e.d > 0 ? 'bekommt' : 'verliert'} ${ein(e.d, 'Münze', 'Münzen')}${e.why ? `: ${e.why}` : ''}`, 'coin'] : null;
@@ -18,6 +18,8 @@ export function satz(e, s) {
     case 'skip': return [e.p, 'setzt eine Runde aus', 'formular'];
     case 'travel': return [e.p, e.how === 'lift' ? 'fährt hinauf' : 'stürzt hinab', e.how === 'lift' ? 'halo' : 'horn'];
     case 'cannon': return [e.p, e.bird ? 'wird vom Geier verschleppt' : 'fliegt aus der Kanone', 'dynamit'];
+    case 'gans': return e.how === 'hopp' ? [e.q, 'hat jetzt die Kampfgans', 'gans'] : e.how === 'satt' ? [e.p, 'ist die Kampfgans los', 'gans'] : [e.p, `wird von der Gans gebissen${e.c ? ` und verliert ${ein(e.c, 'Münze', 'Münzen')}` : ''}`, 'gans'];
+    case 'alu': return [e.p, 'ist durch den Aluhut geschützt', 'aluhut'];
     case 'snap!': return [e.p, 'tappt in eine Falle', 'falle'];
     case 'waffe': return WAFFE[e.w] ? [e.p, `feuert: ${WAFFE[e.w]}${q ? ` auf ${q}` : ''}`, 'dynamit'] : null;
     case 'bettler': return e.how === 'ja' ? [e.p, 'schenkt dem Bettler einen Ewro', 'coin'] : e.how === 'nein' ? [e.p, 'gibt dem Bettler nichts', 'coin'] : null;
